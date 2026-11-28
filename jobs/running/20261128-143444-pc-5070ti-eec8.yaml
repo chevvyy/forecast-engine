@@ -1,0 +1,19 @@
+tier: mid
+kind: train
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 120
+  n_blocks: 2
+  patch: 16
+  stride: 8
+train: {}
+note: mutation of 20261127-a8-minute2-mid-s11
+seed: 190066
+id: 20261128-143444-pc-5070ti-eec8
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

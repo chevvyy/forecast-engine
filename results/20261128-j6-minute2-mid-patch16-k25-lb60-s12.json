@@ -1,0 +1,186 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7988,
+      0.8026
+    ],
+    [
+      0.7807,
+      0.7899
+    ],
+    [
+      0.788,
+      0.7815
+    ],
+    [
+      0.7692,
+      0.79
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.124,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -7.179981998852027,
+      6.972059817885447e-13
+    ],
+    "ret": [
+      -2.4507395317880034,
+      0.0142563073293658
+    ],
+    "vol": [
+      -8.135517686964514,
+      4.101817440628189e-16
+    ]
+  },
+  "eval_version": "minute-2",
+  "finished": "2026-11-29T05:23:17+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 7.0,
+      "best_step": 2233,
+      "epochs": 12,
+      "es_pinball": 0.19072411954402924,
+      "es_seconds": 0.5,
+      "gpu_util_mean": 40.3,
+      "gpu_util_peak": 41.0,
+      "gpu_util_samples": 3,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.116,
+      "seconds": 16.1,
+      "steps": 3828
+    },
+    {
+      "best_epoch": 12.0,
+      "best_step": 4236,
+      "epochs": 17,
+      "es_pinball": 0.18219779431819916,
+      "es_seconds": 0.8,
+      "gpu_util_mean": 39.0,
+      "gpu_util_peak": 40.0,
+      "gpu_util_samples": 4,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.12,
+      "seconds": 25.1,
+      "steps": 6001
+    },
+    {
+      "best_epoch": 13.0,
+      "best_step": 5044,
+      "epochs": 18,
+      "es_pinball": 0.18159803748130798,
+      "es_seconds": 1.1,
+      "gpu_util_mean": 38.0,
+      "gpu_util_peak": 40.0,
+      "gpu_util_samples": 5,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.123,
+      "seconds": 29.5,
+      "steps": 6984
+    }
+  ],
+  "git": "a55008d0",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 38.9,
+    "peak": 41.0,
+    "samples": 12,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261128-j6-minute2-mid-patch16-k25-lb60-s12",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261128-j6-minute2-mid-patch16-k25-lb60-s12",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 60,
+      "n_blocks": 3,
+      "patch": 16,
+      "stride": 8
+    },
+    "note": "third seed of the same configuration as j5",
+    "origin": "planner",
+    "seed": 12,
+    "teacher": "20261127-a8-minute2-mid-s11",
+    "tier": "mid",
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 1.24,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.01,
+    "teacher": 0.04,
+    "train": 1.18
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 60,
+    "n_blocks": 3,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 70120,
+  "onnx_bytes": 296999,
+  "onnx_max_abs_diff": 4.76837158203125e-07,
+  "params": 70120,
+  "peak_vram_gb": 0.123,
+  "pinball": {
+    "ret_baseline": 0.2933095097541809,
+    "ret_model": 0.2918607294559479,
+    "vol_baseline": 0.08988121896982193,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.08406177163124084,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.011464464323815171,
+  "score": 0.03484269976615906,
+  "skill_ret": 0.004939436912536621,
+  "skill_vol": 0.0647459626197815,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "har_tod",
+  "worker": "pc-5070ti"
+}

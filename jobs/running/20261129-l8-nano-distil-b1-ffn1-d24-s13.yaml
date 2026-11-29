@@ -12,6 +12,9 @@ model:
   ffn: 1
   dropout: 0.2
 seed: 13
-note: 'third seed of the 8,766-parameter nano (j8 +0.0458, k8 +0.0471; the holder, 19,454 parameters,
-  +0.0467 over 4): with three seeds the board can say whether it is level. Same seed as k1 (+0.0469)'
+note: 'third seed of the 8,766-parameter nano (j8 +0.0458, k8 +0.0471; the holder,
+  19,454 parameters, +0.0467 over 4): with three seeds the board can say whether it
+  is level. Same seed as k1 (+0.0469)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

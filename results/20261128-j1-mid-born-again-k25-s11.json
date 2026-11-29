@@ -1,0 +1,181 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7987,
+      0.7969
+    ],
+    [
+      0.7891,
+      0.7861
+    ],
+    [
+      0.799,
+      0.8086
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.278,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -11.271116449888702,
+      1.8224422466342607e-29
+    ],
+    "ret": [
+      -5.380744047964593,
+      7.417860037930958e-08
+    ],
+    "vol": [
+      -12.060108056044491,
+      1.7155768227439427e-33
+    ]
+  },
+  "eval_version": 2,
+  "finished": "2026-11-29T05:00:16+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 16.0,
+      "best_step": 5904,
+      "epochs": 21,
+      "es_pinball": 0.2328629493713379,
+      "es_seconds": 15.7,
+      "gpu_util_mean": 93.0,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 38,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 1.243,
+      "seconds": 189.6,
+      "steps": 7749
+    },
+    {
+      "best_epoch": 4.0,
+      "best_step": 1640,
+      "epochs": 9,
+      "es_pinball": 0.24122971296310425,
+      "es_seconds": 7.4,
+      "gpu_util_mean": 94.8,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 17,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 1.256,
+      "seconds": 90.2,
+      "steps": 3690
+    },
+    {
+      "best_epoch": 11.0,
+      "best_step": 4961,
+      "epochs": 16,
+      "es_pinball": 0.24453459680080414,
+      "es_seconds": 14.9,
+      "gpu_util_mean": 96.0,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 34,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 1.269,
+      "seconds": 176.9,
+      "steps": 7216
+    }
+  ],
+  "git": "926ac994",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 94.5,
+    "peak": 98.0,
+    "samples": 89,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261128-j1-mid-born-again-k25-s11",
+  "job": {
+    "attempts": 1,
+    "id": "20261128-j1-mid-born-again-k25-s11",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "fourth seed of the worker's 682e: e1's configuration with kernel 25 scores +0.0459 over 3 seeds against the holder e1's +0.0437 over 3, 0.0022 where the margin is 0.0029 (inside it: not shown to be better). Same seed as e1 (+0.0452)",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261127-b1-mid-k9-batch2048-lr0003-s12",
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 8.03,
+  "minutes_by_phase": {
+    "data": 0.03,
+    "export": 0.01,
+    "score": 0.05,
+    "teacher": 0.32,
+    "train": 7.63
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 63454,
+  "onnx_bytes": 270333,
+  "onnx_max_abs_diff": 3.5762786865234375e-07,
+  "params": 63454,
+  "peak_vram_gb": 1.269,
+  "pinball": {
+    "ret_baseline": 0.3055918514728546,
+    "ret_model": 0.3004007339477539,
+    "vol_baseline": 0.19298601150512695,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1780850887298584,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.0073402302823780815,
+  "score": 0.047099769115448,
+  "skill_ret": 0.016987085342407227,
+  "skill_vol": 0.07721245288848877,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "har",
+  "worker": "pc-5070ti"
+}

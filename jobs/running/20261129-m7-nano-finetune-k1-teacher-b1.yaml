@@ -9,3 +9,5 @@ train:
 seed: 11
 note: as m6, from k1 (+0.0469)
 origin: planner
+worker: pc-5070ti
+attempts: 1

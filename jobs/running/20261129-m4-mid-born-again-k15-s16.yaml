@@ -17,3 +17,5 @@ train:
 seed: 16
 note: seventh seed of the kernel-15 mid configuration, see m2
 origin: planner
+worker: pc-5070ti
+attempts: 1

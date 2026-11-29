@@ -37,6 +37,7 @@ def _setup(tmp_path: Path) -> tuple[Path, Path]:
     cfg["search"]["lookback"] = {k: [32, 64] for k in ("nano", "mid", "large")}
     cfg["search"]["d_model"] = {k: [8, 12] for k in ("nano", "mid", "large")}
     cfg["search"]["tracks"] = {}   # self-invented jobs stay daily unless a test hands out a share
+    cfg["baselines"] = {}          # the LightGBM side baseline has its own tests (tests/test_gbdt.py)
     (seed / "configs" / "loop.yaml").write_text(yaml.safe_dump(cfg))
     for d in ["queued", "running", "done"]:
         (seed / "jobs" / d).mkdir()
@@ -565,6 +566,7 @@ def _minute_cfg() -> dict:
     for t in cfg["tiers"].values():
         t["min_vram_gb"] = 0
         t["model"].update(d_model=8, n_blocks=1, kernel=5)
+    cfg["baselines"] = {}
     return cfg
 
 

@@ -10,7 +10,7 @@ All models implement the same interface (see `docs/ARCHITECTURE.md` §2):
 | `baselines/zero_return.py`, `random_walk.py`, `rolling_mean.py` | 0 | Quantiles from empirical residual distribution |
 | `baselines/har_rv.py` | 0 | HAR-RV (daily/weekly/monthly RV components) for volatility |
 | `linear.py` | 1 | Ridge / quantile regression |
-| `gbdt.py` | 2 | LightGBM GPU, one booster per quantile (or multi-quantile wrapper) |
+| `gbdt.py` | 2 | **Exists (2026-11-29).** LightGBM on CPU, one booster per horizon, target and quantile, on `tab` plus summaries of the last 20 bars. Used by the loop as a baseline recorded in every result (`gbdt` block); fitted in a child process and cached per machine |
 | `deep/layers.py` | 3 | RevIN, patch embedding, monotonic quantile head |
 | `deep/patchtst.py` | 3 | Channel-independent patched Transformer |
 | `deep/moderntcn.py` | 3 | Large-kernel depthwise conv blocks |

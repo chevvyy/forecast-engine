@@ -23,6 +23,7 @@ from forecast.data.sources import load_bars, resolve_symbols
 from forecast.evaluation import metrics as M
 from forecast.evaluation.splits import holdout_start, walk_forward
 from forecast.features.build import CHANNELS, TAB, TAB_TOD, Dataset, build
+from forecast.models import gbdt
 from forecast.models.baselines import HarScaledReturn, HarTodScaledReturn, Unconditional
 from forecast.models.patchnet import PatchNet, n_params
 from forecast.serving.export import export_onnx
@@ -173,6 +174,15 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             shutil.rmtree(out_dir)
         budget = float(job.get("max_minutes", tier["max_minutes"])) * 60.0
         per_fold = budget / len(folds)
+        # For information only (``eval.version`` unchanged, no score uses it): the LightGBM quantile
+        # baseline on tabular features, fitted once per machine and track in a child process and cached
+        # (``models/gbdt.py``). Switched by ``baselines.gbdt`` in the track's config; a machine without
+        # the package, or any failure in there, leaves a note in the result and the job runs as before.
+        gb_losses, gb_info = None, None
+        if (cfg.get("baselines") or {}).get("gbdt"):
+            clock.end("data")
+            gb_losses, gb_info = gbdt.baseline_losses(ds, folds, Q, dhash, repo)
+            clock.end("score")
         L_model, L_unc, L_har, L_tod, T_all, cov, ics, stats = [], [], [], [], [], [], [], []
         model = None
         load_source = None
@@ -247,6 +257,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         dm_ret = M.diebold_mariano(lm[..., 0].mean(1), best_base[..., 0].mean(1), tt, lag=hmax)
         dm_vol = M.diebold_mariano(lm[..., 1].mean(1), best_base[..., 1].mean(1), tt, lag=hmax)
         ret_fair = _ret_fair(ret_m, ret_bases, ret_best, lm[..., 0].mean(1), tt, hmax)
+        gb = _gbdt_record(gb_losses, gb_info, lm, best_base, tt, hmax)
         clock.end("score")
         onnx = export_onnx(model, out_dir / "model.onnx", n_tab)
         model.to("cpu")
@@ -266,6 +277,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             "coverage_80": np.mean(cov, axis=0).round(4).tolist(),
             "rank_ic_h1": float(np.mean(ics)),
             **({"ret_fair": ret_fair} if ret_fair else {}),
+            **({"gbdt": gb} if gb else {}),
             "params": n_params(model), "nonzero_params": nonzero_params(model),
             "peak_vram_gb": peak, **onnx,
         })
@@ -290,6 +302,29 @@ def _ret_fair(ret_m: float, ret_bases: dict, best: str, model_loss: np.ndarray, 
         return None
     return {"baseline": best.removeprefix("ret_"), "skill": float(1 - ret_m / base.mean()),
             "dm": M.diebold_mariano(model_loss, base.mean(1), t, lag=lag)}
+
+
+def _gbdt_record(losses: list | None, info: dict | None, lm: np.ndarray, best_base: np.ndarray,
+                 t: np.ndarray, lag: int) -> dict | None:
+    """The ``gbdt`` block of a result: the LightGBM baseline's losses, the model's skill against it per
+    target with DM tests, and how far it is ahead of the scored baselines (``over_baseline``, positive =
+    LightGBM is the harder baseline). A side reading: an error note, never a failed job."""
+    if info is None:
+        return None
+    if losses is None:
+        return info
+    try:
+        lg = np.concatenate(losses)
+        if lg.shape != lm.shape or not np.isfinite(lg).all():
+            return {**info, "error": f"losses {lg.shape} do not match the model's {lm.shape} or are not finite"}
+        (ret_m, vol_m), (ret_g, vol_g), (ret_b, vol_b) = (a.mean((0, 1)) for a in (lm, lg, best_base))
+        return {**info, "ret": float(ret_g), "vol": float(vol_g),
+                "skill_ret": float(1 - ret_m / ret_g), "skill_vol": float(1 - vol_m / vol_g),
+                "dm_ret": M.diebold_mariano(lm[..., 0].mean(1), lg[..., 0].mean(1), t, lag=lag),
+                "dm_vol": M.diebold_mariano(lm[..., 1].mean(1), lg[..., 1].mean(1), t, lag=lag),
+                "over_baseline": {"ret": float(1 - ret_g / ret_b), "vol": float(1 - vol_g / vol_b)}}
+    except Exception as e:
+        return {**info, "error": f"{type(e).__name__}: {e}"[:300]}
 
 
 def fits_tier(res: dict, tier: dict) -> bool:

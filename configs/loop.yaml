@@ -27,6 +27,14 @@ eval:
   embargo_bars: 5
   es_frac: 0.1
 
+# Baselines recorded for information in every result, next to the scored ones (no score uses them, so
+# switching one here is not an eval.version change). gbdt = LightGBM quantile baseline on tabular features
+# (models/gbdt.py): fitted once per machine in a child process and cached under data/baselines/; a job
+# on a machine without the package, or where the fit fails, runs as before and says so in `gbdt.error`.
+# Set to false (a config edit, no restart) if it ever gets in the way.
+baselines:
+  gbdt: true
+
 train:
   batch_size: 512
   max_epochs: 40

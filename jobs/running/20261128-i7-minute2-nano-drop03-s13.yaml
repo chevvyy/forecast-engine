@@ -8,3 +8,5 @@ model:
 seed: 13
 note: third seed of the same configuration as i6
 origin: planner
+worker: pc-5070ti
+attempts: 1

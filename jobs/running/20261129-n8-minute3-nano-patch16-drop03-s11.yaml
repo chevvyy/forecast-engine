@@ -13,6 +13,8 @@ model:
   ffn: 2
   dropout: 0.3
 seed: 11
-note: 'minute-3: the minute nano holder''s configuration (4c4b''s, +0.0344 over 6 seeds on minute-2),
-  distilled from n6'
+note: 'minute-3: the minute nano holder''s configuration (4c4b''s, +0.0344 over 6
+  seeds on minute-2), distilled from n6'
 origin: planner
+worker: pc-5070ti
+attempts: 1

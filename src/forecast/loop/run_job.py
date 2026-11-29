@@ -23,7 +23,7 @@ from forecast.data.sources import load_bars, resolve_symbols
 from forecast.evaluation import metrics as M
 from forecast.evaluation.splits import holdout_start, walk_forward
 from forecast.features.build import CHANNELS, TAB, TAB_TOD, Dataset, build
-from forecast.models.baselines import HarRV, HarTod, Unconditional
+from forecast.models.baselines import HarScaledReturn, HarTodScaledReturn, Unconditional
 from forecast.models.patchnet import PatchNet, n_params
 from forecast.serving.export import export_onnx
 from forecast.training.compress import magnitude_masks, nonzero_params
@@ -180,7 +180,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             tr, es, va = _slice(ds, f.train), _slice(ds, f.es), _slice(ds, f.val)
             fit_all = {key: np.concatenate([tr[key], es[key]]) for key in ("tab", "y")}  # baselines ignore X
             clock.end("data")
-            unc, har = Unconditional(Q), HarRV(Q, len(TAB))
+            unc, har = Unconditional(Q), HarScaledReturn(Q, len(TAB))
             unc.fit(fit_all)
             har.fit(fit_all)
             clock.end("score")
@@ -210,7 +210,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             L_unc.append(M.pinball_rows(va["y"], unc.predict(va["X"], va["tab"]), Q))
             L_har.append(M.pinball_rows(va["y"], har.predict(va["X"], va["tab"]), Q))
             if tod_col is not None:
-                hod = HarTod(Q, tod_col, n_har=len(TAB))
+                hod = HarTodScaledReturn(Q, tod_col, n_har=len(TAB))
                 hod.fit(fit_all)
                 L_tod.append(M.pinball_rows(va["y"], hod.predict(va["X"], va["tab"]), Q))
             T_all.append(ds.t[f.val])
@@ -232,12 +232,21 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             # A diverged model is a failed run, not a score (a NaN score could never be beaten or ranked).
             raise FloatingPointError(f"non-finite loss (ret {ret_m}, vol {vol_m}): the model diverged")
         best_base = np.stack([lu[..., 0], vol_bases[vol_best]], axis=-1)
+        # For information only, not part of ``score`` (``eval.version`` unchanged): return loss against
+        # baselines whose return quantiles are scaled by the HAR volatility forecast. The scored return
+        # baseline (unconditional) has one width for every row, so part of ``skill_ret`` can be volatility
+        # knowledge; ``ret_fair`` is the return skill against the best return baseline of them all.
+        ret_bases = {"ret_unconditional": lu[..., 0], "ret_har_scaled": lh[..., 0]}
+        if L_tod:
+            ret_bases["ret_har_tod_scaled"] = np.concatenate(L_tod)[..., 0]
+        ret_best = min(ret_bases, key=lambda name: (ret_bases[name].mean(), name != "ret_unconditional"))
         # Newey-West lag in forecast timestamps: labels overlap for max(horizons) - 1 bars. A config may
         # ask for more (minute bars: a whole session, since losses within one day move together).
         hmax = int(cfg["eval"].get("dm_lag", max(ds.horizons)))
         dm_all = M.diebold_mariano(lm.mean((1, 2)), best_base.mean((1, 2)), tt, lag=hmax)
         dm_ret = M.diebold_mariano(lm[..., 0].mean(1), best_base[..., 0].mean(1), tt, lag=hmax)
         dm_vol = M.diebold_mariano(lm[..., 1].mean(1), best_base[..., 1].mean(1), tt, lag=hmax)
+        ret_fair = _ret_fair(ret_m, ret_bases, ret_best, lm[..., 0].mean(1), tt, hmax)
         clock.end("score")
         onnx = export_onnx(model, out_dir / "model.onnx", n_tab)
         model.to("cpu")
@@ -247,13 +256,16 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             "symbols": len(ds.symbols), "horizons": ds.horizons, "folds": stats,
             "pinball": {"ret_model": float(ret_m), "ret_baseline": float(ret_b),
                         "vol_model": float(vol_m), "vol_baseline": float(vol_b),
-                        **{name: float(loss.mean()) for name, loss in sorted(vol_bases.items())}},
+                        **{name: float(loss.mean()) for name, loss in sorted(vol_bases.items())},
+                        **{name: float(loss.mean()) for name, loss in sorted(ret_bases.items())
+                           if name != "ret_unconditional" and np.isfinite(loss.mean())}},
             "vol_baseline": vol_best.removeprefix("vol_"), "tab": list(ds.tab_names),
             "skill_ret": float(1 - ret_m / ret_b), "skill_vol": float(1 - vol_m / vol_b),
             "score": float(0.5 * (1 - ret_m / ret_b) + 0.5 * (1 - vol_m / vol_b)),
             "dm": {"all": dm_all, "ret": dm_ret, "vol": dm_vol},
             "coverage_80": np.mean(cov, axis=0).round(4).tolist(),
             "rank_ic_h1": float(np.mean(ics)),
+            **({"ret_fair": ret_fair} if ret_fair else {}),
             "params": n_params(model), "nonzero_params": nonzero_params(model),
             "peak_vram_gb": peak, **onnx,
         })
@@ -268,6 +280,16 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         res["traceback"] = traceback.format_exc()[-2000:]
     res["minutes"] = round((time.time() - t0) / 60, 2)
     return res
+
+
+def _ret_fair(ret_m: float, ret_bases: dict, best: str, model_loss: np.ndarray, t: np.ndarray, lag: int) -> dict | None:
+    """Return skill against the best return baseline, the volatility-scaled ones included, with its DM
+    test. A side reading: None rather than a failed job if the extra baseline came out non-finite."""
+    base = ret_bases[best]
+    if not np.isfinite(base.mean()) or base.mean() <= 0:
+        return None
+    return {"baseline": best.removeprefix("ret_"), "skill": float(1 - ret_m / base.mean()),
+            "dm": M.diebold_mariano(model_loss, base.mean(1), t, lag=lag)}
 
 
 def fits_tier(res: dict, tier: dict) -> bool:

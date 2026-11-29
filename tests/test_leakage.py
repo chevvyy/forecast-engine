@@ -57,3 +57,33 @@ def test_folds_identical_across_lookbacks():
     np.testing.assert_array_equal(a.t, b.t)
     np.testing.assert_array_equal(a.y, b.y)
     np.testing.assert_array_equal(a.X, b.X[..., -32:])
+
+
+@pytest.mark.leakage
+def test_volatility_scaled_return_baseline_uses_training_labels_and_the_rows_own_inputs_only():
+    """A baseline is fitted on a fold's training rows and then asked about validation rows. Its return
+    quantiles for a row may depend on that row's own trailing inputs (``tab``) and nothing else from
+    the validation block: not its labels, and not any other validation row."""
+    from forecast.models.baselines import HarScaledReturn, HarTodScaledReturn
+
+    ds = build(synthetic(["SPY", "AAA", "BBB"], 700, seed=5), H, 32)
+    f = walk_forward(ds.t, ds.t_end, n_folds=3, val_frac=0.08, embargo_bars=5, es_frac=0.1)[-1]
+    fit_idx = np.concatenate([f.train, f.es])
+    assert ds.t_end[fit_idx].max() < ds.t[f.val].min()
+    q = [0.1, 0.5, 0.9]
+    tab_v = ds.tab[f.val].copy()
+    tod = np.linspace(0, 1, len(ds.tab), dtype=np.float32)[:, None]     # a stand-in clock column
+    for model, tab in ((HarScaledReturn(q), ds.tab), (HarTodScaledReturn(q, tod_col=2), np.hstack([ds.tab, tod]))):
+        model.fit({"tab": tab[fit_idx], "y": ds.y[fit_idx]})
+        tab_v = tab[f.val].copy()
+        base = model.predict(None, tab_v)
+        other = tab_v.copy()
+        other[1:, :2] = other[1:, :2] * 3.7 + 1.0                       # every other validation row changes
+        np.testing.assert_array_equal(model.predict(None, other)[0], base[0])
+        assert not np.array_equal(model.predict(None, other)[1:, :, 0], base[1:, :, 0])
+        # ``predict`` takes no labels at all, and ``fit`` was given none from the validation block.
+        refit = type(model)(q, 2) if isinstance(model, HarTodScaledReturn) else type(model)(q)
+        y_bad = ds.y.copy()
+        y_bad[f.val] = 99.0
+        refit.fit({"tab": tab[fit_idx], "y": y_bad[fit_idx]})
+        np.testing.assert_array_equal(refit.predict(None, tab_v), base)

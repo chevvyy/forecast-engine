@@ -594,6 +594,18 @@ def test_minute_track_runs_from_its_own_config_and_never_competes_with_daily(tmp
     assert by["min1"]["vol_baseline"] in ("unconditional", "har", "har_tod")
     assert "vol_har_tod" not in by["q1"]["pinball"] and by["q1"]["vol_baseline"] in ("unconditional", "har")
     assert by["min1"]["horizons"] == [5, 15, 30, 60]
+    # For information only: return loss against baselines scaled by the volatility forecast. The scored
+    # return baseline stays the unconditional one, so ``skill_ret`` and ``score`` mean what they did.
+    for r, names in ((by["q1"], ["ret_har_scaled"]), (by["min1"], ["ret_har_scaled", "ret_har_tod_scaled"])):
+        p = r["pinball"]
+        assert [k for k in sorted(p) if k.startswith("ret_har")] == names
+        assert abs(r["skill_ret"] - (1 - p["ret_model"] / p["ret_baseline"])) < 1e-6
+        assert abs(r["score"] - 0.5 * (r["skill_ret"] + r["skill_vol"])) < 1e-6
+        best = min(p["ret_baseline"], *(p[k] for k in names))
+        fair = r["ret_fair"]
+        assert abs(fair["skill"] - (1 - p["ret_model"] / best)) < 1e-6 and fair["skill"] <= r["skill_ret"] + 1e-6
+        assert fair["baseline"] in ["unconditional", *(k.removeprefix("ret_") for k in names)]
+        assert len(fair["dm"]) == 2
     daily_ver = load_cfg(a)["eval"]["version"]
     assert by["q1"]["eval_version"] == daily_ver and by["q1"]["config"] == "loop"
     assert all(r["eval_version"] == daily_ver for r in res if r["id"] != "min1")

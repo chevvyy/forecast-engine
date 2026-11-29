@@ -4,7 +4,7 @@ import torch
 
 from forecast.data.sources import parse_yahoo_chart
 from forecast.evaluation.metrics import diebold_mariano, pinball_rows
-from forecast.models.baselines import HarRV, Unconditional
+from forecast.models.baselines import HarRV, HarScaledReturn, Unconditional
 from forecast.models.patchnet import PatchNet
 from forecast.serving.export import export_onnx
 from forecast.training.compress import magnitude_masks, nonzero_params
@@ -203,3 +203,50 @@ def test_early_stopping_inside_the_epoch_looks_more_often_on_the_same_training_p
     # A deadline already passed: one step, one look, and the weights of that look are returned.
     st, _, _ = run({**base, "evals_per_epoch": 5}, deadline=1.0)
     assert st["steps"] == 1 and st["best_step"] == 1 and st["epochs"] == 1
+
+
+def _hetero(n, seed, known=True):
+    """Returns whose width follows the forward / trailing volatility ratio, as the real target does.
+    ``known``: the ratio is forecastable from ``tab`` (else it is noise nobody can know in advance)."""
+    d = _data(n, seed)
+    g = np.random.default_rng(seed + 100)
+    log_ratio = 0.8 * d["tab"][:, :1] if known else 0.8 * g.standard_normal((n, 1)).astype(np.float32)
+    d["y"][:, :, 1] = log_ratio + 0.1 * g.standard_normal((n, 3))
+    d["y"][:, :, 0] = np.exp(log_ratio) * g.standard_normal((n, 3))
+    return d
+
+
+def test_return_baseline_scaled_by_the_volatility_forecast_takes_the_width_and_nothing_else():
+    """The scored return baseline has one width for every row, so knowing tomorrow's volatility alone
+    earns "return skill". The scaled baseline must take exactly that part: clearly better where the
+    width is forecastable, level where it is not, and the same volatility forecast as plain HAR."""
+    def losses(tr, va):
+        u, h, s = Unconditional(Q), HarRV(Q), HarScaledReturn(Q)
+        for m in (u, h, s):
+            m.fit(tr)
+        ps = s.predict(va["X"], va["tab"])
+        assert ps.shape == (len(va["tab"]), 3, 2, len(Q)) and np.isfinite(ps).all()
+        assert (np.diff(ps[:, :, 0, :], axis=-1) >= 0).all()
+        assert np.array_equal(ps[:, :, 1, :], h.predict(va["X"], va["tab"])[:, :, 1, :])
+        lu = pinball_rows(va["y"], u.predict(va["X"], va["tab"]), Q)[..., 0]
+        return lu, pinball_rows(va["y"], ps, Q)[..., 0]
+
+    lu, ls = losses(_hetero(4000, 3), _hetero(2000, 4))
+    assert ls.mean() < 0.95 * lu.mean()
+    stat, p = diebold_mariano(ls.mean(1), lu.mean(1), np.arange(len(ls)), lag=3)
+    assert stat < 0 and p < 0.01
+    lu, ls = losses(_hetero(4000, 5, known=False), _hetero(2000, 6, known=False))   # width not forecastable
+    assert abs(ls.mean() / lu.mean() - 1) < 0.01
+    # Volatility forecastable but returns of one width whatever it is (cannot happen with the real
+    # targets, which share the forward volatility): scaling hurts, which is why a result compares
+    # against the better of the two return baselines and never against the scaled one alone.
+    lu, ls = losses(_data(4000, 7), _data(2000, 8))
+    assert ls.mean() > lu.mean()
+
+
+def test_scaled_return_baseline_survives_a_wild_extrapolation():
+    tr, va = _hetero(500, 1), _hetero(50, 2)
+    s = HarScaledReturn(Q)
+    s.fit(tr)
+    va["tab"][0] = 1e4                                  # far outside anything seen in training
+    assert np.isfinite(s.predict(va["X"], va["tab"])).all()

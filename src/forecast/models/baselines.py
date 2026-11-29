@@ -9,6 +9,12 @@
   the session by default), per horizon. In log space that is a multiplicative diurnal factor on the
   forward / trailing volatility ratio: the baseline that knows the U-shape of the session. Without it a
   model given the clock could "beat HAR" by learning the time of day and nothing about the market.
+- ``HarScaledReturn`` / ``HarTodScaledReturn``: the same volatility forecast, and return quantiles that
+  use it. The return target is divided by trailing rv20, and the unconditional return quantiles have one
+  width for every row, so a model can beat them by knowing only that volatility will be above or below
+  rv20 (wider or narrower quantiles, nothing about direction). These baselines know that much: the
+  return quantiles of row i are the train-set quantiles of return / forecast volatility ratio, times
+  row i's forecast ratio. Skill against them is what a model knows about returns beyond the width.
 """
 from __future__ import annotations
 
@@ -75,3 +81,36 @@ class HarTod(HarRV):
         onehot = np.zeros((len(tab), self.n_bins), np.float32)
         onehot[np.arange(len(tab)), b] = 1.0
         return np.concatenate([super().design(tab), onehot], axis=1)
+
+
+class _ScaledReturn:
+    """Mixin for a HAR-type volatility baseline: return quantiles scaled by its own volatility forecast.
+    The volatility target is log(forward vol / (rv20 sqrt h)) and the return target is forward return /
+    (rv20 sqrt h), so exp(forecast log ratio) is the forecast of forward vol in units of the return
+    target. Returns divided by it are pooled over the training rows; their quantiles, multiplied by a
+    row's own forecast ratio, are that row's return quantiles. Uses ``tab`` and training labels only.
+    The volatility output is the parent's, unchanged."""
+
+    MAX_LOG_RATIO = 5.0    # a wild extrapolation of the regression must not overflow exp
+
+    def ratio(self, tab: np.ndarray) -> np.ndarray:
+        return np.exp(np.clip(self.design(tab) @ self.beta, -self.MAX_LOG_RATIO, self.MAX_LOG_RATIO))  # [n, H]
+
+    def fit(self, train: dict, val: dict | None = None, config: dict | None = None) -> dict:
+        super().fit(train)
+        z = train["y"][:, :, 0] / self.ratio(train["tab"])
+        self.z_q = np.quantile(z, self.q, axis=0).T.astype(np.float32)   # [H, Q]
+        return {}
+
+    def predict(self, X: np.ndarray, tab: np.ndarray) -> np.ndarray:
+        out = super().predict(X, tab)
+        out[:, :, 0, :] = self.ratio(tab)[:, :, None].astype(np.float32) * self.z_q[None]
+        return out
+
+
+class HarScaledReturn(_ScaledReturn, HarRV):
+    pass
+
+
+class HarTodScaledReturn(_ScaledReturn, HarTod):
+    pass

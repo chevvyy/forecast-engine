@@ -15,7 +15,9 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 11
-note: 'version 3: the mid holder''s configuration (682e''s, kernel 25, +0.0453 over 7 seeds on version
-  2), distilled from n1. On version 2 its one seed with the LightGBM reading kept +0.008 on volatility
-  and 0.000 on returns'
+note: 'version 3: the mid holder''s configuration (682e''s, kernel 25, +0.0453 over
+  7 seeds on version 2), distilled from n1. On version 2 its one seed with the LightGBM
+  reading kept +0.008 on volatility and 0.000 on returns'
 origin: planner
+worker: pc-5070ti
+attempts: 1

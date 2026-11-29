@@ -1,0 +1,190 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7998,
+      0.7981
+    ],
+    [
+      0.7909,
+      0.7859
+    ],
+    [
+      0.7993,
+      0.7989
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.246,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -10.878614274811563,
+      1.4576194250505335e-27
+    ],
+    "ret": [
+      -4.1403828145589925,
+      3.467267028299987e-05
+    ],
+    "vol": [
+      -12.587007138528513,
+      2.489339321763506e-36
+    ]
+  },
+  "eval_version": 2,
+  "finished": "2026-11-29T09:07:36+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 12.0,
+      "best_step": 4428,
+      "epochs": 17,
+      "es_pinball": 0.23310506343841553,
+      "es_seconds": 12.7,
+      "gpu_util_mean": 94.6,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 30,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 1.243,
+      "seconds": 153.2,
+      "steps": 6273
+    },
+    {
+      "best_epoch": 14.0,
+      "best_step": 5740,
+      "epochs": 19,
+      "es_pinball": 0.2409408539533615,
+      "es_seconds": 16.0,
+      "gpu_util_mean": 93.7,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 37,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 1.256,
+      "seconds": 190.6,
+      "steps": 7790
+    },
+    {
+      "best_epoch": 6.0,
+      "best_step": 2706,
+      "epochs": 11,
+      "es_pinball": 0.24444708228111267,
+      "es_seconds": 10.0,
+      "gpu_util_mean": 94.7,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 23,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 1.269,
+      "seconds": 121.3,
+      "steps": 4961
+    }
+  ],
+  "git": "5b3deeea",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 94.3,
+    "peak": 98.0,
+    "samples": 90,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261129-k2-mid-born-again-k25-s13",
+  "job": {
+    "attempts": 1,
+    "id": "20261129-k2-mid-born-again-k25-s13",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "sixth seed of the mid holder's configuration (kernel 25, +0.0456 over 5; it took the tier from e1's, +0.0431 over 5). Same seed as j3 (+0.0424). Carries ret_fair",
+    "origin": "planner",
+    "seed": 13,
+    "teacher": "20261127-b1-mid-k9-batch2048-lr0003-s12",
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 8.16,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.05,
+    "teacher": 0.33,
+    "train": 7.75
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 63454,
+  "onnx_bytes": 270333,
+  "onnx_max_abs_diff": 3.5762786865234375e-07,
+  "params": 63454,
+  "peak_vram_gb": 1.269,
+  "pinball": {
+    "ret_baseline": 0.3055918514728546,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30134567618370056,
+    "vol_baseline": 0.19298601150512695,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.17900381982326508,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.008306065245377922,
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -2.1905453676458744,
+      0.02848470833336385
+    ],
+    "skill": 0.006972074508666992
+  },
+  "score": 0.043173372745513916,
+  "skill_ret": 0.013894915580749512,
+  "skill_vol": 0.07245182991027832,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "har",
+  "worker": "pc-5070ti"
+}

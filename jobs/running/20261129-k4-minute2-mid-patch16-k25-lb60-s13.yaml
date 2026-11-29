@@ -13,7 +13,9 @@ model:
   ffn: 2
   dropout: 0.2
 seed: 13
-note: 'fourth seed of the unpruned minute mid configuration (+0.0335 over 3: ff56, j5, j6). The holder
-  is a 30% prune of its best seed j6; this is the reference for k5 to k7. Carries ret_fair for the minute
-  track'
+note: 'fourth seed of the unpruned minute mid configuration (+0.0335 over 3: ff56,
+  j5, j6). The holder is a 30% prune of its best seed j6; this is the reference for
+  k5 to k7. Carries ret_fair for the minute track'
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -29,6 +29,29 @@ from forecast.serving.export import export_onnx
 from forecast.training.compress import magnitude_masks, nonzero_params
 from forecast.training.trainer import fit, predict
 from forecast.utils.common import DAY, REPO, device_info, git_sha, interval_seconds, seed_everything
+from forecast.utils.gpuload import GpuLoad
+from forecast.utils.gpuload import summary as gpu_summary
+
+# Where a job's wall-clock minutes go (``minutes_by_phase`` in the result): ``data`` = bars, features,
+# folds and slicing them; ``teacher`` = the teacher's forecasts for a distil job; ``train`` = ``fit``
+# including its early-stopping checks; ``score`` = baselines, validation forecasts, metrics and DM
+# tests; ``export`` = saving checkpoints, the ONNX file and the CPU latency measurement.
+PHASES = ("data", "teacher", "train", "score", "export")
+
+
+class _Clock:
+    """Splits wall-clock time into phases: ``end(name)`` books everything since the last call."""
+
+    def __init__(self, start: float):
+        self.t, self.seconds = start, dict.fromkeys(PHASES, 0.0)
+
+    def end(self, name: str) -> None:
+        now = time.time()
+        self.seconds[name] += now - self.t
+        self.t = now
+
+    def minutes(self) -> dict:
+        return {k: round(v / 60, 2) for k, v in self.seconds.items()}
 
 
 def load_cfg(repo: Path = REPO, name: str = "loop") -> dict:
@@ -106,6 +129,7 @@ def prepare(cfg: dict, lookback: int) -> tuple[Dataset, list, str]:
 
 def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str | None = None) -> dict:
     t0 = time.time()
+    clock = _Clock(t0)
     cfg = cfg or job_cfg(job, repo)
     info = device_info()
     device = device or info["device"]
@@ -151,12 +175,15 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         per_fold = budget / len(folds)
         L_model, L_unc, L_har, L_tod, T_all, cov, ics, stats = [], [], [], [], [], [], [], []
         model = None
+        load_source = None
         for k, f in enumerate(folds):
             tr, es, va = _slice(ds, f.train), _slice(ds, f.es), _slice(ds, f.val)
             fit_all = {key: np.concatenate([tr[key], es[key]]) for key in ("tab", "y")}  # baselines ignore X
+            clock.end("data")
             unc, har = Unconditional(Q), HarRV(Q, len(TAB))
             unc.fit(fit_all)
             har.fit(fit_all)
+            clock.end("score")
             if init_dir is not None:
                 model = _same_inputs(load_model(init_dir / f"fold{k}.pt"), n_tab, job["init_from"])
             else:
@@ -166,11 +193,18 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
                 teacher = _same_inputs(load_model(teacher_dir / f"fold{k}.pt"), n_tab, job["teacher"]).to(device)
                 teacher_pred = predict(teacher, tr["X"], tr["tab"], device)
                 del teacher
+            clock.end("teacher")
             masks = None
             if job.get("sparsity"):
                 masks = magnitude_masks(model.to(device), float(job["sparsity"]))
-            st = fit(model, tr, es, tcfg, Q, device, teacher_pred=teacher_pred, masks=masks,
-                     deadline=time.time() + per_fold)
+            # GPU utilisation while this fold trains (a measurement only: absent on CPU or when the
+            # machine offers no way to read it, and never a reason for the job to fail).
+            with GpuLoad(device) as load:
+                st = fit(model, tr, es, tcfg, Q, device, teacher_pred=teacher_pred, masks=masks,
+                         deadline=time.time() + per_fold)
+            st = {**st, **load.stats()}
+            load_source = load.source or load_source
+            clock.end("train")
             pv = predict(model, va["X"], va["tab"], device)
             L_model.append(M.pinball_rows(va["y"], pv, Q))
             L_unc.append(M.pinball_rows(va["y"], unc.predict(va["X"], va["tab"]), Q))
@@ -183,7 +217,9 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             cov.append(M.coverage(va["y"], pv))
             ics.append(M.rank_ic(va["y"][:, 0, 0], pv[:, 0, 0, len(Q) // 2], ds.t[f.val]))
             stats.append({**st, "n_train": int(len(f.train)), "n_val": int(len(f.val))})
+            clock.end("score")
             save_model(model, out_dir / f"fold{k}.pt")
+            clock.end("export")
         lm, lu, lh, tt = (np.concatenate(a) for a in (L_model, L_unc, L_har, T_all))
         # Volatility is scored against the best baseline there is: the one with the lowest mean loss.
         vol_bases = {"vol_unconditional": lu[..., 1], "vol_har": lh[..., 1]}
@@ -202,6 +238,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         dm_all = M.diebold_mariano(lm.mean((1, 2)), best_base.mean((1, 2)), tt, lag=hmax)
         dm_ret = M.diebold_mariano(lm[..., 0].mean(1), best_base[..., 0].mean(1), tt, lag=hmax)
         dm_vol = M.diebold_mariano(lm[..., 1].mean(1), best_base[..., 1].mean(1), tt, lag=hmax)
+        clock.end("score")
         onnx = export_onnx(model, out_dir / "model.onnx", n_tab)
         model.to("cpu")
         peak = max(s["peak_vram_gb"] for s in stats)
@@ -221,6 +258,11 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             "peak_vram_gb": peak, **onnx,
         })
         res["fits_tier"] = fits_tier(res, tier)
+        gpu_util = gpu_summary(stats, load_source)
+        if gpu_util:
+            res["gpu_util"] = gpu_util
+        clock.end("export")
+        res["minutes_by_phase"] = clock.minutes()
     except Exception as e:  # a failed job is a result too; the worker must keep going
         res["error"] = f"{type(e).__name__}: {e}"
         res["traceback"] = traceback.format_exc()[-2000:]

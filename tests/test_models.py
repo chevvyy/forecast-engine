@@ -182,6 +182,8 @@ def test_early_stopping_inside_the_epoch_looks_more_often_on_the_same_training_p
 
     one, loss1, m1 = run(base)
     same, _, m1b = run({**base, "evals_per_epoch": 1})
+    clock = ("seconds", "es_seconds")        # wall clock, the only fields that differ between two equal fits
+    assert all(v >= 0 for st in (one, same) for v in (st.pop(k) for k in clock))
     assert one == same and all(torch.equal(a, b) for a, b in zip(m1.parameters(), m1b.parameters(), strict=True))
     assert one["steps"] == 30 and one["best_step"] % 10 == 0 and one["best_epoch"] == one["best_step"] / 10
     # Five looks per epoch: the same 30 steps (scoring draws no random numbers), every end-of-epoch

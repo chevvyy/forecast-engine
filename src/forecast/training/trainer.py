@@ -113,12 +113,14 @@ def fit(model: PatchNet, train: dict, es: dict, cfg: dict, quantiles: list[float
     limit = int(cfg.get("patience", 5)) * len(marks)   # patience stays a number of epochs
     qa = np.asarray(quantiles, np.float32)
     loss = torch.zeros(())
+    t_fit, t_es = time.time(), 0.0             # wall clock only: how much of a fit is early-stopping checks
 
     def check() -> bool:
         """Score the early-stopping slice, keep the weights if they are the best so far, and say
         whether patience has run out. Draws no random numbers, so the training path does not depend on
         how often it is called."""
-        nonlocal best, best_state, bad, best_step
+        nonlocal best, best_state, bad, best_step, t_es
+        t_check = time.time()
         pe = predict(model, es["X"], es["tab"], device)
         d = es["y"][..., None] - pe
         val = float(np.maximum(qa * d, (qa - 1) * d).mean()) if len(pe) else float(loss)
@@ -127,6 +129,7 @@ def fit(model: PatchNet, train: dict, es: dict, cfg: dict, quantiles: list[float
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
+        t_es += time.time() - t_check
         return bad >= limit
 
     if on_gpu:
@@ -167,5 +170,8 @@ def fit(model: PatchNet, train: dict, es: dict, cfg: dict, quantiles: list[float
     peak = torch.cuda.max_memory_allocated() / 2**30 if on_gpu else 0.0
     # ``epochs`` counts epochs started (the last may be partial); ``best_epoch`` says where in them the
     # kept weights were taken, e.g. 0.25 = a quarter of the way through the first epoch.
+    # ``seconds`` is the whole fit, ``es_seconds`` the part spent scoring the early-stopping slice and
+    # copying the best weights (forecasts leave the device there, so the clock is honest on a GPU too).
     return {"epochs": ep_done, "es_pinball": best, "peak_vram_gb": round(peak, 3),
-            "steps": step, "best_step": best_step, "best_epoch": round(best_step / spe, 3)}
+            "steps": step, "best_step": best_step, "best_epoch": round(best_step / spe, 3),
+            "seconds": round(time.time() - t_fit, 1), "es_seconds": round(t_es, 1)}

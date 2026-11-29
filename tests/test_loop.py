@@ -305,6 +305,50 @@ def test_mutations_and_seed_reruns_keep_how_the_champion_was_trained(tmp_path):
     assert job["note"] == "seed re-run of n0" and job["kind"] == "distill" and job["teacher"] == "m0"
 
 
+def test_a_prune_of_a_distilled_champion_keeps_its_teacher(tmp_path):
+    """2026-11-28: the worker's own prune proposals carried no teacher. Every prune of a distilled holder
+    (large c6bc, mid e1, nano c1) lost 0.005 to 0.05 and its return skill, at about 19 minutes per large
+    run, while prunes queued with the parent's teacher lost nothing at 50%."""
+    from forecast.loop.worker import MAX_REPEATS, propose, signature
+
+    cfg = yaml.safe_load((ROOT / "configs" / "loop.yaml").read_text())
+    cfg["search"].update(p_distill=0.0, p_prune=1.0, tracks={}, confirm_seeds=1)
+    res = [_fake_result("m0", "mid", cfg, 0.04, seed=1),
+           _fake_result("n0", "nano", cfg, 0.05, kind="distill", teacher="m0", seed=1)]
+    for rid in ("m0", "n0"):
+        (tmp_path / "models" / rid).mkdir(parents=True)
+        (tmp_path / "models" / rid / "fold0.pt").touch()
+    for k in range(20):
+        job = propose(cfg, res, ["nano"], random.Random(k), tmp_path)
+        assert job["kind"] == "prune" and job["init_from"] == "n0" and job["teacher"] == "m0", job
+        assert job["sparsity"] in cfg["search"]["prune_sparsity"] and isinstance(job["seed"], int)
+        # A champion trained without a teacher is pruned without one, as before.
+        job = propose(cfg, res, ["mid"], random.Random(k), tmp_path)
+        assert job["kind"] == "prune" and job["init_from"] == "m0" and "teacher" not in job, job
+    # With and without the teacher are different configurations: the old teacher-less prunes on record
+    # do not use up the repeats of the new ones, and the new ones stop after MAX_REPEATS like any other.
+    first = propose(cfg, res, ["nano"], random.Random(0), tmp_path)
+    bare = {k: v for k, v in first.items() if k not in ("teacher", "tier")}
+    old = [_fake_result(f"o{k}", "nano", cfg, 0.0, **{**bare, "seed": k}) for k in range(MAX_REPEATS)]
+    assert signature(first, cfg, seed=False) != signature({**bare, "tier": "nano"}, cfg, seed=False)
+    cfg["search"]["prune_sparsity"] = [first["sparsity"]]
+    assert propose(cfg, res + old, ["nano"], random.Random(1), tmp_path)["teacher"] == "m0"
+    new = [_fake_result(f"p{k}", "nano", cfg, 0.0, **{**bare, "teacher": "m0", "seed": k}) for k in range(MAX_REPEATS)]
+    assert propose(cfg, res + new, ["nano"], random.Random(1), tmp_path)["kind"] == "distill"   # a mutation
+    # A pruned champion is pruned again with the teacher of the run it descends from.
+    top = _fake_result("n1", "nano", cfg, 0.09, kind="prune", init_from="n0", teacher="m0", sparsity=0.5, seed=1)
+    (tmp_path / "models" / "n1").mkdir()
+    (tmp_path / "models" / "n1" / "fold0.pt").touch()
+    cfg["search"]["prune_sparsity"] = [0.3, 0.5, 0.7, 0.85]
+    job = propose(cfg, res + [top], ["nano"], random.Random(2), tmp_path)
+    assert job["init_from"] == "n1" and job["teacher"] == "m0"
+    # The teacher's checkpoints are not on this machine: prune without it rather than fail every job.
+    (tmp_path / "elsewhere" / "models" / "n0").mkdir(parents=True)
+    (tmp_path / "elsewhere" / "models" / "n0" / "fold0.pt").touch()
+    job = propose(cfg, res, ["nano"], random.Random(3), tmp_path / "elsewhere")
+    assert job["kind"] == "prune" and "teacher" not in job
+
+
 def test_a_champion_is_rerun_with_new_seeds_before_it_is_mutated(tmp_path):
     """2026-11-27: every tier's champion was one seed for hours (mid c1f5, nano 5167, large e6) while the
     worker mutated it; whether it was a step or a lucky draw waited for the planner's next cycle."""

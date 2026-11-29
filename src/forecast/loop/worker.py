@@ -228,9 +228,18 @@ def _draw(cfg: dict, ch: dict, tier: str, done: int, rng: random.Random, repo: P
         return {"tier": tier, "kind": "distill", "teacher": ch[rng.choice(bigger)]["id"], "model": base,
                 "note": f"distil into {tier} champion shape"}
     if roll < s["p_distill"] + s["p_prune"] and artifact_dir(ch[tier]["id"], repo):
-        return {"tier": tier, "kind": "prune", "init_from": ch[tier]["id"],
-                "sparsity": rng.choice(s["prune_sparsity"]), "train": {"lr": 0.0003, "max_epochs": 15},
-                "note": "prune + finetune champion"}
+        job = {"tier": tier, "kind": "prune", "init_from": ch[tier]["id"],
+               "sparsity": rng.choice(s["prune_sparsity"]), "train": {"lr": 0.0003, "max_epochs": 15},
+               "note": "prune + finetune champion"}
+        # A distilled model is finetuned with the teacher it was made with (``recipe`` follows
+        # ``init_from`` back to the run that had one). Until 2026-11-28 the finetune had hard labels
+        # only, and such prunes of a distilled model lost most of its return skill: 26 runs, large c6bc at
+        # 30% to 85% scored -0.005 to +0.014 against +0.047, while the planner's prunes with the teacher
+        # lost nothing at 50%. ``kind`` stays "prune": it is a label, the fields decide what runs.
+        if rec.get("teacher"):
+            job["teacher"] = rec["teacher"]
+            job["note"] = "prune + finetune champion, with its teacher"
+        return job
     model, train = base, dict(rec["train"])   # the champion's recipe; a mutated key overrides it below
     explore = 3 if done < 12 else 2
     for key in rng.sample(["d_model", "n_blocks", "kernel", "lookback", "patch", "ffn", "dropout",

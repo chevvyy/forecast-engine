@@ -7,5 +7,8 @@ train:
   lr: 0.0003
   max_epochs: 15
 seed: 11
-note: as l5 for the daily nano holder, from its worst seed 03cf (+0.0451; configuration +0.0467 over 4)
+note: as l5 for the daily nano holder, from its worst seed 03cf (+0.0451; configuration
+  +0.0467 over 4)
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -11,3 +11,5 @@ train:
 seed: 11
 note: as k5, from the middle seed ff56 (+0.0336)
 origin: planner
+worker: pc-5070ti
+attempts: 1

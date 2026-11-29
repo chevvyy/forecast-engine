@@ -15,6 +15,8 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 11
-note: 'version 3: e1''s configuration and seed again (kernel 15), as the teacher of the large holder''s
-  configuration (n4)'
+note: 'version 3: e1''s configuration and seed again (kernel 15), as the teacher of
+  the large holder''s configuration (n4)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

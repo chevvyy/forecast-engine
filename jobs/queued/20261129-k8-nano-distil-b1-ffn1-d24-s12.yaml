@@ -1,0 +1,17 @@
+id: 20261129-k8-nano-distil-b1-ffn1-d24-s12
+tier: nano
+kind: distill
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 24
+  n_blocks: 3
+  kernel: 25
+  ffn: 1
+  dropout: 0.2
+seed: 12
+note: second seed of j8, the 8,766-parameter nano (+0.0458 on seed 11, where the 13,214-parameter one
+  scored +0.0463 and the holder +0.0478). Same seed as i2 (+0.0464) and c2 (+0.0472)
+origin: planner

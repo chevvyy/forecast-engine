@@ -58,15 +58,18 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Champion and runner-up are per track and version (daily, minute, and the closed version 1). Also keep
    the best run of each tier's holder ("Tier holders after seed noise" on the board: it is what workers
    mutate, distil from and prune; this replaces the earlier "first run of the confirmed configuration"
-   rule. 2026-11-28 21:15, unchanged since 17:15: nano `20261127-c1-distil-b1-nano-s11`, mid
-   `20261127-e1-mid-born-again-k15-s11`, large c6bc; minute-2: nano 4c4b, mid ffa9, large 34b6; the
-   minute nano and mid holders changed on 2026-11-28 once both sides had more seeds).
+   rule. 2026-11-29 01:10: nano `20261127-c1-distil-b1-nano-s11`, mid
+   `20261129-020503-pc-5070ti-682e` (kernel 25; it took the tier from e1's configuration once both had
+   5 seeds), large c6bc; minute-2: nano 4c4b, mid `20261129-061642-pc-5070ti-2ee6` (a 30% prune of j6),
+   large 34b6).
    "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
    committed (only champions are): a folder that was runner-up and no longer is goes.
    Keep a run that is the `teacher` or the pruned parent (`init_from`) of a tier's champion or holder
-   too (now b1, teacher of mid 682e and aab0 and of both the nano and mid holders; e1, parent of aab0 and teacher
-   of large c6bc; `20261127-155512-pc-5070ti-c1f5`, teacher of nano 5167; a8, teacher of minute mid ff56 and of the minute nano
-   and mid champions): a second worker could not re-run or mutate that champion without it.
+   too (now b1, teacher of mid 682e and of the nano holder; e1, teacher of large c6bc;
+   `20261127-155512-pc-5070ti-c1f5`, teacher of nano 5167; a8, teacher of the minute nano and mid
+   champions and holders; j6, the pruned parent of the minute mid holder 2ee6, which is itself the
+   parent of the minute mid champion a8d7 and its runner-up): a second worker could not re-run or
+   mutate that champion without it.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
 8. **Tell Dev only when it matters:** a worker down > 6 h, the loop blocked on something only he can
@@ -400,7 +403,21 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       a 14% chance of none). The planner's i8 is the only new prune with a teacher: large c6bc at 70%
       with e1 scored +0.0461 in 25 minutes at 6.3 GB, no memory or time problem. The check of worker
       prunes carrying `job.teacher` stays open for the next cycle.
-- [ ] **Use more of the GPU (Dev asked 2026-11-28).** By the clock the worker is busy (about 99% of wall
+      **Checked 2026-11-29 01:10, the rest:** 7 worker prunes since, every one with `job.teacher` (daily
+      mid b1, large e1, minute mid a8), none failed. At 50% with the teacher: daily mid +0.0473 (parent
+      run 682e +0.0479), large +0.0475 in 26 minutes at 6.3 GB (parent run c6bc +0.0486); minute mid
+      at 30% +0.0358 to +0.0364 and at 50% +0.0365 twice (parent run j6 +0.0348). So within 0.001 of
+      the parent run up to 50%, as expected. The planner's 85% large prune with the teacher (j7) is
+      the limit: +0.0357, volatility skill down from +0.077 to +0.054.
+      Seen with it, and a limit of `leaderboard.promoted` to keep in mind: the seeds of a prune share
+      the parent's weights, so their sd (0.0003 on minute mid) is not seed noise, and their mean
+      carries the parent's luck when the parent is the best seed of its configuration, which it
+      always is (the worker prunes the holder's best run). The promotion margin uses the tier's median
+      sd, which limits the damage, but a prune of a lucky parent can take a tier this way (minute mid,
+      2026-11-29). Jobs k4 to k7 measure it; if it is luck, compare a prune with its parent RUN in
+      `promoted`, not with the parent's configuration mean.
+- [x] **Use more of the GPU (Dev asked 2026-11-28).** Closed 2026-11-29 01:10 on the numbers below: the
+      card is busy about 92% of the time already, so part (2) was not built. By the clock the worker is busy (about 99% of wall
       time inside jobs on 2026-11-28), but it runs one job at a time and peak memory is 0.65 GB (nano),
       1.3 GB (mid) and 6.3 GB (large) of 16 GB; the GPU's compute load is not recorded at all. Two parts,
       in this order:
@@ -426,7 +443,29 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       `minutes` in each phase, and `es_seconds` against `seconds`; and whether a job's wall time moved
       (large jobs near their 60-minute budget must not run fewer epochs: compare `epochs` of new large
       runs with 6a0e / eeda / 7ca1). That decides part (2);
-      (2) [ ] run small jobs side by side: only if (1) shows the GPU mostly idle during nano / mid jobs.
+      **Checked 2026-11-29 01:10 on the real machine:** the worker restarted on the commit, 23 results
+      since, none failed, all with `gpu_util` (source `nvidia-smi`, one reading every 5 s; the NVML
+      binding is not installed, which is fine) and `minutes_by_phase`. Load of the whole card while
+      a fold trains, mean (range of run means), and peak:
+      daily large 98% (98-99), peak 100, 3 runs; daily mid 93% (87-96), peak 99, 6 runs; daily nano
+      61% (34-89), peak 94, 5 runs (34% is a 16-wide, 1-block model; 89% is batch 1024 with kernel
+      51); minute large 98%, 1 run; minute mid 39% (36-40), 8 runs of about a minute each; minute nano
+      not seen yet. Phases: `train` is 91% to 99% of every job's minutes, `teacher` up to 7%, `score`
+      and `data` under 1.5% each, `export` 0. Early-stopping checks take 3% to 9% of the fit.
+      Wall time did not move: new large runs took 26 to 36 minutes for 6 to 15 epochs per fold, like
+      6a0e / eeda / 7ca1 (33 to 50 minutes, 7 to 13 epochs).
+      Weighted by where the GPU minutes of the last 24 hours went (daily large 65%, mid 18%, nano 12%,
+      minute large 3%, minute mid and nano 2%), the card computes about 92% of the time. The memory
+      figure that prompted the question (0.65 to 6.3 GB of 16 GB in use) is not idle compute: these
+      models are small and the card is already working flat out on them.
+      (2) [x] **not built (decided 2026-11-29 01:10).** Its condition was a GPU mostly idle during nano
+      / mid jobs. Mid jobs load it 93%. Only daily nano (61%) and the short minute nano / mid jobs
+      (39%) leave room, and they are 14% of GPU minutes: running them side by side could win back at
+      most about 6% of the day, against wall-clock budgets that would no longer mean the same thing
+      (scores not comparable with earlier seeds), a noisier `cpu_ms_per_forecast`, and a more fragile
+      worker. More throughput now needs more hardware (a second worker: server-3060 and the README
+      bootstrap command), not a different schedule on this card. The original design, kept for the
+      record: run small jobs side by side, only if (1) shows the GPU mostly idle during nano / mid jobs.
       Several self-invented nano / mid jobs at once while free VRAM and the tier's estimate
       (`patchnet.train_vram_gb`) allow, large jobs alone. Things to settle in the design: `max_minutes`
       budgets are wall-clock, so concurrent jobs must not run fewer epochs than a job run alone would
@@ -441,6 +480,36 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       better than rv20 (wider or narrower quantiles), with no directional skill. Add a baseline that
       rescales the unconditional return quantiles by the HAR volatility forecast, and report return
       skill against the better of the two. Until then read return skill together with `rank_ic_h1`.
+      Three parts, in this order, ONE version bump at the end (a bump retires every score, 345 daily
+      and 108 minute runs today, so it happens once, for both baselines):
+      (1) [x] the volatility-scaled return baseline, recorded for information (done 2026-11-29 01:10):
+      `baselines.HarScaledReturn` (and `HarTodScaledReturn` on intraday tracks) keeps HAR's volatility
+      forecast and gives each row the train-set quantiles of return / forecast volatility ratio times
+      that row's own forecast ratio. Every `ok` result now has `pinball.ret_har_scaled` (minute:
+      also `ret_har_tod_scaled`) and `ret_fair: {baseline, skill, dm}` = return skill and DM test
+      against the best return baseline of them all. `score`, `skill_ret`, the scored baselines and
+      the boards are untouched, so no version bump (reading taken: the rule is about what scores are
+      measured against; a side reading that no score uses is a measurement, like `gpu_util`). 3 new
+      tests, one of them a leakage test (the forecast for a validation row uses training labels and
+      that row's own `tab` only). CPU dry run on synthetic data of a train, a distil, a prune with
+      teacher, an `evals_per_epoch` and three minute jobs: every earlier field identical. On
+      synthetic bars the scaled baseline is 0.3% to 0.4% better than the unconditional one. Never run
+      on real bars. **Next cycle must check on the real machine:** the worker restarted on this commit
+      and results keep arriving, none failed; then, per tier and track, `ret_fair.baseline` (which
+      return baseline wins), `ret_fair.skill` against `skill_ret` (daily +0.015 to +0.019, minute
+      +0.006 today) and `ret_fair.dm`, from k1 to k4 (the holders' configurations) and the worker's
+      runs. Say plainly in the log how much return skill is left; if it is about zero, the honest
+      description of every tier is "a volatility forecaster", and the score after the bump will be
+      about half of today's;
+      (2) [ ] LightGBM quantile baseline on the tabular features (`models/gbdt.py` behind the common
+      interface, CPU is enough; `lightgbm` is a new dependency in `pyproject.toml`, which the worker
+      installs on restart through `uv sync`: note why in the commit, and dry-run it). Recorded for
+      information first, like (1), and checked on the real machine;
+      (3) [ ] switch the scoring: returns against the best of unconditional / volatility-scaled /
+      LightGBM, volatility against the best of HAR(-ToD) / LightGBM, both boards show the baseline
+      that won, `eval.version` 3 and `minute-3` in the same commit, and the holders' configurations
+      re-queued (the b1 -> e1 / k25 -> c6bc chain first: the worker re-runs and mutates only
+      with teachers that are finished runs of the current version).
 - [ ] Richer causal features: sector-ETF context per stock, cross-sectional ranks, calendar encodings.
 - [ ] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
       `models/` and returns quantiles + its validation metrics; then, on a `loop` branch of

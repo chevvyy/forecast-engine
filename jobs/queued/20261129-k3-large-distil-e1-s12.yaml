@@ -1,0 +1,19 @@
+id: 20261129-k3-large-distil-e1-s12
+tier: large
+kind: distill
+teacher: 20261127-e1-mid-born-again-k15-s11
+model:
+  lookback: 256
+  patch: 8
+  stride: 4
+  d_model: 384
+  n_blocks: 4
+  kernel: 15
+  ffn: 2
+  dropout: 0.3
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 12
+note: fourth seed of the large holder c6bc's configuration (+0.0470 over 3, sd 0.0015). Carries ret_fair
+origin: planner

@@ -1,0 +1,13 @@
+id: 20261129-k6-minute2-mid-prune30-ff56-teacher-a8
+tier: mid
+config: loop_minute
+kind: prune
+init_from: 20261129-012734-pc-5070ti-ff56
+teacher: 20261127-a8-minute2-mid-s11
+sparsity: 0.3
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: as k5, from the middle seed ff56 (+0.0336)
+origin: planner

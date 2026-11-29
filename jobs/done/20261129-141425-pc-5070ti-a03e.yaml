@@ -1,0 +1,14 @@
+tier: nano
+kind: prune
+train:
+  lr: 0.0003
+  max_epochs: 15
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+init_from: 20261127-c1-distil-b1-nano-s11
+sparsity: 0.3
+seed: 319678
+note: 'confirm champion 20261129-141144-pc-5070ti-e0bc: seed 2 of 3'
+id: 20261129-141425-pc-5070ti-a03e
+origin: worker
+worker: pc-5070ti
+attempts: 1

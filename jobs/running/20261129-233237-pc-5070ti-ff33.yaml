@@ -1,0 +1,9 @@
+tier: large
+kind: train
+seed: 718122
+note: 'confirm champion 20261129-215929-pc-5070ti-cc93: seed 3 of 3'
+id: 20261129-233237-pc-5070ti-ff33
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

@@ -12,6 +12,8 @@ model:
   ffn: 1
   dropout: 0.2
 seed: 12
-note: second seed of j8, the 8,766-parameter nano (+0.0458 on seed 11, where the 13,214-parameter one
-  scored +0.0463 and the holder +0.0478). Same seed as i2 (+0.0464) and c2 (+0.0472)
+note: second seed of j8, the 8,766-parameter nano (+0.0458 on seed 11, where the 13,214-parameter
+  one scored +0.0463 and the holder +0.0478). Same seed as i2 (+0.0464) and c2 (+0.0472)
 origin: planner
+worker: pc-5070ti
+attempts: 1

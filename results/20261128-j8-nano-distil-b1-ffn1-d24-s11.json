@@ -1,0 +1,177 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.8003,
+      0.7971
+    ],
+    [
+      0.7913,
+      0.7877
+    ],
+    [
+      0.7993,
+      0.8014
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.121,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -11.60518810905526,
+      3.8783383469449363e-31
+    ],
+    "ret": [
+      -4.52455415080583,
+      6.052295596066805e-06
+    ],
+    "vol": [
+      -12.248670008843403,
+      1.7077354550342413e-34
+    ]
+  },
+  "eval_version": 2,
+  "finished": "2026-11-29T06:05:56+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 19.0,
+      "best_step": 27987,
+      "epochs": 24,
+      "es_pinball": 0.2327980101108551,
+      "es_seconds": 10.8,
+      "gpu_util_mean": 54.0,
+      "gpu_util_peak": 58.0,
+      "gpu_util_samples": 30,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 0.426,
+      "seconds": 153.8,
+      "steps": 35352
+    },
+    {
+      "best_epoch": 7.0,
+      "best_step": 11466,
+      "epochs": 12,
+      "es_pinball": 0.24125239253044128,
+      "es_seconds": 6.0,
+      "gpu_util_mean": 54.8,
+      "gpu_util_peak": 59.0,
+      "gpu_util_samples": 16,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 0.437,
+      "seconds": 85.6,
+      "steps": 19656
+    },
+    {
+      "best_epoch": 11.0,
+      "best_step": 19833,
+      "epochs": 16,
+      "es_pinball": 0.24438558518886566,
+      "es_seconds": 9.3,
+      "gpu_util_mean": 53.9,
+      "gpu_util_peak": 57.0,
+      "gpu_util_samples": 25,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 0.449,
+      "seconds": 127.1,
+      "steps": 28848
+    }
+  ],
+  "git": "e8fbf182",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 54.1,
+    "peak": 59.0,
+    "samples": 71,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261128-j8-nano-distil-b1-ffn1-d24-s11",
+  "job": {
+    "attempts": 1,
+    "id": "20261128-j8-nano-distil-b1-ffn1-d24-s11",
+    "kind": "distill",
+    "model": {
+      "d_model": 24,
+      "dropout": 0.2,
+      "ffn": 1,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "the ffn-1 nano (13,214 parameters) is level with the holder over 3 seeds (+0.0466, sd 0.0004, against +0.0467). One step smaller for the phone tier: the same shape 24 wide. Same seed as i1 (+0.0463) and c1 (+0.0478)",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261127-b1-mid-k9-batch2048-lr0003-s12",
+    "tier": "nano",
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 6.5,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.04,
+    "teacher": 0.32,
+    "train": 6.11
+  },
+  "model": {
+    "d_model": 24,
+    "dropout": 0.2,
+    "ffn": 1,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 8766,
+  "onnx_bytes": 51523,
+  "onnx_max_abs_diff": 2.384185791015625e-07,
+  "params": 8766,
+  "peak_vram_gb": 0.449,
+  "pinball": {
+    "ret_baseline": 0.3055918514728546,
+    "ret_model": 0.30043262243270874,
+    "vol_baseline": 0.19298601150512695,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.17856109142303467,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.011755825855344898,
+  "score": 0.045814335346221924,
+  "skill_ret": 0.016882717609405518,
+  "skill_vol": 0.07474595308303833,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "har",
+  "worker": "pc-5070ti"
+}

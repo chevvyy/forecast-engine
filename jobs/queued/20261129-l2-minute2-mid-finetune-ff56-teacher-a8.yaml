@@ -1,0 +1,12 @@
+id: 20261129-l2-minute2-mid-finetune-ff56-teacher-a8
+tier: mid
+config: loop_minute
+kind: prune
+init_from: 20261129-012734-pc-5070ti-ff56
+teacher: 20261127-a8-minute2-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: as l1, from ff56 (+0.0336; its 30% prune k6 scored +0.0350)
+origin: planner

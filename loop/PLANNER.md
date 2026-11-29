@@ -20,7 +20,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
 
 ## Each cycle
 1. **Sync and test.** Check out `loop`, install deps, run `pytest -q` and `ruff check .`.
-   Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped.
+   Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
+   `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -58,7 +59,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Champion and runner-up are per track and version (daily, minute, and the closed version 1). Also keep
    the best run of each tier's holder ("Tier holders after seed noise" on the board: it is what workers
    mutate, distil from and prune; this replaces the earlier "first run of the confirmed configuration"
-   rule. 2026-11-29 01:10: nano `20261127-c1-distil-b1-nano-s11`, mid
+   rule. 2026-11-29 05:15, unchanged since 01:10: nano `20261127-c1-distil-b1-nano-s11`, mid
    `20261129-020503-pc-5070ti-682e` (kernel 25; it took the tier from e1's configuration once both had
    5 seeds), large c6bc; minute-2: nano 4c4b, mid `20261129-061642-pc-5070ti-2ee6` (a 30% prune of j6),
    large 34b6).
@@ -68,7 +69,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    too (now b1, teacher of mid 682e and of the nano holder; e1, teacher of large c6bc;
    `20261127-155512-pc-5070ti-c1f5`, teacher of nano 5167; a8, teacher of the minute nano and mid
    champions and holders; j6, the pruned parent of the minute mid holder 2ee6, which is itself the
-   parent of the minute mid champion a8d7 and its runner-up): a second worker could not re-run or
+   parent of the minute mid champion f1b7 and its runner-up a8d7): a second worker could not re-run or
    mutate that champion without it.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
@@ -416,6 +417,16 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       sd, which limits the damage, but a prune of a lucky parent can take a tier this way (minute mid,
       2026-11-29). Jobs k4 to k7 measure it; if it is luck, compare a prune with its parent RUN in
       `promoted`, not with the parent's configuration mean.
+      **Measured 2026-11-29 05:15 (k4 to k7): part luck, part a real second round.** The same 30%
+      prune from the worst, middle and best seed of the minute mid configuration: +0.0320 -> +0.0344,
+      +0.0336 -> +0.0350, +0.0348 -> +0.0362 (mean of 3 prune seeds), so +0.0024 / +0.0014 / +0.0014
+      over the parent run whatever its luck, and j6 finetuned with no pruning scored +0.0358. Over
+      independent parents the pruned-and-finetuned configuration is worth +0.0352, not the +0.0362 the
+      board shows for the holder (j6's luck, +0.0013 above its configuration's +0.0335 over 4 seeds, is
+      carried along). Not fixed in code: `promoted` still compares a prune's mean with the parent
+      configuration's mean. The fix is the one named above (compare with the parent run, or count the
+      seeds of a prune as one). It is the top item after the baseline switch unless it bites sooner
+      (a tier taken by a prune of a lucky seed on the daily track would be the sign).
 - [x] **Use more of the GPU (Dev asked 2026-11-28).** Closed 2026-11-29 01:10 on the numbers below: the
       card is busy about 92% of the time already, so part (2) was not built. By the clock the worker is busy (about 99% of wall
       time inside jobs on 2026-11-28), but it runs one job at a time and peak memory is 0.65 GB (nano),
@@ -501,10 +512,56 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       runs. Say plainly in the log how much return skill is left; if it is about zero, the honest
       description of every tier is "a volatility forecaster", and the score after the bump will be
       about half of today's;
-      (2) [ ] LightGBM quantile baseline on the tabular features (`models/gbdt.py` behind the common
-      interface, CPU is enough; `lightgbm` is a new dependency in `pyproject.toml`, which the worker
-      installs on restart through `uv sync`: note why in the commit, and dry-run it). Recorded for
-      information first, like (1), and checked on the real machine;
+      **Checked 2026-11-29 05:15 on the real machine:** the worker restarted on the commit, 21 results
+      since, none failed, 20 carry `ret_fair` (the first finished before the restart). Daily: the scaled
+      baseline wins in every run (`har_scaled`, 0.70% lower loss than the unconditional one) and return
+      skill against it is +0.0093 nano (6 runs, +0.004 to +0.015), +0.0076 mid (5), +0.0086 large (3),
+      where `skill_ret` says +0.016 / +0.015 / +0.016: a little over half is left, DM p < 0.05 in 10 of
+      14 runs (holders' seeds k1 / k2 / k3: +0.0114 p 0.0001, +0.0070 p 0.03, +0.0079 p 0.02). Rank IC
+      is +0.006 to +0.008 as before. Minute: `har_tod_scaled` wins (0.59% lower) and nothing is left,
+      mid -0.0001 over 5 runs (-0.002 to +0.0004, DM p 0.24 to 0.94), large -0.017: the minute models
+      are volatility forecasters and nothing else. What the daily remainder is cannot be told from
+      this reading alone: the baseline's width comes from HAR, and the models forecast volatility 7%
+      better than HAR, so a better width alone could still earn it. Part (2) is the next harder test;
+      (2) [x] LightGBM quantile baseline on tabular features, recorded for information (done
+      2026-11-29 05:15): `models/gbdt.py`, `LgbmQuantile` behind the common interface, one booster per
+      horizon, target and quantile (pinball objective, 15 leaves, at most 200 rounds, early-stopped on
+      the purged early-stopping slice, 300,000 seeded training rows per fold). Its inputs
+      (`gbdt.features`) are the `tab` columns plus 15 summaries of the last 20 bars of the window
+      (returns and market returns over 1 / 5 / 20 bars, largest move, downside share, range, volume
+      z-score, gap), so they are the same for every lookback and the baseline is one thing per track.
+      Every `ok` result has a `gbdt` block: its losses `ret` / `vol`, the model's `skill_ret` /
+      `skill_vol` against it with `dm_ret` / `dm_vol`, and `over_baseline` (how far LightGBM is ahead of
+      the scored baselines; positive = it is the harder one). `score`, the scored baselines and the
+      boards are untouched: no version bump (same reading as part 1). Built so that it cannot stop
+      training: the fit runs in a child process, once per machine and track (about 3 minutes on 2 CPU
+      cores at the daily track's size, then cached under `data/baselines/`, git-ignored, keyed by code
+      version, bars, folds and labels); a machine without the package, a crash, a timeout (45 minutes)
+      or any error leaves `gbdt.error` in the result and the job runs as before; a failed fit is
+      remembered and not retried until `gbdt.VERSION` changes. Switch: `baselines.gbdt` in both
+      configs (false = off, a config edit, no restart). New dependency `lightgbm>=4.5` in
+      `pyproject.toml` (moved from the unused `planned` extra), installed by the worker's `uv sync` on
+      restart. 6 new tests, 2 of them leakage tests (features see no later bar and do not depend on
+      the lookback; the fit is handed training rows and labels only). CPU dry run on synthetic data of
+      a train, a distil, a prune with teacher, an `evals_per_epoch` and two minute jobs: every earlier
+      field identical with the switch off and on. On 300 synthetic symbols (450,000 to 545,000
+      training rows per fold) the first job spent 3.1 minutes on it and the second 2 seconds; there
+      LightGBM is 0.7% ahead of HAR on volatility and 0.4% ahead of the unconditional return baseline.
+      Never run on real bars or on Windows. **Next cycle must check on the real machine:** the worker
+      restarted on this commit and results keep arriving, none failed (if the worker is down or every
+      job fails since this commit: set `baselines.gbdt: false` in both configs first, then look);
+      results carry `gbdt` without `error` (if "not installed": `uv sync` did not install it, say so
+      under Needs Dev; if "child exited" or "timed out": read the text, fix, bump `gbdt.VERSION`);
+      `gbdt.minutes` of the first job per track and that later ones say `cached: true` with one `key`
+      per track; then the numbers, per track: `over_baseline.vol` and `.ret` (is LightGBM harder than
+      HAR / HAR-ToD and than the unconditional return baseline, and than `ret_har_scaled`: compare
+      `gbdt.ret` with `pinball.ret_har_scaled`), and the holders' `gbdt.skill_vol` / `gbdt.skill_ret`
+      with their DM tests. Say plainly what is left of each tier's skill against it. Known limits: a
+      second worker fits its own copy (same seed, threads and parameters, so the same trees are
+      expected but that is not verified across machines: compare `gbdt.ret` / `gbdt.vol` between
+      workers before part 3 scores against it, and if they differ commit the cached losses instead);
+      the parameters are a first guess and were not tuned (tuning a baseline on the validation folds
+      would be its own selection problem);
       (3) [ ] switch the scoring: returns against the best of unconditional / volatility-scaled /
       LightGBM, volatility against the best of HAR(-ToD) / LightGBM, both boards show the baseline
       that won, `eval.version` 3 and `minute-3` in the same commit, and the holders' configurations

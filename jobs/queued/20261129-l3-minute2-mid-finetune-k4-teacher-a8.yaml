@@ -1,0 +1,12 @@
+id: 20261129-l3-minute2-mid-finetune-k4-teacher-a8
+tier: mid
+config: loop_minute
+kind: prune
+init_from: 20261129-k4-minute2-mid-patch16-k25-lb60-s13
+teacher: 20261127-a8-minute2-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: as l1, from k4 (+0.0337, never pruned or finetuned)
+origin: planner

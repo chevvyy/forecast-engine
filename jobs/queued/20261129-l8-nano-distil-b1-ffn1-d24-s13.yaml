@@ -1,0 +1,17 @@
+id: 20261129-l8-nano-distil-b1-ffn1-d24-s13
+tier: nano
+kind: distill
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 24
+  n_blocks: 3
+  kernel: 25
+  ffn: 1
+  dropout: 0.2
+seed: 13
+note: 'third seed of the 8,766-parameter nano (j8 +0.0458, k8 +0.0471; the holder, 19,454 parameters,
+  +0.0467 over 4): with three seeds the board can say whether it is level. Same seed as k1 (+0.0469)'
+origin: planner

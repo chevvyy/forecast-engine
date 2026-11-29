@@ -1,0 +1,11 @@
+id: 20261129-l7-nano-finetune-03cf-teacher-b1
+tier: nano
+kind: prune
+init_from: 20261127-073816-pc-5070ti-03cf
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: as l5 for the daily nano holder, from its worst seed 03cf (+0.0451; configuration +0.0467 over 4)
+origin: planner

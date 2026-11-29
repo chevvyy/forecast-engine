@@ -1,0 +1,13 @@
+id: 20261129-l4-minute2-nano-finetune-h1-teacher-a8
+tier: nano
+config: loop_minute
+kind: prune
+init_from: 20261127-h1-minute2-nano-patch16-drop03-s11
+teacher: 20261127-a8-minute2-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: does the second training round (lr 0.0003, 15 epochs, teacher a8, no pruning) help the minute nano
+  holder as it did mid? From h1, the median seed of its five (+0.0346, configuration +0.0346)
+origin: planner

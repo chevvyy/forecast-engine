@@ -1,0 +1,15 @@
+id: 20261129-l1-minute2-mid-finetune-j5-teacher-a8
+tier: mid
+config: loop_minute
+kind: prune
+init_from: 20261128-j5-minute2-mid-patch16-k25-lb60-s11
+teacher: 20261127-a8-minute2-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: 'k5 to k7 said the minute mid step is the second training round, not the pruning: a 30% prune added
+  +0.0024 / +0.0014 / +0.0014 from the worst, middle and best seed, and j6 finetuned with NO pruning scored
+  +0.0358, like its 30% prunes. l1 to l3 give the no-pruning finetune the other three independent parents
+  (here j5, +0.0320; its 30% prune k5 scored +0.0344)'
+origin: planner

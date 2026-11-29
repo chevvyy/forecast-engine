@@ -1,0 +1,11 @@
+id: 20261129-l6-mid-finetune-j2-teacher-b1
+tier: mid
+kind: prune
+init_from: 20261128-j2-mid-born-again-k25-s12
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: as l5, from j2 (+0.0433)
+origin: planner

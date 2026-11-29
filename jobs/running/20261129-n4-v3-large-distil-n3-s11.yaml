@@ -15,6 +15,9 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 11
-note: 'version 3: the large holder''s configuration (c6bc''s, +0.0466 over 5 seeds on version 2), distilled
-  from n3. Its one version-2 seed with the LightGBM reading kept +0.008 on volatility and -0.001 on returns'
+note: 'version 3: the large holder''s configuration (c6bc''s, +0.0466 over 5 seeds
+  on version 2), distilled from n3. Its one version-2 seed with the LightGBM reading
+  kept +0.008 on volatility and -0.001 on returns'
 origin: planner
+worker: pc-5070ti
+attempts: 1

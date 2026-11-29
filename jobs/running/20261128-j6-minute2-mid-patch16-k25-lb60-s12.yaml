@@ -15,3 +15,5 @@ model:
 seed: 12
 note: third seed of the same configuration as j5
 origin: planner
+worker: pc-5070ti
+attempts: 1

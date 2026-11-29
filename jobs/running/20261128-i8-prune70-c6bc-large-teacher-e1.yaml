@@ -9,7 +9,9 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 11
-note: 'first large prune beyond 50% that keeps the teacher: without it c6bc at 70% scored
-  -0.0005 to +0.0100 (3 worker runs); with the teacher 70% cost about 0.003 on mid (g7) and
-  nano (g8)'
+note: 'first large prune beyond 50% that keeps the teacher: without it c6bc at 70%
+  scored -0.0005 to +0.0100 (3 worker runs); with the teacher 70% cost about 0.003
+  on mid (g7) and nano (g8)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

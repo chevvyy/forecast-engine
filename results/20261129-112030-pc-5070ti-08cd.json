@@ -1,0 +1,190 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7949,
+      0.7916
+    ],
+    [
+      0.7864,
+      0.7832
+    ],
+    [
+      0.7943,
+      0.792
+    ]
+  ],
+  "cpu_ms_per_forecast": 1.736,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -10.09755612869787,
+      5.6635984108820486e-24
+    ],
+    "ret": [
+      -4.8670834718079465,
+      1.1325720179891066e-06
+    ],
+    "vol": [
+      -11.70862735769566,
+      1.1512834591927773e-31
+    ]
+  },
+  "eval_version": 2,
+  "finished": "2026-11-29T12:01:19+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 5.0,
+      "best_step": 1845,
+      "epochs": 10,
+      "es_pinball": 0.23245060443878174,
+      "es_seconds": 24.4,
+      "gpu_util_mean": 99.1,
+      "gpu_util_peak": 100.0,
+      "gpu_util_samples": 93,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 6.311,
+      "seconds": 472.7,
+      "steps": 3690
+    },
+    {
+      "best_epoch": 10.0,
+      "best_step": 4100,
+      "epochs": 15,
+      "es_pinball": 0.23998810350894928,
+      "es_seconds": 40.4,
+      "gpu_util_mean": 99.3,
+      "gpu_util_peak": 100.0,
+      "gpu_util_samples": 155,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 6.325,
+      "seconds": 788.1,
+      "steps": 6150
+    },
+    {
+      "best_epoch": 15.0,
+      "best_step": 6765,
+      "epochs": 20,
+      "es_pinball": 0.244083434343338,
+      "es_seconds": 59.6,
+      "gpu_util_mean": 99.2,
+      "gpu_util_peak": 100.0,
+      "gpu_util_samples": 228,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 6.337,
+      "seconds": 1157.0,
+      "steps": 9020
+    }
+  ],
+  "git": "f0133c4b",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 99.2,
+    "peak": 100.0,
+    "samples": 476,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261129-112030-pc-5070ti-08cd",
+  "job": {
+    "attempts": 1,
+    "id": "20261129-112030-pc-5070ti-08cd",
+    "kind": "distill",
+    "model": {
+      "d_model": 384,
+      "dropout": 0.3,
+      "ffn": 2,
+      "kernel": 15,
+      "lookback": 256,
+      "n_blocks": 4,
+      "patch": 8,
+      "stride": 4
+    },
+    "note": "mutation of 20261127-230440-pc-5070ti-c6bc",
+    "origin": "worker",
+    "seed": 271565,
+    "teacher": "20261127-e1-mid-born-again-k15-s11",
+    "tier": "large",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.001
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 40.79,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.14,
+    "teacher": 0.33,
+    "train": 40.3
+  },
+  "model": {
+    "d_model": 384,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 15,
+    "lookback": 256,
+    "n_blocks": 4,
+    "patch": 8,
+    "stride": 4
+  },
+  "nonzero_params": 2450718,
+  "onnx_bytes": 9822780,
+  "onnx_max_abs_diff": 4.3213367462158203e-07,
+  "params": 2450718,
+  "peak_vram_gb": 6.337,
+  "pinball": {
+    "ret_baseline": 0.3055918514728546,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30095574259757996,
+    "vol_baseline": 0.19298601150512695,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.17876602709293365,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.00821247006836997,
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -2.9401517547568403,
+      0.0032805153361142184
+    ],
+    "skill": 0.008257031440734863
+  },
+  "score": 0.04442748427391052,
+  "skill_ret": 0.015170931816101074,
+  "skill_vol": 0.07368403673171997,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "large",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "har",
+  "worker": "pc-5070ti"
+}

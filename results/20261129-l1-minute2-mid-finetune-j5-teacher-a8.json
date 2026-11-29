@@ -1,0 +1,221 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7949,
+      0.8033
+    ],
+    [
+      0.7783,
+      0.7927
+    ],
+    [
+      0.7856,
+      0.7823
+    ],
+    [
+      0.7697,
+      0.7919
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.129,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -7.259091468445355,
+      3.8969889769807956e-13
+    ],
+    "ret": [
+      -2.8958116432778827,
+      0.0037817931635478726
+    ],
+    "vol": [
+      -8.046550949595256,
+      8.515994330424684e-16
+    ]
+  },
+  "eval_version": "minute-2",
+  "finished": "2026-11-29T12:39:51+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 6.0,
+      "best_step": 1914,
+      "epochs": 11,
+      "es_pinball": 0.19141033291816711,
+      "es_seconds": 0.5,
+      "gpu_util_mean": 26.7,
+      "gpu_util_peak": 40.0,
+      "gpu_util_samples": 3,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.116,
+      "seconds": 15.0,
+      "steps": 3509
+    },
+    {
+      "best_epoch": 7.0,
+      "best_step": 2471,
+      "epochs": 12,
+      "es_pinball": 0.1819859743118286,
+      "es_seconds": 0.6,
+      "gpu_util_mean": 40.0,
+      "gpu_util_peak": 40.0,
+      "gpu_util_samples": 3,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.12,
+      "seconds": 17.8,
+      "steps": 4236
+    },
+    {
+      "best_epoch": 4.0,
+      "best_step": 1552,
+      "epochs": 9,
+      "es_pinball": 0.18148428201675415,
+      "es_seconds": 0.5,
+      "gpu_util_mean": 34.5,
+      "gpu_util_peak": 37.0,
+      "gpu_util_samples": 2,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.125,
+      "seconds": 14.7,
+      "steps": 3492
+    }
+  ],
+  "gbdt": {
+    "cached": false,
+    "dm_ret": [
+      -0.6219928113387329,
+      0.5339465949308582
+    ],
+    "dm_vol": [
+      -1.0280184051012007,
+      0.30394117011207955
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004587113857269287,
+      "vol": 0.05608564615249634
+    },
+    "ret": 0.29196467995643616,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.0010652542114257812,
+    "skill_vol": 0.0073203444480896,
+    "version": 1,
+    "vol": 0.08483929932117462
+  },
+  "git": "ab845677",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 33.6,
+    "peak": 40.0,
+    "samples": 8,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261129-l1-minute2-mid-finetune-j5-teacher-a8",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261129-l1-minute2-mid-finetune-j5-teacher-a8",
+    "init_from": "20261128-j5-minute2-mid-patch16-k25-lb60-s11",
+    "kind": "prune",
+    "note": "k5 to k7 said the minute mid step is the second training round, not the pruning: a 30% prune added +0.0024 / +0.0014 / +0.0014 from the worst, middle and best seed, and j6 finetuned with NO pruning scored +0.0358, like its 30% prunes. l1 to l3 give the no-pruning finetune the other three independent parents (here j5, +0.0320; its 30% prune k5 scored +0.0344)",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261127-a8-minute2-mid-s11",
+    "tier": "mid",
+    "train": {
+      "lr": 0.0003,
+      "max_epochs": 15
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "prune",
+  "minutes": 1.62,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.76,
+    "teacher": 0.04,
+    "train": 0.81
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 60,
+    "n_blocks": 3,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 70120,
+  "onnx_bytes": 296999,
+  "onnx_max_abs_diff": 2.86102294921875e-06,
+  "params": 70120,
+  "peak_vram_gb": 0.125,
+  "pinball": {
+    "ret_baseline": 0.2933095097541809,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.2916567325592041,
+    "vol_baseline": 0.08988121896982193,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.08421868830919266,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.0010918041829942916,
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      0.1441024515916177,
+      0.8854195688391739
+    ],
+    "skill": -0.00026726722717285156
+  },
+  "score": 0.03431752324104309,
+  "skill_ret": 0.005634903907775879,
+  "skill_vol": 0.0630001425743103,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 15,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "har_tod",
+  "worker": "pc-5070ti"
+}

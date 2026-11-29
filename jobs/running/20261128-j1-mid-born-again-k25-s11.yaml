@@ -15,7 +15,9 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 11
-note: 'fourth seed of the worker''s 682e: e1''s configuration with kernel 25 scores +0.0459 over 3 seeds
-  against the holder e1''s +0.0437 over 3, 0.0022 where the margin is 0.0029 (inside it: not shown to
-  be better). Same seed as e1 (+0.0452)'
+note: 'fourth seed of the worker''s 682e: e1''s configuration with kernel 25 scores
+  +0.0459 over 3 seeds against the holder e1''s +0.0437 over 3, 0.0022 where the margin
+  is 0.0029 (inside it: not shown to be better). Same seed as e1 (+0.0452)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

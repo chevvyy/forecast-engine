@@ -1,0 +1,20 @@
+tier: mid
+kind: distill
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 60
+  n_blocks: 3
+  patch: 16
+  stride: 8
+train: {}
+note: mutation of 20261128-014724-pc-5070ti-ffa9
+teacher: 20261127-a8-minute2-mid-s11
+seed: 468597
+id: 20261129-012734-pc-5070ti-ff56
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

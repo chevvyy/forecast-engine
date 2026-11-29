@@ -9,6 +9,9 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 11
-note: 'i8 (70% with the teacher) scored +0.0461 with return skill +0.019, level with the parent configuration''s
-  +0.0470 (sd 0.0015). Next level up, same seed: without the teacher 85% scored +0.014'
+note: 'i8 (70% with the teacher) scored +0.0461 with return skill +0.019, level with
+  the parent configuration''s +0.0470 (sd 0.0015). Next level up, same seed: without
+  the teacher 85% scored +0.014'
 origin: planner
+worker: pc-5070ti
+attempts: 1

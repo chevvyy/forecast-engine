@@ -1,0 +1,21 @@
+id: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+tier: mid
+kind: train
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  ffn: 2
+  dropout: 0.2
+  kernel: 9
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 12
+note: 'version 3 (harder baselines), first link of the chain: b1''s configuration and seed again, as the
+  teacher of n2, n3 and n5. The model is trained as before; only what it is scored against changed. b1''s
+  losses were ret 0.3021 / vol 0.1803, behind LightGBM on both targets (0.3006 / 0.1797), so expect a
+  score near -0.004 if they repeat'
+origin: planner

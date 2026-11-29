@@ -1,0 +1,8 @@
+id: 20261129-n6-minute3-mid-s11
+tier: mid
+kind: train
+config: loop_minute
+seed: 11
+note: 'minute-3 (harder baselines), first link: the mid preset with a8''s seed, as the teacher of n7 and
+  n8'
+origin: planner

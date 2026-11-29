@@ -1,0 +1,20 @@
+id: 20261129-n4-v3-large-distil-n3-s11
+tier: large
+kind: distill
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+model:
+  lookback: 256
+  patch: 8
+  stride: 4
+  d_model: 384
+  n_blocks: 4
+  kernel: 15
+  ffn: 2
+  dropout: 0.3
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 11
+note: 'version 3: the large holder''s configuration (c6bc''s, +0.0466 over 5 seeds on version 2), distilled
+  from n3. Its one version-2 seed with the LightGBM reading kept +0.008 on volatility and -0.001 on returns'
+origin: planner

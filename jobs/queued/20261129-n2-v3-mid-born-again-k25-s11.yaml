@@ -1,0 +1,21 @@
+id: 20261129-n2-v3-mid-born-again-k25-s11
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  ffn: 2
+  dropout: 0.2
+  kernel: 25
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 11
+note: 'version 3: the mid holder''s configuration (682e''s, kernel 25, +0.0453 over 7 seeds on version
+  2), distilled from n1. On version 2 its one seed with the LightGBM reading kept +0.008 on volatility
+  and 0.000 on returns'
+origin: planner

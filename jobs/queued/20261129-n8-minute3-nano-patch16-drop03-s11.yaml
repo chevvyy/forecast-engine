@@ -1,0 +1,18 @@
+id: 20261129-n8-minute3-nano-patch16-drop03-s11
+tier: nano
+kind: distill
+config: loop_minute
+teacher: 20261129-n6-minute3-mid-s11
+model:
+  lookback: 60
+  patch: 16
+  stride: 8
+  d_model: 24
+  n_blocks: 2
+  kernel: 9
+  ffn: 2
+  dropout: 0.3
+seed: 11
+note: 'minute-3: the minute nano holder''s configuration (4c4b''s, +0.0344 over 6 seeds on minute-2),
+  distilled from n6'
+origin: planner

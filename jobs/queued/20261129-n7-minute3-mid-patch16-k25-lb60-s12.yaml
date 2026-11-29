@@ -1,0 +1,18 @@
+id: 20261129-n7-minute3-mid-patch16-k25-lb60-s12
+tier: mid
+kind: distill
+config: loop_minute
+teacher: 20261129-n6-minute3-mid-s11
+model:
+  lookback: 60
+  patch: 16
+  stride: 8
+  d_model: 64
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.2
+seed: 12
+note: 'minute-3: the minute mid holder''s configuration (j6''s, +0.0335 over 4 seeds on minute-2), distilled
+  from n6'
+origin: planner

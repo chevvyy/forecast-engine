@@ -1,0 +1,20 @@
+id: 20261129-n3-v3-mid-born-again-k15-s11
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  ffn: 2
+  dropout: 0.2
+  kernel: 15
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 11
+note: 'version 3: e1''s configuration and seed again (kernel 15), as the teacher of the large holder''s
+  configuration (n4)'
+origin: planner

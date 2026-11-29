@@ -1,0 +1,149 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.8026,
+      0.7971
+    ],
+    [
+      0.7918,
+      0.7863
+    ],
+    [
+      0.7997,
+      0.8036
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.166,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -12.158164244851616,
+      5.19121531509852e-34
+    ],
+    "ret": [
+      -5.989861020726501,
+      2.100204308429819e-09
+    ],
+    "vol": [
+      -13.182529716669857,
+      1.1061837795949433e-39
+    ]
+  },
+  "eval_version": 2,
+  "finished": "2026-11-29T00:48:50+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 14.0,
+      "best_step": 20622,
+      "epochs": 19,
+      "es_pinball": 0.2325301170349121,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 0.629,
+      "steps": 27987
+    },
+    {
+      "best_epoch": 4.0,
+      "best_step": 6552,
+      "epochs": 9,
+      "es_pinball": 0.24107973277568817,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 0.639,
+      "steps": 14742
+    },
+    {
+      "best_epoch": 4.0,
+      "best_step": 7212,
+      "epochs": 9,
+      "es_pinball": 0.2440781146287918,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 0.652,
+      "steps": 16227
+    }
+  ],
+  "git": "c0ccf392",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261128-i3-nano-distil-b1-drop03-s11",
+  "job": {
+    "attempts": 1,
+    "id": "20261128-i3-nano-distil-b1-drop03-s11",
+    "kind": "distill",
+    "model": {
+      "d_model": 32,
+      "dropout": 0.3,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "dropout above the holder's 0.2 was never tried on a distilled daily nano; below it costs (0.1: +0.0445, 0.0: +0.0386 and +0.0407, worker runs) and 0.3 helped the minute nano. Same seed as c1 (+0.0478)",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261127-b1-mid-k9-batch2048-lr0003-s12",
+    "tier": "nano",
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 4.72,
+  "model": {
+    "d_model": 32,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 19454,
+  "onnx_bytes": 94309,
+  "onnx_max_abs_diff": 2.384185791015625e-07,
+  "params": 19454,
+  "peak_vram_gb": 0.652,
+  "pinball": {
+    "ret_baseline": 0.3055918514728546,
+    "ret_model": 0.2998367249965668,
+    "vol_baseline": 0.19298601150512695,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1782764345407486,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.007951971857029798,
+  "score": 0.04752683639526367,
+  "skill_ret": 0.018832743167877197,
+  "skill_vol": 0.07622092962265015,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "har",
+  "worker": "pc-5070ti"
+}

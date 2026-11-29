@@ -1,0 +1,21 @@
+id: 20261129-m2-mid-born-again-k25-s14
+tier: mid
+kind: distill
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.2
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 14
+note: 'seventh seed of the kernel-25 mid configuration (+0.0452 over 6). It is 0.0021 above
+  e1''s kernel 15 (+0.0431 over 5) where the margin is 0.0022 once prune sds are out of the
+  noise: more seeds on both sides settle it. Carries gbdt'
+origin: planner

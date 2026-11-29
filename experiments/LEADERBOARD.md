@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 2: 362 finished runs. All versions: 2177 runs recorded, 1065 failed, 750 finished under other versions (not comparable, not shown).
+Evaluation version 2: 383 finished runs. All versions: 2208 runs recorded, 1065 failed, 760 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 Every run in this table was selected on the same validation folds, so the best score is
@@ -10,7 +10,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 
 | Tier | Run | Score | Return skill | Vol skill | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|
-| nano | 20261127-160602-pc-5070ti-5167 | +0.0480 | +0.0193 | +0.0767 | 0.000 | 19,454 | 92 | 0.158 | 0.651 |
+| nano | 20261129-155132-pc-5070ti-9627 | +0.0500 | +0.0216 | +0.0784 | 0.000 | 19,454 | 92 | 0.157 | 0.651 |
 | mid | 20261129-020503-pc-5070ti-682e | +0.0479 | +0.0191 | +0.0766 | 0.000 | 63,454 | 264 | 0.264 | 1.269 |
 | large | 20261127-230440-pc-5070ti-c6bc | +0.0486 | +0.0192 | +0.0780 | 0.000 | 2,450,718 | 9593 | 1.708 | 6.339 |
 
@@ -18,16 +18,16 @@ biased upward by the number of runs tried; only the final holdout settles it.
 
 | Tier | Run | Score | Return skill | Vol skill | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|
+| nano | 20261129-155132-pc-5070ti-9627 | +0.0500 | +0.0216 | +0.0784 | 0.000 | 19,454 | 92 | 0.157 | 0.651 |
+| nano | 20261129-155554-pc-5070ti-8c3c | +0.0500 | +0.0218 | +0.0782 | 0.000 | 19,454 | 92 | 0.159 | 0.651 |
+| nano | 20261129-141942-pc-5070ti-eb17 | +0.0498 | +0.0214 | +0.0782 | 0.000 | 19,454 | 92 | 0.157 | 0.651 |
+| nano | 20261129-160010-pc-5070ti-964f | +0.0494 | +0.0214 | +0.0775 | 0.000 | 19,454 | 92 | 0.157 | 0.651 |
+| nano | 20261129-141425-pc-5070ti-a03e | +0.0493 | +0.0206 | +0.0780 | 0.000 | 19,454 | 92 | 0.16 | 0.651 |
+| nano | 20261129-141144-pc-5070ti-e0bc | +0.0491 | +0.0211 | +0.0771 | 0.000 | 19,454 | 92 | 0.157 | 0.651 |
 | nano | 20261127-160602-pc-5070ti-5167 | +0.0480 | +0.0193 | +0.0767 | 0.000 | 19,454 | 92 | 0.158 | 0.651 |
 | nano | 20261127-d3-distil-b1-nano-batch2048-s11 | +0.0479 | +0.0189 | +0.0770 | 0.000 | 19,454 | 92 | 0.159 | 0.725 |
 | nano | 20261129-100439-pc-5070ti-7950 | +0.0479 | +0.0218 | +0.0739 | 0.000 | 19,454 | 92 | 0.151 | 0.652 |
 | nano | 20261127-c1-distil-b1-nano-s11 | +0.0478 | +0.0197 | +0.0760 | 0.000 | 19,454 | 92 | 0.142 | 0.653 |
-| nano | 20261127-h8-nano-distil-b1-alpha025-s11 | +0.0478 | +0.0202 | +0.0753 | 0.000 | 19,454 | 92 | 0.156 | 0.651 |
-| nano | 20261128-i3-nano-distil-b1-drop03-s11 | +0.0475 | +0.0188 | +0.0762 | 0.000 | 19,454 | 92 | 0.166 | 0.652 |
-| nano | 20261127-f6-prune50-c1-nano-teacher-b1 | +0.0474 | +0.0194 | +0.0754 | 0.000 | 19,454 | 92 | 0.148 | 0.652 |
-| nano | 20261129-020019-pc-5070ti-d4b2 | +0.0474 | +0.0190 | +0.0757 | 0.000 | 19,454 | 92 | 0.158 | 0.651 |
-| nano | 20261127-c2-distil-b1-nano-s12 | +0.0472 | +0.0183 | +0.0760 | 0.000 | 19,454 | 92 | 0.122 | 0.652 |
-| nano | 20261129-k8-nano-distil-b1-ffn1-d24-s12 | +0.0471 | +0.0162 | +0.0780 | 0.000 | 8,766 | 50 | 0.125 | 0.449 |
 
 ## Top mid runs
 
@@ -36,13 +36,13 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | mid | 20261129-020503-pc-5070ti-682e | +0.0479 | +0.0191 | +0.0766 | 0.000 | 63,454 | 264 | 0.264 | 1.269 |
 | mid | 20261129-060559-pc-5070ti-5c6a | +0.0473 | +0.0193 | +0.0752 | 0.000 | 63,454 | 264 | 0.281 | 1.087 |
 | mid | 20261128-j1-mid-born-again-k25-s11 | +0.0471 | +0.0170 | +0.0772 | 0.000 | 63,454 | 264 | 0.278 | 1.269 |
+| mid | 20261129-l5-mid-finetune-k2-teacher-b1 | +0.0464 | +0.0166 | +0.0762 | 0.000 | 63,454 | 264 | 0.251 | 1.087 |
+| mid | 20261129-l6-mid-finetune-j2-teacher-b1 | +0.0461 | +0.0155 | +0.0766 | 0.000 | 63,454 | 264 | 0.28 | 1.087 |
 | mid | 20261128-002357-pc-5070ti-aab0 | +0.0456 | +0.0163 | +0.0750 | 0.000 | 61,534 | 256 | 0.231 | 1.269 |
 | mid | 20261127-f5-prune50-e1-mid-teacher-b1 | +0.0454 | +0.0159 | +0.0749 | 0.000 | 61,534 | 256 | 0.244 | 1.269 |
 | mid | 20261127-225445-pc-5070ti-77af | +0.0453 | +0.0159 | +0.0746 | 0.000 | 61,534 | 256 | 0.245 | 1.269 |
 | mid | 20261127-e1-mid-born-again-k15-s11 | +0.0452 | +0.0148 | +0.0756 | 0.000 | 61,534 | 256 | 0.246 | 1.269 |
 | mid | 20261129-022431-pc-5070ti-79a7 | +0.0451 | +0.0171 | +0.0731 | 0.000 | 63,454 | 264 | 0.205 | 1.269 |
-| mid | 20261129-105810-pc-5070ti-c50e | +0.0450 | +0.0149 | +0.0751 | 0.000 | 38,686 | 167 | 0.185 | 0.974 |
-| mid | 20261129-100839-pc-5070ti-5b06 | +0.0449 | +0.0151 | +0.0747 | 0.000 | 61,534 | 256 | 0.237 | 1.087 |
 
 ## Top large runs
 
@@ -70,16 +70,16 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 
 | Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
 |---|---|---|---|---|---|---|---|---|
+| +0.0498 | 0.0003 | 3 | +0.0494 | +0.0500 | +0.0216 | +0.0780 | 20261129-155132-pc-5070ti-9627 | prune 0.5 of 20261129-141942-pc-5070ti-eb17 |
+| +0.0494 | 0.0004 | 3 | +0.0491 | +0.0498 | +0.0210 | +0.0778 | 20261129-141942-pc-5070ti-eb17 | prune 0.3 of 20261127-c1-distil-b1-nano-s11 |
 | +0.0469 | 0.0009 | 2 | +0.0462 | +0.0475 | +0.0180 | +0.0758 | 20261128-i3-nano-distil-b1-drop03-s11 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
 | +0.0468 | 0.0010 | 3 | +0.0461 | +0.0480 | +0.0183 | +0.0754 | 20261127-160602-pc-5070ti-5167 | distilled from 20261127-155512-pc-5070ti-c1f5 |
 | +0.0467 | 0.0012 | 4 | +0.0451 | +0.0478 | +0.0177 | +0.0758 | 20261127-c1-distil-b1-nano-s11 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
 | +0.0466 | 0.0004 | 3 | +0.0463 | +0.0470 | +0.0185 | +0.0746 | 20261128-130336-pc-5070ti-961e | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
 | +0.0466 | 0.0018 | 2 | +0.0453 | +0.0478 | +0.0198 | +0.0734 | 20261127-h8-nano-distil-b1-alpha025-s11 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
-| +0.0465 | 0.0009 | 2 | +0.0458 | +0.0471 | +0.0165 | +0.0764 | 20261129-k8-nano-distil-b1-ffn1-d24-s12 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
 | +0.0462 | 0.0024 | 3 | +0.0434 | +0.0479 | +0.0195 | +0.0730 | 20261129-100439-pc-5070ti-7950 | distilled from 20261127-230440-pc-5070ti-c6bc |
+| +0.0459 | 0.0012 | 3 | +0.0448 | +0.0471 | +0.0163 | +0.0755 | 20261129-k8-nano-distil-b1-ffn1-d24-s12 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
 | +0.0443 | 0.0014 | 3 | +0.0427 | +0.0455 | +0.0137 | +0.0748 | 20261127-c3-distil-b1-nano-lr0003-s11 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
-| +0.0441 | 0.0006 | 2 | +0.0437 | +0.0445 | +0.0174 | +0.0708 | 20261128-085221-pc-5070ti-5235 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
-| +0.0431 | 0.0038 | 3 | +0.0391 | +0.0466 | +0.0164 | +0.0697 | 20261126-z6-nano-lr0003-s13 | trained directly |
 
 ### mid
 
@@ -102,6 +102,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 |---|---|---|---|---|---|---|---|---|
 | +0.0469 | 0.0012 | 4 | +0.0457 | +0.0486 | +0.0164 | +0.0773 | 20261127-230440-pc-5070ti-c6bc | distilled from 20261127-e1-mid-born-again-k15-s11 |
 | +0.0456 | 0.0006 | 2 | +0.0452 | +0.0460 | +0.0155 | +0.0757 | 20261128-143520-pc-5070ti-b863 | distilled from 20261127-e1-mid-born-again-k15-s11 |
+| +0.0449 | 0.0024 | 2 | +0.0432 | +0.0465 | +0.0148 | +0.0749 | 20261128-135902-pc-5070ti-7e8e | distilled from 20261127-e1-mid-born-again-k15-s11 |
 | +0.0440 | 0.0010 | 3 | +0.0433 | +0.0451 | +0.0143 | +0.0738 | 20261127-f1-large-distil-b1-s13 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
 | +0.0394 | 0.0013 | 2 | +0.0385 | +0.0403 | +0.0094 | +0.0695 | 20261129-012858-pc-5070ti-8ce9 | distilled from 20261127-e1-mid-born-again-k15-s11 |
 | +0.0200 | 0.0035 | 4 | +0.0169 | +0.0243 | -0.0165 | +0.0564 | 20261127-c6-large-01c4-batch2048-lr0003-s11 | trained directly |
@@ -109,18 +110,20 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0137 | 0.0025 | 2 | +0.0120 | +0.0154 | -0.0242 | +0.0516 | 20261126-193730-pc-5070ti-a13a | trained directly |
 | +0.0132 | 0.0014 | 3 | +0.0117 | +0.0144 | -0.0252 | +0.0516 | 20261126-190159-pc-5070ti-01c4 | trained directly |
 | +0.0102 | 0.0019 | 3 | +0.0080 | +0.0117 | -0.0102 | +0.0305 | 20261127-105639-pc-5070ti-8264 | prune 0.85 of 20261127-c6-large-01c4-batch2048-lr0003-s11 |
-| +0.0083 | 0.0017 | 2 | +0.0070 | +0.0095 | -0.0340 | +0.0506 | 20261126-151135-pc-5070ti-725a | trained directly |
 
 ## Tier holders after seed noise
 
-The configuration that holds each tier when a newcomer needs 3 seeds and a seed mean
+The configuration that holds each tier when a newcomer needs 3 seeds and a value
 above the holder's by more than 2 standard errors of the difference (noise = median seed
 sd of the tier's confirmed configurations). Workers mutate, distil and prune from these, not
-from the luckiest single run. 'Inside the margin' lists confirmed configurations with a higher
-mean that did not clear it: not shown to be better, not shown to be worse.
+from the luckiest single run. 'Value' is the seed mean, except for a prune or finetune of one
+parent run: its seeds share that run's weights, so the parent run's luck (its score minus its
+own configuration's value) is taken off and it counts as 1 draw. 'Inside the margin' lists
+confirmed configurations with a higher value that did not clear it: not shown to be better,
+not shown to be worse.
 
-| Tier | Mean score | sd | Seeds | Best run | How it was made | Noise | Margin | Inside the margin |
-|---|---|---|---|---|---|---|---|---|
-| nano | +0.0467 | 0.0012 | 4 | 20261127-c1-distil-b1-nano-s11 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 | 0.0019 | 0.0027 | 20261127-160602-pc-5070ti-5167 (+0.0468 over 3) |
-| mid | +0.0452 | 0.0019 | 6 | 20261129-020503-pc-5070ti-682e | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 | 0.0017 | 0.0019 | 20261128-002357-pc-5070ti-aab0 (+0.0454 over 3) |
-| large | +0.0469 | 0.0012 | 4 | 20261127-230440-pc-5070ti-c6bc | distilled from 20261127-e1-mid-born-again-k15-s11 | 0.0017 | 0.0024 | - |
+| Tier | Value | Mean score | sd | Seeds | Draws | Best run | How it was made | Noise | Margin | Inside the margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nano | +0.0467 | +0.0467 | 0.0012 | 4 | 4 | 20261127-c1-distil-b1-nano-s11 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 | 0.0014 | 0.0020 | 20261127-160602-pc-5070ti-5167 (+0.0468 over 3), 20261129-141942-pc-5070ti-eb17 (+0.0483; mean +0.0494 over 3), 20261129-155132-pc-5070ti-9627 (+0.0483; mean +0.0498 over 3) |
+| mid | +0.0431 | +0.0431 | 0.0015 | 5 | 5 | 20261127-e1-mid-born-again-k15-s11 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 | 0.0018 | 0.0023 | 20261128-002357-pc-5070ti-aab0 (+0.0433; mean +0.0454 over 3), 20261128-153348-pc-5070ti-89c2 (+0.0432 over 3), 20261129-020503-pc-5070ti-682e (+0.0452 over 6), 20261129-100839-pc-5070ti-5b06 (+0.0438 over 3) |
+| large | +0.0469 | +0.0469 | 0.0012 | 4 | 4 | 20261127-230440-pc-5070ti-c6bc | distilled from 20261127-e1-mid-born-again-k15-s11 | 0.0013 | 0.0019 | - |

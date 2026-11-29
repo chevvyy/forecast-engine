@@ -1,0 +1,18 @@
+id: 20261129-m8-minute2-nano-patch16-drop03-s13
+tier: nano
+kind: distill
+config: loop_minute
+teacher: 20261127-a8-minute2-mid-s11
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+seed: 13
+note: sixth seed of the minute nano holder 4c4b's configuration (+0.0346 over 5); none of
+  its runs has the LightGBM reading yet
+origin: planner

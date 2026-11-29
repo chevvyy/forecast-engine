@@ -1,0 +1,11 @@
+id: 20261129-m7-nano-finetune-k1-teacher-b1
+tier: nano
+kind: prune
+init_from: 20261129-k1-nano-distil-b1-s13
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: as m6, from k1 (+0.0469)
+origin: planner

@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-2: 114 finished runs. All versions: 2177 runs recorded, 1065 failed, 998 finished under other versions (not comparable, not shown).
+Evaluation version minute-2: 124 finished runs. All versions: 2208 runs recorded, 1065 failed, 1019 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 Every run in this table was selected on the same validation folds, so the best score is
@@ -21,13 +21,13 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | nano | 20261128-032024-pc-5070ti-4c4b | +0.0373 | +0.0069 | +0.0677 | 0.000 | 10,984 | 56 | 0.063 | 0.097 |
 | nano | 20261128-175743-pc-5070ti-f011 | +0.0368 | +0.0074 | +0.0662 | 0.000 | 10,792 | 55 | 0.06 | 0.098 |
 | nano | 20261128-032340-pc-5070ti-40eb | +0.0358 | +0.0076 | +0.0640 | 0.000 | 10,984 | 56 | 0.062 | 0.097 |
+| nano | 20261129-l4-minute2-nano-finetune-h1-teacher-a8 | +0.0354 | +0.0065 | +0.0642 | 0.000 | 10,984 | 56 | 0.062 | 0.098 |
 | nano | 20261127-h4-minute2-nano-drop03-s11 | +0.0353 | +0.0064 | +0.0643 | 0.000 | 9,256 | 49 | 0.066 | 0.156 |
 | nano | 20261127-h1-minute2-nano-patch16-drop03-s11 | +0.0346 | +0.0065 | +0.0626 | 0.000 | 10,984 | 56 | 0.064 | 0.098 |
 | nano | 20261128-164237-pc-5070ti-312a | +0.0344 | +0.0039 | +0.0650 | 0.000 | 10,984 | 56 | 0.063 | 0.063 |
 | nano | 20261128-095039-pc-5070ti-f800 | +0.0342 | +0.0031 | +0.0653 | 0.000 | 10,984 | 56 | 0.062 | 0.063 |
 | nano | 20261127-h2-minute2-nano-patch16-drop03-s12 | +0.0342 | +0.0076 | +0.0607 | 0.000 | 10,984 | 56 | 0.063 | 0.098 |
 | nano | 20261128-072603-pc-5070ti-e447 | +0.0339 | +0.0026 | +0.0651 | 0.000 | 10,984 | 56 | 0.062 | 0.063 |
-| nano | 20261128-053830-pc-5070ti-4a1d | +0.0337 | +0.0078 | +0.0595 | 0.000 | 9,256 | 49 | 0.064 | 0.118 |
 
 ## Top mid runs
 
@@ -42,7 +42,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | mid | 20261129-k7-minute2-mid-finetune-j6-teacher-a8 | +0.0358 | +0.0062 | +0.0655 | 0.000 | 70,120 | 290 | 0.124 | 0.123 |
 | mid | 20261129-k6-minute2-mid-prune30-ff56-teacher-a8 | +0.0350 | +0.0061 | +0.0639 | 0.000 | 70,120 | 290 | 0.125 | 0.124 |
 | mid | 20261128-j6-minute2-mid-patch16-k25-lb60-s12 | +0.0348 | +0.0049 | +0.0647 | 0.000 | 70,120 | 290 | 0.124 | 0.123 |
-| mid | 20261129-k5-minute2-mid-prune30-j5-teacher-a8 | +0.0344 | +0.0063 | +0.0625 | 0.000 | 70,120 | 290 | 0.124 | 0.124 |
+| mid | 20261129-132843-pc-5070ti-010b | +0.0347 | +0.0063 | +0.0632 | 0.000 | 70,120 | 290 | 0.09 | 0.124 |
 
 ## Top large runs
 
@@ -55,9 +55,9 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | large | 20261127-080923-pc-5070ti-2dea | +0.0197 | +0.0025 | +0.0370 | 0.011 | 2,156,072 | 8442 | 1.489 | 1.501 |
 | large | 20261128-025803-pc-5070ti-d608 | +0.0171 | -0.0063 | +0.0404 | 0.228 | 2,153,000 | 8430 | 2.55 | 2.431 |
 | large | 20261128-200919-pc-5070ti-cdae | +0.0169 | +0.0025 | +0.0313 | 0.004 | 2,156,072 | 8442 | 1.538 | 5.738 |
+| large | 20261129-151110-pc-5070ti-908a | +0.0167 | -0.0189 | +0.0523 | 0.715 | 2,156,072 | 8442 | 1.493 | 1.507 |
 | large | 20261128-090921-pc-5070ti-d12b | +0.0156 | -0.0015 | +0.0327 | 0.149 | 2,156,072 | 8442 | 1.474 | 1.499 |
 | large | 20261128-095113-pc-5070ti-4214 | +0.0150 | -0.0053 | +0.0353 | 0.288 | 2,156,072 | 8442 | 1.396 | 1.499 |
-| large | 20261127-102211-pc-5070ti-5790 | +0.0140 | -0.0017 | +0.0297 | 0.143 | 2,156,072 | 8442 | 0.897 | 1.324 |
 
 ## Configurations by seed mean
 
@@ -95,21 +95,24 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 
 | Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
 |---|---|---|---|---|---|---|---|---|
-| +0.0203 | 0.0003 | 2 | +0.0201 | +0.0205 | -0.0084 | +0.0490 | 20261128-073117-pc-5070ti-ae63 | prune 0.5 of 20261127-160240-pc-5070ti-34b6 |
+| +0.0191 | 0.0021 | 3 | +0.0167 | +0.0205 | -0.0119 | +0.0501 | 20261128-073117-pc-5070ti-ae63 | prune 0.5 of 20261127-160240-pc-5070ti-34b6 |
 | +0.0149 | 0.0078 | 5 | +0.0044 | +0.0244 | -0.0036 | +0.0334 | 20261127-160240-pc-5070ti-34b6 | trained directly |
 | +0.0048 | 0.0058 | 3 | +0.0001 | +0.0113 | -0.0164 | +0.0260 | 20261127-074648-pc-5070ti-b723 | trained directly |
 | -0.0503 | 0.0147 | 2 | -0.0607 | -0.0399 | -0.0520 | -0.0486 | 20261127-202719-pc-5070ti-a08c | trained directly |
 
 ## Tier holders after seed noise
 
-The configuration that holds each tier when a newcomer needs 3 seeds and a seed mean
+The configuration that holds each tier when a newcomer needs 3 seeds and a value
 above the holder's by more than 2 standard errors of the difference (noise = median seed
 sd of the tier's confirmed configurations). Workers mutate, distil and prune from these, not
-from the luckiest single run. 'Inside the margin' lists confirmed configurations with a higher
-mean that did not clear it: not shown to be better, not shown to be worse.
+from the luckiest single run. 'Value' is the seed mean, except for a prune or finetune of one
+parent run: its seeds share that run's weights, so the parent run's luck (its score minus its
+own configuration's value) is taken off and it counts as 1 draw. 'Inside the margin' lists
+confirmed configurations with a higher value that did not clear it: not shown to be better,
+not shown to be worse.
 
-| Tier | Mean score | sd | Seeds | Best run | How it was made | Noise | Margin | Inside the margin |
-|---|---|---|---|---|---|---|---|---|
-| nano | +0.0346 | 0.0022 | 5 | 20261128-032024-pc-5070ti-4c4b | distilled from 20261127-a8-minute2-mid-s11 | 0.0020 | 0.0026 | - |
-| mid | +0.0362 | 0.0003 | 3 | 20261129-061642-pc-5070ti-2ee6 | prune 0.3 of 20261128-j6-minute2-mid-patch16-k25-lb60-s12 | 0.0012 | 0.0019 | 20261129-095945-pc-5070ti-f1b7 (+0.0366 over 3) |
-| large | +0.0149 | 0.0078 | 5 | 20261127-160240-pc-5070ti-34b6 | trained directly | 0.0068 | 0.0086 | - |
+| Tier | Value | Mean score | sd | Seeds | Draws | Best run | How it was made | Noise | Margin | Inside the margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nano | +0.0346 | +0.0346 | 0.0022 | 5 | 5 | 20261128-032024-pc-5070ti-4c4b | distilled from 20261127-a8-minute2-mid-s11 | 0.0020 | 0.0026 | - |
+| mid | +0.0335 | +0.0335 | 0.0012 | 4 | 4 | 20261128-j6-minute2-mid-patch16-k25-lb60-s12 | distilled from 20261127-a8-minute2-mid-s11 | 0.0021 | 0.0030 | 20261129-061642-pc-5070ti-2ee6 (+0.0349; mean +0.0362 over 3), 20261129-095945-pc-5070ti-f1b7 (+0.0351; mean +0.0366 over 3) |
+| large | +0.0149 | +0.0149 | 0.0078 | 5 | 5 | 20261127-160240-pc-5070ti-34b6 | trained directly | 0.0068 | 0.0086 | - |

@@ -12,7 +12,9 @@ model:
   ffn: 2
   dropout: 0.3
 seed: 11
-note: 'dropout above the holder''s 0.2 was never tried on a distilled daily nano; below it
-  costs (0.1: +0.0445, 0.0: +0.0386 and +0.0407, worker runs) and 0.3 helped the minute nano.
-  Same seed as c1 (+0.0478)'
+note: 'dropout above the holder''s 0.2 was never tried on a distilled daily nano;
+  below it costs (0.1: +0.0445, 0.0: +0.0386 and +0.0407, worker runs) and 0.3 helped
+  the minute nano. Same seed as c1 (+0.0478)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -15,7 +15,9 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 13
-note: fifth seed of the large holder c6bc's configuration (+0.0469 over 4). No run of it has
-  the LightGBM reading yet; the three large mutations that do are at +0.002 to +0.004 on volatility
-  and below zero on returns against it
+note: fifth seed of the large holder c6bc's configuration (+0.0469 over 4). No run
+  of it has the LightGBM reading yet; the three large mutations that do are at +0.002
+  to +0.004 on volatility and below zero on returns against it
 origin: planner
+worker: pc-5070ti
+attempts: 1

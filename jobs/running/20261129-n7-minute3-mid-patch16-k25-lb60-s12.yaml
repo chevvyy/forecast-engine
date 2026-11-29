@@ -13,6 +13,8 @@ model:
   ffn: 2
   dropout: 0.2
 seed: 12
-note: 'minute-3: the minute mid holder''s configuration (j6''s, +0.0335 over 4 seeds on minute-2), distilled
-  from n6'
+note: 'minute-3: the minute mid holder''s configuration (j6''s, +0.0335 over 4 seeds
+  on minute-2), distilled from n6'
 origin: planner
+worker: pc-5070ti
+attempts: 1

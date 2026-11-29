@@ -58,9 +58,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Champion and runner-up are per track and version (daily, minute, and the closed version 1). Also keep
    the best run of each tier's holder ("Tier holders after seed noise" on the board: it is what workers
    mutate, distil from and prune; this replaces the earlier "first run of the confirmed configuration"
-   rule. 2026-11-27 21:15: nano `20261127-c1-distil-b1-nano-s11`, mid
-   `20261127-e1-mid-born-again-k15-s11`, large c6bc; minute-2: nano b91f, mid
-   `20261127-a8-minute2-mid-s11`, large 34b6).
+   rule. 2026-11-28 17:15: nano `20261127-c1-distil-b1-nano-s11`, mid
+   `20261127-e1-mid-born-again-k15-s11`, large c6bc; minute-2: nano 4c4b, mid ffa9, large 34b6; the
+   minute nano and mid holders changed on 2026-11-28 once both sides had more seeds).
+   "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
+   committed (only champions are): a folder that was runner-up and no longer is goes.
    Keep a run that is the `teacher` or the pruned parent (`init_from`) of a tier's champion or holder
    too (now b1, teacher of mid aab0 and of both the nano and mid holders; e1, parent of aab0 and teacher
    of large c6bc; `20261127-155512-pc-5070ti-c1f5`, teacher of nano 5167; a8, teacher of the minute nano
@@ -373,13 +375,26 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       failed; a new single-run champion still gets its "confirm champion" re-runs. If the worker stalls
       or errors on this, set `search.confirm_seeds: 1` in both configs (a config edit, no restart): that
       switches the holder off and the re-runs with it.
-- [ ] **Worker prunes keep the teacher** (found 2026-11-27 13:10 to 21:15, small). `worker._draw` proposes
-      "prune + finetune champion" without a teacher, about 15% of self-invented jobs. Every such prune
-      of a distilled model lost 0.008 to 0.015 and all of its return skill (nano 5167 at 50%: +0.0329;
-      large c6bc at 70%: +0.0100), while the planner's prunes that kept the parent's teacher lost
+- [x] **Worker prunes keep the teacher** (found 2026-11-27 13:10 to 21:15, small; done 2026-11-28 17:15).
+      `worker._draw` proposed "prune + finetune champion" without a teacher, about 15% of self-invented
+      jobs. Every such prune of a distilled model lost its return skill: by 2026-11-28 17:15 large c6bc
+      at 30% to 85% scored -0.005 to +0.014 over 9 runs (parent configuration +0.047), mid e1 +0.025 and
+      +0.033, nano c1 +0.016 to +0.042, while the planner's prunes that kept the parent's teacher lost
       nothing at 50% (mid +0.0454, nano +0.0474, large +0.0451) and about 0.003 at 70% (mid g7 +0.0425,
-      nano g8 +0.0441, one seed each). Give a prune proposal the parent's `teacher` when the recipe has
-      one (`worker.recipe` already follows `init_from`), with a test.
+      nano g8 +0.0441, one seed each). In the 20 hours before the fix 22 teacherless prunes took 182 of
+      1169 GPU minutes. Now a prune proposal carries the `teacher` of the holder's recipe
+      (`worker.recipe` follows `init_from` back to the distilled run; only a finished run of this
+      version whose checkpoints are on the machine), note "prune + finetune champion, with its
+      teacher"; `kind` stays `prune`. A holder trained without a teacher (minute large 34b6) is pruned
+      as before. With and without teacher are different configurations for `MAX_REPEATS`, so the old
+      runs do not block the new ones (`test_a_prune_of_a_distilled_champion_keeps_its_teacher`).
+      Proposals only: evaluation untouched, no version bump. Only ever run on synthetic data. **Next
+      cycle must check on the real machine:** the worker restarted on this commit and results keep
+      arriving; prune results with `job.origin: worker` and `git` newer than this commit carry
+      `job.teacher` (daily nano b1, mid b1, large e1; minute nano and mid a8), none failed, and their
+      scores against the teacherless ones above (expect within about 0.003 of the parent up to 50%).
+      If a large prune with the teacher runs out of memory or time (not seen in i8's dry run, which is
+      CPU and small), say so and lower `p_prune`, do not drop the teacher.
 - [ ] LightGBM quantile baseline on tabular features (the scaffold's "first real model"); deep models
       must be compared against it in every result. Bumps `eval.version`.
       Same version bump: a fairer return baseline. Returns are scaled by rv20 and the return baseline

@@ -1,0 +1,10 @@
+id: 20261128-i7-minute2-nano-drop03-s13
+tier: nano
+config: loop_minute
+kind: distill
+teacher: 20261127-a8-minute2-mid-s11
+model:
+  dropout: 0.3
+seed: 13
+note: third seed of the same configuration as i6
+origin: planner

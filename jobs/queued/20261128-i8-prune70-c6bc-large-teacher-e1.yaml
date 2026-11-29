@@ -1,0 +1,15 @@
+id: 20261128-i8-prune70-c6bc-large-teacher-e1
+tier: large
+kind: prune
+init_from: 20261127-230440-pc-5070ti-c6bc
+teacher: 20261127-e1-mid-born-again-k15-s11
+sparsity: 0.7
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 11
+note: 'first large prune beyond 50% that keeps the teacher: without it c6bc at 70% scored
+  -0.0005 to +0.0100 (3 worker runs); with the teacher 70% cost about 0.003 on mid (g7) and
+  nano (g8)'
+origin: planner

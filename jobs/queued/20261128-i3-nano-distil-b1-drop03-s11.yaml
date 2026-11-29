@@ -1,0 +1,18 @@
+id: 20261128-i3-nano-distil-b1-drop03-s11
+tier: nano
+kind: distill
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 32
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.3
+seed: 11
+note: 'dropout above the holder''s 0.2 was never tried on a distilled daily nano; below it
+  costs (0.1: +0.0445, 0.0: +0.0386 and +0.0407, worker runs) and 0.3 helped the minute nano.
+  Same seed as c1 (+0.0478)'
+origin: planner

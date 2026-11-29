@@ -1,0 +1,16 @@
+id: 20261128-i2-nano-distil-b1-ffn1-s12
+tier: nano
+kind: distill
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 32
+  n_blocks: 3
+  kernel: 25
+  ffn: 1
+  dropout: 0.2
+seed: 12
+note: 'third seed of the same configuration as i1. Same seed as c2 (ffn 2: +0.0472)'
+origin: planner

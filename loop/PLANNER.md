@@ -41,6 +41,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    21:15), names the configuration each tier's search starts from and the confirmed ones inside its
    margin. Call a configuration "a step" in the log only if it took the tier there; one inside the
    margin is "not shown to be better". More seeds on both sides narrow the margin: queue those.
+   Since 2026-11-29 09:15 the holder is decided on the "Value" column, not the seed mean: a prune or
+   finetune of one parent run has that run's luck taken off and counts as one draw
+   (`leaderboard.lineage_values`). Quote the value, and the mean only next to it.
    Once the minute track has results: `python -m forecast.loop.leaderboard --config loop_minute` too
    (`experiments/LEADERBOARD_minute.md`). Minute and daily scores are never compared with each other.
 4. **Decide the next experiments** from the results, and write 3-8 job files into `jobs/queued/`:
@@ -59,17 +62,17 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Champion and runner-up are per track and version (daily, minute, and the closed version 1). Also keep
    the best run of each tier's holder ("Tier holders after seed noise" on the board: it is what workers
    mutate, distil from and prune; this replaces the earlier "first run of the confirmed configuration"
-   rule. 2026-11-29 05:15, unchanged since 01:10: nano `20261127-c1-distil-b1-nano-s11`, mid
-   `20261129-020503-pc-5070ti-682e` (kernel 25; it took the tier from e1's configuration once both had
-   5 seeds), large c6bc; minute-2: nano 4c4b, mid `20261129-061642-pc-5070ti-2ee6` (a 30% prune of j6),
-   large 34b6).
+   rule. 2026-11-29 09:15, by value: nano `20261127-c1-distil-b1-nano-s11`, mid
+   `20261127-e1-mid-born-again-k15-s11` (kernel 25's lead, 0.0021, is inside the margin 0.0022 once
+   prune sds are out of the noise; m2 to m4 add seeds), large c6bc; minute-2: nano 4c4b, mid
+   `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6).
    "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
    committed (only champions are): a folder that was runner-up and no longer is goes.
    Keep a run that is the `teacher` or the pruned parent (`init_from`) of a tier's champion or holder
-   too (now b1, teacher of mid 682e and of the nano holder; e1, teacher of large c6bc;
-   `20261127-155512-pc-5070ti-c1f5`, teacher of nano 5167; a8, teacher of the minute nano and mid
-   champions and holders; j6, the pruned parent of the minute mid holder 2ee6, which is itself the
-   parent of the minute mid champion f1b7 and its runner-up a8d7): a second worker could not re-run or
+   too (now b1, teacher of the mid champion 682e and of the nano and mid holders; e1, teacher of
+   large c6bc; eb17, the pruned parent of the nano champion 9627, and c1, eb17's parent; a8, teacher of
+   the minute nano and mid champions and holders; 2ee6, the pruned parent of the minute mid champion
+   f1b7 and its runner-up a8d7, and j6, 2ee6's parent): a second worker could not re-run or
    mutate that champion without it.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
@@ -427,6 +430,34 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       configuration's mean. The fix is the one named above (compare with the parent run, or count the
       seeds of a prune as one). It is the top item after the baseline switch unless it bites sooner
       (a tier taken by a prune of a lucky seed on the daily track would be the sign).
+      **It bit, and is fixed (2026-11-29 09:15).** At 14:23 UTC a 30% prune of c1, the best seed of the
+      daily nano holder, took the tier at +0.0494 over 3 prune seeds (parent run +0.0478, its
+      configuration +0.0467), and a 50% prune of that prune's best run was next at +0.0498. Now
+      `leaderboard.lineage_values` gives a configuration with `init_from` the value
+      seed mean - (parent run's score - value of the parent's configuration), followed back along a
+      chain of prunes, and counts it as ONE draw; `promoted` compares values, and leaves the sd of such
+      configurations out of the tier's noise (their seeds share weights). The board's holder table has
+      "Value" and "Draws" columns. Holders with the results of that hour: daily nano back to c1's
+      configuration (the two prunes are worth +0.0483, +0.0016 over it, inside the margin 0.0020 for
+      n = 4; a single draw needs 0.0031), daily mid back to e1's kernel 15 (side effect: without the
+      prunes' sds the tier's noise is 0.0018, not 0.0017, and kernel 25's +0.0021 over 6 seeds no longer
+      clears 0.0022), large unchanged; minute mid back to j6's configuration (+0.0335; its prunes
+      +0.0349 and +0.0351), minute nano and large unchanged. Why it matters beyond the label: a
+      mutation is trained once from scratch, and with a second-round configuration as holder it had to
+      beat a mean that no single round reaches, so nothing could take the tier again. Proposals and
+      display only: evaluation untouched, no version bump. Judgement calls, mine: one draw however many
+      prune seeds (the runbook named "compare with the parent run" or "count the seeds as one"; I did
+      both, because either alone left the 0.0003 sd or the luck in); an unknown parent is luck 0.
+      Known limits: the same procedure from several independent parents (k5, k6 and 2ee6's group) is
+      still several configurations of one draw each, not one configuration of three draws, so a
+      second round that really adds +0.0015 (minute mid: +0.0024 / +0.0014 / +0.0014) is never
+      confirmed by this rule; if a second round is to become part of a tier's recipe, that pooling
+      (group by procedure and parent configuration, one draw per parent run) is the next step.
+      **Next cycle must check on the real machine:** the worker restarted on this commit and results
+      keep arriving, none failed; notes of new mutations name the holders above ("mutation of
+      20261127-c1-distil-b1-nano-s11", "...e1-mid-born-again-k15-s11",
+      "...j6-minute2-mid-patch16-k25-lb60-s12"); worker prunes start from those runs. If the worker
+      stalls or errors on this: `search.confirm_seeds: 1` in both configs switches the holder off.
 - [x] **Use more of the GPU (Dev asked 2026-11-28).** Closed 2026-11-29 01:10 on the numbers below: the
       card is busy about 92% of the time already, so part (2) was not built. By the clock the worker is busy (about 99% of wall
       time inside jobs on 2026-11-28), but it runs one job at a time and peak memory is 0.65 GB (nano),
@@ -562,6 +593,26 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       workers before part 3 scores against it, and if they differ commit the cached losses instead);
       the parameters are a first guess and were not tuned (tuning a baseline on the validation folds
       would be its own selection problem);
+      **Checked 2026-11-29 09:15 on the real machine (30 results with a `gbdt` block, none with an
+      error, none failed):** `uv sync` installed lightgbm 4.7.0 on Windows; the first job per track
+      fitted it in 1.1 minutes (daily, inside a 6.5-minute job) and 0.74 minutes (minute), every later
+      one says `cached: true`, one `key` and one pair of losses per track. **LightGBM is a much harder
+      baseline than the scored ones.** Daily: volatility loss 0.17973 against HAR's 0.19299 (6.9%
+      lower), return loss 0.30063 against 0.30559 unconditional (1.6% lower) and 0.30346
+      volatility-scaled (0.9% lower). Minute: volatility 0.08484 against HAR-ToD's 0.08988 (5.6%
+      lower); returns 0.29197, 0.5% better than unconditional but 0.1% WORSE than
+      `ret_har_tod_scaled` (0.29158), which stays the best minute return baseline. What is left of the
+      models against it (skill, DM p): daily nano, runs that are not prunes (4): volatility +0.005 to
+      +0.007 (p 0.02 to 0.16), returns 0.000 (p 0.9); daily nano, the six prunes of c1's best seed:
+      volatility +0.009 to +0.010 (p < 0.001), returns +0.005 (p 0.02 to 0.07), one lineage, so one
+      draw; daily mid (7 runs, none of the holder's own configuration): volatility +0.005 mean (-0.000
+      to +0.009), returns -0.002 (none significant); daily large (3 mutations): volatility +0.003 (p
+      0.2 to 0.6), returns -0.006; minute mid (6): volatility +0.005 (p 0.29 to 0.82), returns against
+      the best return baseline -0.0005; minute nano (1): +0.009 (p 0.21), +0.0006; minute large (3):
+      -0.004 to -0.059. So after part (3) the scores will be about +0.003 to +0.008 on the daily track
+      and about +0.004, not distinguishable from zero, on the minute track, where they are +0.047 and
+      +0.035 today: nine tenths of what the boards show is what a 17-feature gradient-boosted model
+      also finds. No holder's own configuration has the reading yet (m1 to m5, m8).
       (3) [ ] switch the scoring: returns against the best of unconditional / volatility-scaled /
       LightGBM, volatility against the best of HAR(-ToD) / LightGBM, both boards show the baseline
       that won, `eval.version` 3 and `minute-3` in the same commit, and the holders' configurations

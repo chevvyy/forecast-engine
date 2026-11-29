@@ -99,6 +99,57 @@ def configurations(results: list[dict], eval_version: int | str | None = None, m
 PROMOTE_Z = 2.0
 
 
+def _parent_id(c: dict) -> str | None:
+    """The run a configuration's runs all started from (``job.init_from``), or None."""
+    job = c["runs"][0].get("job") if isinstance(c["runs"][0].get("job"), dict) else {}
+    p = job.get("init_from")
+    return p if isinstance(p, str) and p else None
+
+
+def lineage_values(results: list[dict], eval_version: int | str | None = None) -> dict[str, dict]:
+    """``config_key`` -> ``{"value", "luck", "n_eff"}``: what a configuration is worth as a challenger.
+
+    For a configuration trained from scratch that is its seed mean over ``n`` independent seeds. The
+    runs of a prune / finetune configuration (``init_from``) all start from ONE parent run's weights:
+    their sd (0.0003 where the tier's seed sd is 0.0012) is not seed noise, and their mean carries the
+    parent's luck, because the parent is the best seed of its configuration (workers prune the holder's
+    best run). Measured 2026-11-29 on minute mid: the same 30% prune from the worst, middle and best
+    seed gained +0.0024 / +0.0014 / +0.0014 over its parent RUN, so over independent parents it was
+    worth +0.0352 where its seed mean said +0.0362; the same day a 30% prune of the luckiest daily nano
+    seed took that tier. So for such a configuration
+
+      value = seed mean - luck,   luck = parent run's score - value of the parent's configuration,
+
+    which is the parent configuration's value plus the gain over the parent run, and it counts as ONE
+    draw (``n_eff`` 1) however many seeds it has. A chain (a prune of a prune) is followed back to a
+    run trained from scratch. A parent that is missing, failed, of another version or part of a loop
+    (results are worker-written data) gives luck 0: unknown, and still one draw."""
+    confs = configurations(results, eval_version, min_seeds=1)
+    key_of = {r.get("id"): config_key(r) for c in confs for r in c["runs"]}
+    by_key = {config_key(c["runs"][0]): c for c in confs}
+    run = {r.get("id"): r for c in confs for r in c["runs"]}
+    out: dict[str, dict] = {}
+
+    def value(key: str, seen: frozenset[str]) -> dict:
+        if key in out:
+            return out[key]
+        c = by_key[key]
+        pid = _parent_id(c)
+        if pid is None:
+            v = {"value": c["mean"], "luck": 0.0, "n_eff": c["n"]}
+        elif pid not in key_of or key_of[pid] in seen or key_of[pid] == key:
+            v = {"value": c["mean"], "luck": 0.0, "n_eff": 1}
+        else:
+            luck = run[pid]["score"] - value(key_of[pid], seen | {key})["value"]
+            v = {"value": c["mean"] - luck, "luck": luck, "n_eff": 1}
+        out[key] = v
+        return v
+
+    for k in by_key:
+        value(k, frozenset())
+    return out
+
+
 def promoted(results: list[dict], eval_version: int | str | None = None, min_seeds: int = 3,
              z: float = PROMOTE_Z) -> dict[str, dict]:
     """Per tier, the configuration that holds it once seed noise is taken into account.
@@ -106,11 +157,17 @@ def promoted(results: list[dict], eval_version: int | str | None = None, min_see
     ``champions`` gives a tier to the best single run, which is the luckiest seed of everything tried,
     and to a configuration whose mean is 0.001 above another's although one seed moves a score by
     0.002 to 0.004. Here a configuration counts only once it has ``min_seeds`` different seeds, and it
-    takes the tier from the holder only if its seed mean is higher by more than
+    takes the tier from the holder only if its value is higher by more than
     ``z * noise * sqrt(1/n_new + 1/n_holder)``, the standard error of the difference of the two means.
     ``noise`` is the MEDIAN seed sd of the tier's confirmed configurations: one sd from 3 seeds is too
     rough to use alone (0.0002 to 0.010 on 2026-11-27), and the median keeps one unstable configuration
     from setting the bar for all the others.
+
+    A configuration's value is its seed mean and ``n`` its seeds, except for a prune / finetune of one
+    parent run (``lineage_values``, since 2026-11-29): there the parent's luck is taken off, it counts
+    as one draw, and its sd stays out of ``noise`` (unless the tier has nothing else). Until then a
+    prune of the luckiest seed could take a tier on that seed's luck, and the next mutation, trained
+    once from scratch, had to beat a mean that included a second training round.
 
     Nothing is stored: configurations are taken in the order in which their ``min_seeds``-th seed
     finished, the first one holds the tier, and each later one is compared with the holder of that
@@ -119,26 +176,30 @@ def promoted(results: list[dict], eval_version: int | str | None = None, min_see
     it), which is what a threshold means. The first run of a configuration that topped the single-run
     board is part of its mean, so a mean still flatters a configuration found by search; ``z`` = 2
     leaves room for that. A tier without a confirmed configuration is absent from the result.
-    Each value is the ``configurations`` entry plus ``noise``, ``margin`` (what the next challenger of
-    the same seed count must exceed) and ``challengers`` (confirmed, higher mean, inside the margin)."""
+    Each value is the ``configurations`` entry plus ``value``, ``luck``, ``n_eff``, ``noise``,
+    ``margin`` (what the next challenger of the same count must exceed) and ``challengers``
+    (confirmed, higher value, inside the margin)."""
     if min_seeds < 2 or not math.isfinite(z) or z < 0:
         return {}
-    confs = configurations(results, eval_version, min_seeds=min_seeds)
+    worth = lineage_values(results, eval_version)
+    confs = [{**c, **worth[config_key(c["runs"][0])]}
+             for c in configurations(results, eval_version, min_seeds=min_seeds)]
     out: dict[str, dict] = {}
     for t in TIERS:
         cs = sorted((c for c in confs if c["tier"] == t),
                     key=lambda c: (str(c["runs"][min_seeds - 1].get("finished", "")), str(c["runs"][0].get("id"))))
         if not cs:
             continue
-        noise = statistics.median(c["sd"] for c in cs)
+        independent = [c["sd"] for c in cs if _parent_id(c) is None]
+        noise = statistics.median(independent or [c["sd"] for c in cs])
         def margin(a: dict, b: dict, noise: float = noise) -> float:
-            return z * noise * math.sqrt(1 / a["n"] + 1 / b["n"])
+            return z * noise * math.sqrt(1 / a["n_eff"] + 1 / b["n_eff"])
         holder = cs[0]
         for c in cs[1:]:
-            if c["mean"] > holder["mean"] + margin(c, holder):
+            if c["value"] > holder["value"] + margin(c, holder):
                 holder = c
         out[t] = {**holder, "noise": noise, "margin": margin(holder, holder),
-                  "challengers": [c for c in cs if c is not holder and c["mean"] > holder["mean"]]}
+                  "challengers": [c for c in cs if c is not holder and c["value"] > holder["value"]]}
     return out
 
 
@@ -213,19 +274,26 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
     held = promoted(results, eval_version, min_seeds, z)
     if held:
         lines += ["", "## Tier holders after seed noise", "",
-                  f"The configuration that holds each tier when a newcomer needs {min_seeds} seeds and a seed mean",
+                  f"The configuration that holds each tier when a newcomer needs {min_seeds} seeds and a value",
                   f"above the holder's by more than {z:g} standard errors of the difference (noise = median seed",
                   "sd of the tier's confirmed configurations). Workers mutate, distil and prune from these, not",
-                  "from the luckiest single run. 'Inside the margin' lists confirmed configurations with a higher",
-                  "mean that did not clear it: not shown to be better, not shown to be worse.", "",
-                  "| Tier | Mean score | sd | Seeds | Best run | How it was made | Noise | Margin | Inside the margin |",
-                  "|---|---|---|---|---|---|---|---|---|"]
+                  "from the luckiest single run. 'Value' is the seed mean, except for a prune or finetune of one",
+                  "parent run: its seeds share that run's weights, so the parent run's luck (its score minus its",
+                  "own configuration's value) is taken off and it counts as 1 draw. 'Inside the margin' lists",
+                  "confirmed configurations with a higher value that did not clear it: not shown to be better,",
+                  "not shown to be worse.", "",
+                  "| Tier | Value | Mean score | sd | Seeds | Draws | Best run | How it was made | Noise | Margin "
+                  "| Inside the margin |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|"]
         for t in TIERS:
             if t in held:
                 h = held[t]
-                inside = ", ".join(f"{c['best']['id']} ({c['mean']:+.4f} over {c['n']})" for c in h["challengers"])
-                lines.append(f"| {t} | {h['mean']:+.4f} | {h['sd']:.4f} | {h['n']} | {h['best']['id']} "
-                             f"| {_made_by(h['best'])} | {h['noise']:.4f} | {h['margin']:.4f} | {inside or '-'} |")
+                inside = ", ".join(f"{c['best']['id']} ({c['value']:+.4f}; mean {c['mean']:+.4f} over {c['n']})"
+                                   if c["n_eff"] != c["n"] else f"{c['best']['id']} ({c['mean']:+.4f} over {c['n']})"
+                                   for c in h["challengers"])
+                lines.append(f"| {t} | {h['value']:+.4f} | {h['mean']:+.4f} | {h['sd']:.4f} | {h['n']} | {h['n_eff']} "
+                             f"| {h['best']['id']} | {_made_by(h['best'])} | {h['noise']:.4f} | {h['margin']:.4f} "
+                             f"| {inside or '-'} |")
     return "\n".join(lines) + "\n"
 
 

@@ -1,7 +1,16 @@
 """The configuration board: seed means next to the single-run board."""
 import math
+import statistics
 
-from forecast.loop.leaderboard import champions, configurations, promoted, promotion_settings, render
+from forecast.loop.leaderboard import (
+    champions,
+    config_key,
+    configurations,
+    lineage_values,
+    promoted,
+    promotion_settings,
+    render,
+)
 
 
 def _run(i, score, seed, tier="nano", ver=2, d_model=24, lr=0.001, **job):
@@ -89,3 +98,40 @@ def test_a_tier_changes_hands_only_by_more_than_the_seed_noise():
     assert "Tier holders" not in render(lucky, 2)
     assert promotion_settings({"search": {"confirm_seeds": 4, "promote_z": 1.5}}) == (4, 1.5)
     assert promotion_settings({}) == (3, 2.0) == promotion_settings({"search": {"confirm_seeds": "x", "promote_z": []}})
+
+
+def test_a_prune_of_a_lucky_seed_does_not_take_a_tier_on_its_parents_luck():
+    """Seeds of a prune / finetune share one parent run's weights: the parent's luck is taken off, the
+    configuration counts as one draw and its sd is not seed noise (minute mid and daily nano, 2026-11-29)."""
+    base = _seeds(1, [0.030, 0.032, 0.037])                     # mean 0.033; r3 is the lucky seed (+0.004)
+    other = _seeds(4, [0.029, 0.033, 0.034], d_model=32)        # a second scratch configuration: sd for the noise
+    prune = _seeds(11, [0.0380, 0.0382, 0.0384], init_from="r3", sparsity=0.3)   # +0.0012 over its parent RUN
+    res = base + other + prune
+    worth = lineage_values(res, 2)
+    w = worth[config_key(prune[0])]
+    assert math.isclose(w["luck"], 0.004) and math.isclose(w["value"], 0.0342) and w["n_eff"] == 1
+    assert worth[config_key(base[0])] == {"value": statistics.fmean([0.030, 0.032, 0.037]), "luck": 0.0, "n_eff": 3}
+    h = promoted(res, 2)["nano"]
+    # By seed mean the prune is 0.0052 ahead with sd 0.0002; by value it is 0.0012 ahead as one draw.
+    assert h["best"]["id"] == "r3" and [c["best"]["id"] for c in h["challengers"]] == ["r13"]
+    sds = sorted(c["sd"] for c in configurations(base + other, 2))
+    assert math.isclose(h["noise"], (sds[0] + sds[1]) / 2)       # the prune's 0.0002 is not in the median
+    assert math.isclose(h["margin"], 2 * h["noise"] * math.sqrt(2 / 3))
+    text = render(res, 2)
+    assert "| r13 (+0.0342; mean +0.0382 over 3) |" in text and "| Value |" in text
+    # A prune that gains more over its parent run than the margin for one draw against three does take it.
+    big = _seeds(21, [0.050, 0.051, 0.052], init_from="r3", sparsity=0.5)       # value 0.051 - 0.004 = 0.047
+    hb = promoted(res + big, 2)["nano"]
+    assert hb["best"]["id"] == "r23" and math.isclose(hb["value"], 0.047) and hb["n_eff"] == 1
+    # A prune of the best run of a prune does not ratchet: the luck of every run on the way back comes off.
+    again = _seeds(31, [0.0390, 0.0392, 0.0394], init_from="r13", sparsity=0.5)  # +0.0008 over r13
+    w2 = lineage_values(res + again, 2)[config_key(again[0])]
+    assert math.isclose(w2["luck"], 0.0384 - 0.0342) and math.isclose(w2["value"], 0.0350)
+    assert promoted(res + again, 2)["nano"]["best"]["id"] == "r3"
+    # Only a tier with nothing else takes its noise from prunes; an unknown parent or a loop is luck 0.
+    lone = promoted(_seeds(41, [0.020, 0.021, 0.022], init_from="gone", sparsity=0.3), 2)["nano"]
+    assert lone["luck"] == 0.0 and lone["n_eff"] == 1 and math.isclose(lone["noise"], 0.001)
+    loop = [_run(51, 0.03, 1, init_from="r52", sparsity=0.3), _run(52, 0.04, 1, d_model=32, init_from="r51", sparsity=0.3),
+            _run(53, 0.05, 1, d_model=48, init_from="r53", sparsity=0.3)]
+    assert all(v["n_eff"] == 1 and math.isfinite(v["value"]) for v in lineage_values(loop, 2).values())
+

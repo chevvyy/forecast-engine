@@ -137,6 +137,7 @@ def test_job_runs_end_to_end_on_intraday_bars(tmp_path):
     cfg["data"] = {"source": "synthetic", "symbols": ["SPY", "AAA", "BBB"], "n_bars": 78 * 40, "seed": 7,
                    "interval": "5m"}
     cfg["task"].update(horizons=H, max_lookback=32)
+    cfg["baselines"] = {}      # 16-bar windows are shorter than the LightGBM features need (tests/test_gbdt.py)
     cfg["train"].update(max_epochs=1, batch_size=256)
     cfg["tiers"]["nano"]["model"].update(lookback=16, d_model=8, n_blocks=1, kernel=5, patch=4, stride=2)
     res = run_job({"id": "intra", "tier": "nano", "seed": 1}, cfg, repo=tmp_path, device="cpu")

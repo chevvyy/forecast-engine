@@ -1,4 +1,5 @@
-"""LightGBM quantile baseline on tabular features (models/gbdt.py): a side reading in every result.
+"""LightGBM quantile baseline on tabular features (models/gbdt.py): one of the baselines every score is
+measured against since eval.version 3 / minute-3 (a side reading before).
 
 The leakage tests and the failure-path tests need no LightGBM; the tests that fit one skip without it
 (install it for the planner's test run: it is a declared dependency of the project)."""
@@ -122,36 +123,95 @@ def test_the_baseline_is_fitted_on_training_rows_only_and_cached(tmp_path, monke
     assert gbdt.cache_key("other", ds, folds, Q) != info["key"]
 
 
-def test_a_missing_package_or_a_failed_fit_costs_the_reading_and_not_the_job(tmp_path, monkeypatch):
+def test_without_the_baseline_a_job_stops_before_training_and_has_no_score(tmp_path, monkeypatch):
+    """The baseline is part of the score: a run that cannot have it must not come out ``ok`` with a
+    score against the easier baselines only, and must not spend its training budget first."""
     cfg = _cfg()
     job = {"id": "j0", "tier": "nano", "seed": 5}
-    plain = rj.run_job(dict(job), {**cfg, "baselines": {}}, tmp_path, "cpu")
-    assert plain["status"] == "ok" and "gbdt" not in plain
-    # No lightgbm on the machine: nothing is started, the job says so, every number is the same.
+    monkeypatch.setattr(rj, "fit", lambda *a, **k: pytest.fail("trained although the baseline was missing"))
+    # No lightgbm on the machine: nothing is started, the job fails and says why.
     real_find = importlib.util.find_spec
     monkeypatch.setattr(gbdt.importlib.util, "find_spec", lambda name, *a: None if name == "lightgbm" else real_find(name, *a))
     monkeypatch.setattr(gbdt, "_run_child", lambda *a: pytest.fail("started without the package"))
     bare = rj.run_job({**job, "id": "j1"}, cfg, tmp_path, "cpu")
-    assert bare["status"] == "ok" and "not installed" in bare["gbdt"]["error"]
-    for key in ("score", "skill_ret", "skill_vol", "pinball", "dm", "ret_fair", "rank_ic_h1", "coverage_80"):
-        assert bare[key] == plain[key], key
+    assert bare["status"] == "error" and "score" not in bare and "fits_tier" not in bare
+    assert "baselines.gbdt" in bare["error"] and "not installed" in bare["error"]
     monkeypatch.setattr(gbdt.importlib.util, "find_spec", lambda name, *a: object() if name == "lightgbm" else real_find(name, *a))
-    # The child dies (a crash in native code looks like this): noted, remembered, not retried.
+    # The child dies (a crash in native code looks like this): said in the error, remembered, not retried.
     died = []
     monkeypatch.setattr(gbdt, "_run_child", lambda *a: died.append(1) or "child exited -11: segfault")
     for rid in ("j2", "j3"):
         res = rj.run_job({**job, "id": rid}, cfg, tmp_path, "cpu")
-        assert res["status"] == "ok" and "child exited -11" in res["gbdt"]["error"]
-        assert res["score"] == plain["score"]
+        assert res["status"] == "error" and "child exited -11" in res["error"] and "score" not in res
     assert len(died) == 1 and len(list((tmp_path / "data" / "baselines").glob("*.failed"))) == 1
-    # Windows shorter than the features need: an error note, no fit.
+    # Windows shorter than the features need: the same, no fit.
     short = _cfg()
     short["task"]["max_lookback"] = 16
     short["tiers"]["nano"]["model"].update(lookback=16)
     res = rj.run_job({**job, "id": "j4"}, short, tmp_path, "cpu")
-    assert res["status"] == "ok" and "need" in res["gbdt"]["error"]
+    assert res["status"] == "error" and "need" in res["error"]
     # A real child that cannot do its work reports instead of raising.
     assert "child exited" in gbdt._run_child(tmp_path / "nothing.npz", tmp_path / "out.npz", 3, 60)
+    # Losses that do not cover the validation rows (a cache from other folds) are refused too.
+    ds, folds, _ = rj.prepare(cfg, 32)
+    full = [np.zeros((len(f.val), 3, 2), np.float32) for f in folds]
+    rj._need_gbdt(full, {}, ds, folds)
+    for bad in (full[:-1], [a[1:] for a in full], [np.full_like(a, np.nan) for a in full], None):
+        with pytest.raises(RuntimeError, match="part of the score"):
+            rj._need_gbdt(bad, {"error": "x"}, ds, folds)
+
+
+def test_each_target_is_scored_against_the_best_baseline_with_lightgbm_among_them(tmp_path, monkeypatch):
+    """With stand-in LightGBM losses (no package needed): where they are lower than every other
+    baseline's the score is measured against them, where they are higher they change nothing, and the
+    model's own forecasts and losses are the same either way."""
+    cfg = _cfg()
+    job = {"id": "p", "tier": "nano", "seed": 5}
+    plain = rj.run_job(dict(job), {**cfg, "baselines": {}}, tmp_path, "cpu")
+    assert plain["status"] == "ok" and "gbdt" not in plain
+    pp = plain["pinball"]
+    # Without LightGBM: returns against the better of unconditional and volatility-scaled quantiles.
+    assert plain["ret_baseline"] in ("unconditional", "har_scaled") and plain["vol_baseline"] in ("unconditional", "har")
+    assert pp["ret_baseline"] == min(pp["ret_unconditional"], pp["ret_har_scaled"])
+    assert "ret_gbdt" not in pp and "vol_gbdt" not in pp
+
+    def fake(level_ret, level_vol):
+        def losses(ds, folds, quantiles, dhash, repo):
+            out = [np.stack([np.full((len(f.val), 3), level_ret), np.full((len(f.val), 3), level_vol)], -1).astype(np.float32)
+                   for f in folds]
+            return out, {"version": gbdt.VERSION, "cached": True, "key": "k"}
+        return losses
+
+    lo_r, lo_v = 0.5 * pp["ret_baseline"], 0.5 * pp["vol_baseline"]
+    monkeypatch.setattr(gbdt, "baseline_losses", fake(lo_r, lo_v))
+    hard = rj.run_job({**job, "id": "h"}, cfg, tmp_path, "cpu")
+    assert hard["status"] == "ok", hard.get("error")
+    hp = hard["pinball"]
+    assert (hard["ret_baseline"], hard["vol_baseline"]) == ("gbdt", "gbdt")
+    assert abs(hp["ret_baseline"] - lo_r) < 1e-4 and abs(hp["vol_baseline"] - lo_v) < 1e-4   # float32 stand-ins
+    assert (hp["ret_gbdt"], hp["vol_gbdt"]) == (hp["ret_baseline"], hp["vol_baseline"])
+    assert (hp["ret_model"], hp["vol_model"]) == (pp["ret_model"], pp["vol_model"])   # the model is untouched
+    assert abs(hard["skill_ret"] - (1 - hp["ret_model"] / hp["ret_gbdt"])) < 1e-6
+    assert abs(hard["skill_vol"] - (1 - hp["vol_model"] / hp["vol_gbdt"])) < 1e-6
+    assert abs(hard["score"] - 0.5 * (hard["skill_ret"] + hard["skill_vol"])) < 1e-6
+    assert hard["score"] < plain["score"]                 # a harder baseline can only lower the score
+    assert hard["dm"] != plain["dm"]                      # the DM tests are against the baseline that won
+    assert hard["ret_fair"] == plain["ret_fair"]          # the reading without LightGBM is kept as it was
+    # ``over_baseline`` still says how far LightGBM is ahead of what version 2 scored against.
+    assert abs(hard["gbdt"]["over_baseline"]["ret"] - (1 - hp["ret_gbdt"] / pp["ret_unconditional"])) < 1e-4
+    assert abs(hard["gbdt"]["over_baseline"]["vol"] - (1 - hp["vol_gbdt"] / pp["vol_baseline"])) < 1e-4
+    # One target each way: LightGBM better on volatility only.
+    monkeypatch.setattr(gbdt, "baseline_losses", fake(2 * pp["ret_baseline"], lo_v))
+    mixed = rj.run_job({**job, "id": "m"}, cfg, tmp_path, "cpu")
+    assert (mixed["ret_baseline"], mixed["vol_baseline"]) == (plain["ret_baseline"], "gbdt")
+    assert mixed["skill_ret"] == plain["skill_ret"] and mixed["dm"]["ret"] == plain["dm"]["ret"]
+    assert mixed["skill_vol"] == hard["skill_vol"]
+    # A LightGBM worse than the others on both targets changes no number.
+    monkeypatch.setattr(gbdt, "baseline_losses", fake(2 * pp["ret_baseline"], 2 * pp["vol_baseline"]))
+    easy = rj.run_job({**job, "id": "e"}, cfg, tmp_path, "cpu")
+    for key in ("score", "skill_ret", "skill_vol", "dm", "ret_baseline", "vol_baseline", "rank_ic_h1", "coverage_80"):
+        assert easy[key] == plain[key], key
+    json.dumps(hard)
 
 
 def _nonlinear(n, seed):
@@ -190,27 +250,40 @@ def test_model_contract_and_it_learns_what_a_linear_baseline_cannot(tmp_path):
 
 
 @needs_lightgbm
-def test_a_job_records_the_baseline_without_changing_any_score(tmp_path):
+def test_a_job_is_scored_against_the_fitted_baseline_and_later_jobs_reuse_it(tmp_path):
     cfg = _cfg()
     job = {"id": "a", "tier": "nano", "seed": 5}
     plain = rj.run_job(dict(job), {**cfg, "baselines": {}}, tmp_path, "cpu")
     first = rj.run_job({**job, "id": "b"}, cfg, tmp_path, "cpu")
     second = rj.run_job({**job, "id": "c", "model": {"lookback": 64}}, cfg, tmp_path, "cpu")
     assert first["status"] == "ok" and second["status"] == "ok", (first.get("error"), second.get("error"))
-    for key in ("score", "skill_ret", "skill_vol", "pinball", "dm", "ret_fair", "rank_ic_h1", "coverage_80", "folds"):
+    # The baseline is fitted next to the model, never with it: the model's losses do not move.
+    for key in ("ret_fair", "rank_ic_h1", "coverage_80", "folds"):
         if key == "folds":
             strip = lambda fs: [{k: v for k, v in f.items() if "seconds" not in k} for f in fs]  # noqa: E731
             assert strip(first[key]) == strip(plain[key])
         else:
             assert first[key] == plain[key], key
+    p, pp = first["pinball"], plain["pinball"]
+    assert (p["ret_model"], p["vol_model"]) == (pp["ret_model"], pp["vol_model"])
     g, g2 = first["gbdt"], second["gbdt"]
     assert "error" not in g and g["cached"] is False and g2["cached"] is True and g2["key"] == g["key"]
     assert (g2["ret"], g2["vol"]) == (g["ret"], g["vol"])        # one baseline for every job of the track
-    p = first["pinball"]
+    assert abs(p["ret_gbdt"] - g["ret"]) < 1e-6 and abs(p["vol_gbdt"] - g["vol"]) < 1e-6
+    # Scored against the best candidate per target, LightGBM among them, and the result says which.
+    rets = {k.removeprefix("ret_"): v for k, v in p.items() if k.startswith("ret_") and k not in ("ret_model", "ret_baseline")}
+    vols = {k.removeprefix("vol_"): v for k, v in p.items() if k.startswith("vol_") and k not in ("vol_model", "vol_baseline")}
+    assert set(rets) == {"unconditional", "har_scaled", "gbdt"} and set(vols) == {"unconditional", "har", "gbdt"}
+    assert p["ret_baseline"] == min(rets.values()) == rets[first["ret_baseline"]]
+    assert p["vol_baseline"] == min(vols.values()) == vols[first["vol_baseline"]]
+    assert abs(first["skill_ret"] - (1 - p["ret_model"] / p["ret_baseline"])) < 1e-6
+    assert abs(first["skill_vol"] - (1 - p["vol_model"] / p["vol_baseline"])) < 1e-6
+    assert abs(first["score"] - 0.5 * (first["skill_ret"] + first["skill_vol"])) < 1e-6
+    assert first["score"] <= plain["score"] + 1e-9
     assert abs(g["skill_ret"] - (1 - p["ret_model"] / g["ret"])) < 1e-6
     assert abs(g["skill_vol"] - (1 - p["vol_model"] / g["vol"])) < 1e-6
-    assert abs(g["over_baseline"]["ret"] - (1 - g["ret"] / p["ret_baseline"])) < 1e-6
-    assert abs(g["over_baseline"]["vol"] - (1 - g["vol"] / p["vol_baseline"])) < 1e-6
+    assert abs(g["over_baseline"]["ret"] - (1 - g["ret"] / pp["ret_unconditional"])) < 1e-6
+    assert abs(g["over_baseline"]["vol"] - (1 - g["vol"] / pp["vol_baseline"])) < 1e-6
     assert len(g["dm_ret"]) == 2 and len(g["dm_vol"]) == 2 and g["features"] == 2 + len(gbdt.WINDOW_FEATURES)
     assert len(g["rows"]) == cfg["eval"]["n_folds"] and g["lightgbm"]
     json.dumps(first)                                            # the worker writes results as JSON

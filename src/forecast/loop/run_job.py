@@ -3,6 +3,13 @@
 A job is a small dict (see jobs/README.md). Every job is evaluated on the same purged walk-forward
 folds, against baselines fitted on the same folds, and never sees the final holdout.
 
+``score`` = mean of return skill and volatility skill, each 1 - model pinball / pinball of the BEST
+baseline for that target (lowest mean validation loss; the result names it in ``ret_baseline`` /
+``vol_baseline`` and carries every candidate's loss in ``pinball``). Candidates since ``eval.version`` 3 /
+``minute-3``: returns = unconditional, volatility-scaled (HAR, intraday also HAR with time of day),
+LightGBM; volatility = unconditional, HAR, (HAR with time of day), LightGBM. Up to version 2 returns were
+scored against the unconditional quantiles only and LightGBM was not a candidate.
+
   python -m forecast.loop.run_job jobs/queued/<id>.yaml
 """
 from __future__ import annotations
@@ -174,14 +181,16 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             shutil.rmtree(out_dir)
         budget = float(job.get("max_minutes", tier["max_minutes"])) * 60.0
         per_fold = budget / len(folds)
-        # For information only (``eval.version`` unchanged, no score uses it): the LightGBM quantile
-        # baseline on tabular features, fitted once per machine and track in a child process and cached
-        # (``models/gbdt.py``). Switched by ``baselines.gbdt`` in the track's config; a machine without
-        # the package, or any failure in there, leaves a note in the result and the job runs as before.
+        # The LightGBM quantile baseline on tabular features (``models/gbdt.py``), fitted once per machine
+        # and track in a child process and cached. Since ``eval.version`` 3 / ``minute-3`` it is one of
+        # the baselines the score is measured against (``baselines.gbdt`` in the track's config), so a
+        # job that cannot have it stops here, before any training: a score against the easier baselines
+        # alone would sit on the same board as the others and look about ten times better.
         gb_losses, gb_info = None, None
         if (cfg.get("baselines") or {}).get("gbdt"):
             clock.end("data")
             gb_losses, gb_info = gbdt.baseline_losses(ds, folds, Q, dhash, repo)
+            _need_gbdt(gb_losses, gb_info, ds, folds)
             clock.end("score")
         L_model, L_unc, L_har, L_tod, T_all, cov, ics, stats = [], [], [], [], [], [], [], []
         model = None
@@ -231,33 +240,38 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             save_model(model, out_dir / f"fold{k}.pt")
             clock.end("export")
         lm, lu, lh, tt = (np.concatenate(a) for a in (L_model, L_unc, L_har, T_all))
-        # Volatility is scored against the best baseline there is: the one with the lowest mean loss.
+        # Each target is scored against the best baseline there is: the one with the lowest mean loss on
+        # the validation folds. ``classic`` = the baselines without LightGBM, as scored up to version 2
+        # (unconditional returns, best of unconditional / HAR / HAR with time of day for volatility).
         vol_bases = {"vol_unconditional": lu[..., 1], "vol_har": lh[..., 1]}
+        ret_bases = {"ret_unconditional": lu[..., 0], "ret_har_scaled": lh[..., 0]}
         if L_tod:
             vol_bases["vol_har_tod"] = np.concatenate(L_tod)[..., 1]
-        vol_best = min(vol_bases, key=lambda name: (vol_bases[name].mean(), name != "vol_har"))
-        ret_m, ret_b = lm[..., 0].mean(), lu[..., 0].mean()
+            ret_bases["ret_har_tod_scaled"] = np.concatenate(L_tod)[..., 0]
+        vol_classic = _best(vol_bases, "vol_har")
+        classic = np.stack([lu[..., 0], vol_bases[vol_classic]], axis=-1)
+        # Return skill against the best return baseline without LightGBM (``ret_fair``, kept from version
+        # 2, where the scored return baseline was the unconditional one and this was a side reading).
+        ret_fair_best = _best(ret_bases, "ret_unconditional")
+        ret_fair_bases = dict(ret_bases)
+        if gb_losses is not None:
+            lg = np.concatenate(gb_losses)
+            ret_bases["ret_gbdt"], vol_bases["vol_gbdt"] = lg[..., 0], lg[..., 1]
+        ret_best, vol_best = _best(ret_bases, "ret_unconditional"), _best(vol_bases, "vol_har")
+        ret_m, ret_b = lm[..., 0].mean(), ret_bases[ret_best].mean()
         vol_m, vol_b = lm[..., 1].mean(), vol_bases[vol_best].mean()
         if not np.isfinite([ret_m, ret_b, vol_m, vol_b]).all():
             # A diverged model is a failed run, not a score (a NaN score could never be beaten or ranked).
             raise FloatingPointError(f"non-finite loss (ret {ret_m}, vol {vol_m}): the model diverged")
-        best_base = np.stack([lu[..., 0], vol_bases[vol_best]], axis=-1)
-        # For information only, not part of ``score`` (``eval.version`` unchanged): return loss against
-        # baselines whose return quantiles are scaled by the HAR volatility forecast. The scored return
-        # baseline (unconditional) has one width for every row, so part of ``skill_ret`` can be volatility
-        # knowledge; ``ret_fair`` is the return skill against the best return baseline of them all.
-        ret_bases = {"ret_unconditional": lu[..., 0], "ret_har_scaled": lh[..., 0]}
-        if L_tod:
-            ret_bases["ret_har_tod_scaled"] = np.concatenate(L_tod)[..., 0]
-        ret_best = min(ret_bases, key=lambda name: (ret_bases[name].mean(), name != "ret_unconditional"))
+        best_base = np.stack([ret_bases[ret_best], vol_bases[vol_best]], axis=-1)
         # Newey-West lag in forecast timestamps: labels overlap for max(horizons) - 1 bars. A config may
         # ask for more (minute bars: a whole session, since losses within one day move together).
         hmax = int(cfg["eval"].get("dm_lag", max(ds.horizons)))
         dm_all = M.diebold_mariano(lm.mean((1, 2)), best_base.mean((1, 2)), tt, lag=hmax)
         dm_ret = M.diebold_mariano(lm[..., 0].mean(1), best_base[..., 0].mean(1), tt, lag=hmax)
         dm_vol = M.diebold_mariano(lm[..., 1].mean(1), best_base[..., 1].mean(1), tt, lag=hmax)
-        ret_fair = _ret_fair(ret_m, ret_bases, ret_best, lm[..., 0].mean(1), tt, hmax)
-        gb = _gbdt_record(gb_losses, gb_info, lm, best_base, tt, hmax)
+        ret_fair = _ret_fair(ret_m, ret_fair_bases, ret_fair_best, lm[..., 0].mean(1), tt, hmax)
+        gb = _gbdt_record(gb_losses, gb_info, lm, classic, tt, hmax)
         clock.end("score")
         onnx = export_onnx(model, out_dir / "model.onnx", n_tab)
         model.to("cpu")
@@ -269,8 +283,9 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
                         "vol_model": float(vol_m), "vol_baseline": float(vol_b),
                         **{name: float(loss.mean()) for name, loss in sorted(vol_bases.items())},
                         **{name: float(loss.mean()) for name, loss in sorted(ret_bases.items())
-                           if name != "ret_unconditional" and np.isfinite(loss.mean())}},
-            "vol_baseline": vol_best.removeprefix("vol_"), "tab": list(ds.tab_names),
+                           if np.isfinite(loss.mean())}},
+            "ret_baseline": ret_best.removeprefix("ret_"), "vol_baseline": vol_best.removeprefix("vol_"),
+            "tab": list(ds.tab_names),
             "skill_ret": float(1 - ret_m / ret_b), "skill_vol": float(1 - vol_m / vol_b),
             "score": float(0.5 * (1 - ret_m / ret_b) + 0.5 * (1 - vol_m / vol_b)),
             "dm": {"all": dm_all, "ret": dm_ret, "vol": dm_vol},
@@ -294,9 +309,31 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
     return res
 
 
+def _best(bases: dict, prefer: str) -> str:
+    """The baseline with the lowest mean loss; one whose loss is not finite cannot win, and ``prefer``
+    wins a tie."""
+    finite = {k: v.mean() for k, v in bases.items() if np.isfinite(v.mean())} or {prefer: np.inf}
+    return min(finite, key=lambda name: (finite[name], name != prefer, name))
+
+
+def _need_gbdt(losses: list | None, info: dict | None, ds: Dataset, folds: list) -> None:
+    """Raise unless the LightGBM baseline's losses are there for every validation row of every fold.
+    Called before training: where the baseline is part of the score, a run without it has no score."""
+    why = None
+    if losses is None:
+        why = str((info or {}).get("error") or "no losses")
+    elif len(losses) != len(folds) or any(
+            a.shape != (len(f.val), len(ds.horizons), 2) or not np.isfinite(a).all()
+            for a, f in zip(losses, folds, strict=False)):
+        why = "its losses do not match the validation rows or are not finite"
+    if why:
+        raise RuntimeError("the LightGBM baseline is part of the score (baselines.gbdt) and could not be had on "
+                           f"this machine: {why[:300]}")
+
+
 def _ret_fair(ret_m: float, ret_bases: dict, best: str, model_loss: np.ndarray, t: np.ndarray, lag: int) -> dict | None:
-    """Return skill against the best return baseline, the volatility-scaled ones included, with its DM
-    test. A side reading: None rather than a failed job if the extra baseline came out non-finite."""
+    """Return skill against the best return baseline other than LightGBM, the volatility-scaled ones
+    included, with its DM test. A side reading: None rather than a failed job if it is not finite."""
     base = ret_bases[best]
     if not np.isfinite(base.mean()) or base.mean() <= 0:
         return None
@@ -307,8 +344,9 @@ def _ret_fair(ret_m: float, ret_bases: dict, best: str, model_loss: np.ndarray, 
 def _gbdt_record(losses: list | None, info: dict | None, lm: np.ndarray, best_base: np.ndarray,
                  t: np.ndarray, lag: int) -> dict | None:
     """The ``gbdt`` block of a result: the LightGBM baseline's losses, the model's skill against it per
-    target with DM tests, and how far it is ahead of the scored baselines (``over_baseline``, positive =
-    LightGBM is the harder baseline). A side reading: an error note, never a failed job."""
+    target with DM tests, and how far it is ahead of the baselines scored up to version 2
+    (``over_baseline``, against unconditional returns and the best classic volatility baseline; positive
+    = LightGBM is the harder one). ``best_base`` is that pair. Never raises."""
     if info is None:
         return None
     if losses is None:

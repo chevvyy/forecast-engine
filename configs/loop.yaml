@@ -20,18 +20,25 @@ task:
   max_lookback: 256        # fixes the first usable row so every job sees identical folds
 
 eval:
-  version: 2               # 2 = wide universe + data.end pin (2026-11-26); 1 = 35 symbols. Bump when folds, baselines or metrics change; old scores stop competing
+  # Bump when folds, baselines or metrics change; old scores stop competing.
+  # 3 (2026-11-29) = same bars and folds as 2, harder baselines: returns are scored against the best of
+  #     unconditional quantiles, quantiles scaled by the HAR volatility forecast, and LightGBM; volatility
+  #     against the best of unconditional, HAR and LightGBM. Final board of 2: experiments/LEADERBOARD_v2.md.
+  # 2 (2026-11-26) = wide universe + data.end pin; returns against unconditional quantiles, volatility
+  #     against the better of unconditional and HAR. 1 = 35 symbols.
+  version: 3
   holdout_frac: 0.08       # most recent slice; no loop job may ever build rows from it
   n_folds: 3
   val_frac: 0.08
   embargo_bars: 5
   es_frac: 0.1
 
-# Baselines recorded for information in every result, next to the scored ones (no score uses them, so
-# switching one here is not an eval.version change). gbdt = LightGBM quantile baseline on tabular features
-# (models/gbdt.py): fitted once per machine in a child process and cached under data/baselines/; a job
-# on a machine without the package, or where the fit fails, runs as before and says so in `gbdt.error`.
-# Set to false (a config edit, no restart) if it ever gets in the way.
+# Baselines that are fitted outside the job. gbdt = LightGBM quantile baseline on tabular features
+# (models/gbdt.py): fitted once per machine and track in a child process and cached under data/baselines/.
+# Since eval.version 3 it is one of the baselines every score is measured against (run_job: the best
+# candidate per target wins and the result names it), so a job on a machine that cannot have it (package
+# missing, fit failed) fails before training instead of reporting a score against the easier baselines.
+# Switching it here changes the baselines: only together with an eval.version bump.
 baselines:
   gbdt: true
 

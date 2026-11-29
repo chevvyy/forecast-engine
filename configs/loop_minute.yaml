@@ -30,7 +30,11 @@ eval:
   # minute-2 (2026-11-26): volatility is scored against the best of unconditional, HAR and HAR with a
   # time-of-day level (models/baselines.py HarTod), and rows carry the time of day as a model input.
   # minute-1: unconditional and HAR only, no clock anywhere (2 runs, closed).
-  version: minute-2
+  # minute-3 (2026-11-29): same bars, folds and inputs as minute-2, harder baselines: returns against the
+  # best of unconditional quantiles, quantiles scaled by the HAR / HAR time-of-day volatility forecast, and
+  # LightGBM; volatility against the best of unconditional, HAR, HAR time-of-day and LightGBM.
+  # Final board of minute-2: experiments/LEADERBOARD_minute_v2.md.
+  version: minute-3
   holdout_frac: 0.08       # most recent slice; no loop job may ever build rows from it
   n_folds: 3
   val_frac: 0.08
@@ -43,11 +47,8 @@ eval:
   # one session (211) also covers the within-day correlation of losses. More conservative, never less.
   dm_lag: 211
 
-# Baselines recorded for information in every result, next to the scored ones (no score uses them, so
-# switching one here is not an eval.version change). gbdt = LightGBM quantile baseline on tabular features
-# (models/gbdt.py): fitted once per machine in a child process and cached under data/baselines/; a job
-# on a machine without the package, or where the fit fails, runs as before and says so in `gbdt.error`.
-# Set to false (a config edit, no restart) if it ever gets in the way.
+# LightGBM quantile baseline (models/gbdt.py), since minute-3 one of the baselines every score is measured
+# against; see configs/loop.yaml -> baselines. Switching it changes the baselines: only with a version bump.
 baselines:
   gbdt: true
 

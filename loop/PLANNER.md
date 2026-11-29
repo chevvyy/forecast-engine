@@ -30,6 +30,17 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    - Same data everywhere: every `ok` result of the current `eval.version` should carry one `data_hash`
      and one `symbols` count. If they differ (a symbol failed to download on one machine or one day),
      say so in the log and do not compare those runs with each other.
+   - Same LightGBM baseline everywhere (it is scored against since version 3): every `ok` result of a
+     version should carry one pair `pinball.ret_gbdt` / `pinball.vol_gbdt` (version 2 had 0.30063 /
+     0.17973 daily and 0.29196 / 0.08484 minute, same bars and folds, so version 3 should repeat them).
+     Each machine fits its own copy; same trees are expected but were never compared across machines.
+     If a second worker reports another pair, its scores are against a different baseline: say so, do
+     not compare, and commit the cached losses instead of fitting per machine.
+     A result whose `error` starts "RuntimeError: the LightGBM baseline is part of the score" means that
+     machine could not have the baseline (package missing, fit failed, remembered in
+     `data/baselines/*.failed`): the job stopped before training, on purpose. Read the text, fix it
+     (bump `gbdt.VERSION` so the failure is retried), or put it under Needs Dev; do not switch
+     `baselines.gbdt` off to get scores, that changes the baselines (version bump).
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
 3. **Leaderboard.** `python -m forecast.loop.leaderboard`, commit `experiments/LEADERBOARD.md`, and add
@@ -46,6 +57,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    (`leaderboard.lineage_values`). Quote the value, and the mean only next to it.
    Once the minute track has results: `python -m forecast.loop.leaderboard --config loop_minute` too
    (`experiments/LEADERBOARD_minute.md`). Minute and daily scores are never compared with each other.
+   The "Baselines" column (since 2026-11-29 13:10) names what each run was scored against; in the log,
+   say which baseline won per track when it changes. A closed version's board is rewritten with
+   `--version <n>` (only needed if a late result of that version arrives).
 4. **Decide the next experiments** from the results, and write 3-8 job files into `jobs/queued/`:
    - re-run each new champion with 2 more seeds before trusting it (noise estimate). Since 2026-11-27
      13:10 the worker does this itself before it mutates a champion (`search.confirm_seeds`), so queue
@@ -62,10 +76,13 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Champion and runner-up are per track and version (daily, minute, and the closed version 1). Also keep
    the best run of each tier's holder ("Tier holders after seed noise" on the board: it is what workers
    mutate, distil from and prune; this replaces the earlier "first run of the confirmed configuration"
-   rule. 2026-11-29 09:15, by value: nano `20261127-c1-distil-b1-nano-s11`, mid
-   `20261127-e1-mid-born-again-k15-s11` (kernel 25's lead, 0.0021, is inside the margin 0.0022 once
-   prune sds are out of the noise; m2 to m4 add seeds), large c6bc; minute-2: nano 4c4b, mid
-   `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6).
+   rule. Final holders of the closed versions, 2026-11-29 13:10, by value: nano
+   `20261127-c1-distil-b1-nano-s11`, mid `20261129-020503-pc-5070ti-682e` (kernel 25 took the tier from
+   kernel 15 with 7 seeds each: +0.0453 against +0.0431, margin 0.0019), large c6bc; minute-2: nano
+   4c4b, mid `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6. Versions 3 / minute-3 have no
+   holder yet; their chain is n1 -> n2, n3, n5 and n3 -> n4 (daily), n6 -> n7, n8 (minute): keep those
+   teachers once they are champions' teachers. The version-2 folders stay for now: they are the only
+   trained models the serving item could load).
    "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
    committed (only champions are): a folder that was runner-up and no longer is goes.
    Keep a run that is the `teacher` or the pruned parent (`init_from`) of a tier's champion or holder
@@ -101,10 +118,23 @@ still applies; with Alpaca, 539 symbols is about 4 minutes of requests at the fr
 refetched and every job of an `eval.version` sees the same bars and folds. Move `data.end` forward only
 together with an `eval.version` bump (new bars move the holdout and every fold). Version history:
 1 = 35 symbols, closed 2026-11-26, final board in `experiments/LEADERBOARD_v1.md`;
-2 = 539-symbol list (`configs/data/universe_wide.txt`), data to 2026-11-25.
+2 = 539-symbol list (`configs/data/universe_wide.txt`), data to 2026-11-25; returns scored against
+unconditional quantiles, volatility against the better of unconditional and HAR; 400 runs, closed
+2026-11-29 13:10, final board in `experiments/LEADERBOARD_v2.md`;
+3 = same bars and folds, harder baselines (2026-11-29 13:10): each target is scored against the candidate
+with the lowest validation loss, returns among unconditional / volatility-scaled (`ret_har_scaled`) /
+LightGBM, volatility among unconditional / HAR / LightGBM. The result names the winners in
+`ret_baseline` / `vol_baseline` and carries every candidate's loss in `pinball`.
 `experiments/LEADERBOARD.md` shows the current version only.
 Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, closed 2026-11-26, board in
-`experiments/LEADERBOARD_minute_v1.md`); `minute-2` = time-of-day inputs and the HAR time-of-day baseline.
+`experiments/LEADERBOARD_minute_v1.md`); `minute-2` = time-of-day inputs and the HAR time-of-day baseline
+(125 runs, closed 2026-11-29 13:10, board in `experiments/LEADERBOARD_minute_v2.md`); `minute-3` = same
+bars, folds and inputs, harder baselines as in 3, with the time-of-day versions among the candidates
+(`ret_har_tod_scaled`, `vol_har_tod`).
+Scores of 3 / minute-3 are about a tenth of those of 2 / minute-2 for the same model: never set one
+beside the other. A version-2 checkpoint is still a valid teacher or parent by its data (same bars and
+folds), but the worker only re-runs and mutates with teachers that are finished runs of the current
+version, so the chains were re-run (n1 to n8).
 
 ## Backlog (ordered; tick items off here as they land)
 - [x] First real-data triage (done 2026-11-25 21:15): `ok` runs from pc-5070ti on Alpaca daily bars since
@@ -515,7 +545,7 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       `eval.version` question); `cpu_ms_per_forecast` must be measured without a neighbour job; one git
       publish at a time; a crash of one job must not lose the others. Synthetic dry run with two
       concurrent jobs before pushing, since a broken worker halts all training.
-- [ ] LightGBM quantile baseline on tabular features (the scaffold's "first real model"); deep models
+- [x] LightGBM quantile baseline on tabular features (the scaffold's "first real model"); deep models
       must be compared against it in every result. Bumps `eval.version`.
       Same version bump: a fairer return baseline. Returns are scaled by rv20 and the return baseline
       is unconditional quantiles, so a model can earn "return skill" purely by forecasting volatility
@@ -613,11 +643,61 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       and about +0.004, not distinguishable from zero, on the minute track, where they are +0.047 and
       +0.035 today: nine tenths of what the boards show is what a 17-feature gradient-boosted model
       also finds. No holder's own configuration has the reading yet (m1 to m5, m8).
-      (3) [ ] switch the scoring: returns against the best of unconditional / volatility-scaled /
-      LightGBM, volatility against the best of HAR(-ToD) / LightGBM, both boards show the baseline
-      that won, `eval.version` 3 and `minute-3` in the same commit, and the holders' configurations
-      re-queued (the b1 -> e1 / k25 -> c6bc chain first: the worker re-runs and mutates only
-      with teachers that are finished runs of the current version).
+      (3) [x] the scoring is switched (done 2026-11-29 13:10): `run_job` scores each target against
+      the candidate with the lowest mean validation loss, returns among unconditional / volatility-scaled
+      / LightGBM, volatility among unconditional / HAR(-ToD) / LightGBM (`run_job._best`); the result
+      names them (`ret_baseline`, `vol_baseline`), `pinball` carries every candidate (`ret_unconditional`,
+      `ret_har_scaled`, `ret_gbdt`, `vol_gbdt`, ...), the DM tests are against the winners, and both
+      boards have a "Baselines" column. `eval.version` 3 and `minute-3` in the same commit; the final
+      boards of 2 / minute-2 are `experiments/LEADERBOARD_v2.md` and `LEADERBOARD_minute_v2.md`.
+      `ret_fair` and the `gbdt` block keep their version-2 meaning (return skill against the best
+      baseline without LightGBM; LightGBM against the version-2 baselines), so old and new results can
+      be read side by side. Changed on purpose: a job that cannot have the LightGBM losses (package
+      missing, fit failed, losses not matching the validation rows) now FAILS before training
+      (`run_job._need_gbdt`) where it used to run and leave a note; a score against the easier
+      baselines would sit on the same board and look ten times better. The worker's pause after
+      repeated failures (`worker.error_pause`) keeps such a machine from flooding the branch.
+      Judgement calls, mine: the winner is picked on the validation folds per run (as volatility
+      already was), which can only make the bar harder; LightGBM's parameters stay the untuned first
+      guess (`gbdt.VERSION` 1, so the worker's cached losses are reused, no refit). 3 tests replace 2
+      (stand-in losses: harder on both, on one, on neither target; no baseline, no training; the real
+      LightGBM end to end), 1 for the board; 94 pass, 15 leakage. CPU dry run on synthetic data through
+      `worker.step` of all 8 queued job files (n1 to n8, both tracks, real LightGBM, chain order kept)
+      and 4 jobs the worker then invented (confirm seeds with the new teachers): all `ok`.
+      Expected from the 48 version-2 results that carry the reading (their recorded losses against the
+      version-3 baselines): daily nano +0.005 (prunes of one lineage +0.007), mid +0.002, large 0.000;
+      minute nano +0.004, mid +0.002, large -0.025. Return skill about zero or negative everywhere
+      except the nano prune lineage (+0.005); what is left is +0.004 to +0.010 on volatility.
+      Never run on the real machine. **Next cycle must check on the real machine:** the worker
+      restarted on this commit and results keep arriving with `eval_version` 3 / `minute-3`, none
+      failed (if every job fails with "the LightGBM baseline is part of the score": the cache did not
+      survive or the key moved, read the text; the worker waits up to 15 minutes between failures);
+      `gbdt.cached: true` with the keys of version 2 (daily 1818855aa8fb9b9b, minute f62df5bf0a6749a5)
+      and the loss pairs named under Health; `ret_baseline` / `vol_baseline` per track (expect daily
+      `gbdt / gbdt`, minute `har_tod_scaled / gbdt`); n1's losses against b1's (ret 0.3021, vol 0.1803:
+      same seed and code, so close, and its score near -0.004); n1 to n8 all ran, in order, and the
+      worker's own jobs after them are "confirm champion" re-runs that carry the new teachers
+      (n1, n3, n6), then mutations; scores of the holders' configurations against the expectations
+      above. With scores this close to zero the seed sd (0.001 to 0.002 on version 2) is as large as
+      the score: say for each tier whether its configuration is above zero by more than its noise
+      over 3 seeds, and call nothing "beats the baseline" (rule 4) before that.
+      Two loose ends of the switch itself: (a) job bf18 (an 85% large prune, version 2) was running
+      when the version closed; if its result is there, run `python -m forecast.loop.leaderboard
+      --version 2` once more (the closed boards are written by `--version 2` and `--config loop_minute
+      --version minute-2`) and count it with version 2. (b) A worker reads the config at the start of
+      a job and restarts on new code only after one, so a job started in the instant between the two
+      could carry `eval_version` 3 with the old scoring: every version-3 / minute-3 result must have
+      `ret_baseline` and a `git` at or after this commit; one that does not is scored against the old
+      baselines (about +0.04) and must not stand: say so in the log, and since results are not
+      hand-edited, bump the version again rather than leave it on the board.
+      Not done: tuning LightGBM (its own selection problem), and pooling a second training round over
+      independent parents (see the prune item above).
+  Note on the order (reading taken 2026-11-29 13:10, not a task): the minute-bar item above stays
+  unticked only for (b2b) 4 and 5, which wait (4 for a bigger minute universe, 5 for Dev). So the next
+  code item is the one below, the first that could change what is left against LightGBM. New inputs
+  change the models' inputs, and the LightGBM baseline should get them too (same information for both):
+  that is a `gbdt.VERSION` and an `eval.version` bump in one commit, so collect the new inputs first
+  and bump once.
 - [ ] Richer causal features: sector-ETF context per stock, cross-sectional ranks, calendar encodings.
 - [ ] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
       `models/` and returns quantiles + its validation metrics; then, on a `loop` branch of

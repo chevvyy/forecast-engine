@@ -135,3 +135,26 @@ def test_a_prune_of_a_lucky_seed_does_not_take_a_tier_on_its_parents_luck():
             _run(53, 0.05, 1, d_model=48, init_from="r53", sparsity=0.3)]
     assert all(v["n_eff"] == 1 and math.isfinite(v["value"]) for v in lineage_values(loop, 2).values())
 
+
+
+def test_the_board_names_the_baselines_each_run_was_scored_against():
+    from forecast.loop.leaderboard import scored_against
+
+    new = {**_run(1, 0.004, 5, ver=3), "ret_baseline": "har_scaled", "vol_baseline": "gbdt"}
+    assert scored_against(new) == "har_scaled / gbdt"
+    # Older results: returns were always scored against the unconditional quantiles.
+    assert scored_against({"vol_baseline": "har_tod"}) == "unconditional / har_tod"
+    assert scored_against({}) == "unconditional / har or unconditional"
+    # Results are worker-written data: nothing but a short plain name reaches the table.
+    assert scored_against({"ret_baseline": "x | y\n# injected", "vol_baseline": 7}) == "? / ?"
+    text = render([new], 3)
+    assert "| Baselines |" in text and "| har_scaled / gbdt |" in text
+    rows = [ln for ln in text.splitlines() if ln.startswith("| nano | r1 ")]
+    assert rows and all(ln.count("|") == 12 for ln in rows)
+
+
+def test_a_closed_versions_board_says_that_it_is_closed():
+    from forecast.loop.leaderboard import closed_note
+
+    note = closed_note(2, 3)
+    assert "version 2" in note and "closed" in note and "\n> 3." in note and note.endswith("\n\n")

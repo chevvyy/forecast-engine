@@ -64,7 +64,8 @@ def test_minute_data_pins_sit_inside_the_table_and_minute_2_has_no_half_day():
             continue
         first, last = date.fromisoformat(str(data["start"])), date.fromisoformat(str(data["end"]))
         assert first >= calendar.KNOWN_FROM and last <= calendar.KNOWN_THROUGH, path.name
-        if cfg["eval"]["version"] == "minute-2":
+        if cfg["eval"]["version"] in ("minute-2", "minute-3"):
             # The calendar landed inside minute-2 without a version bump because it changes no bar and
             # no time of day in this window. A window that contains a half-day needs a new version.
+            # minute-3 (2026-11-29) changed the baselines only: same window, so the same holds.
             assert calendar.early_closes_between(first, last) == [], path.name

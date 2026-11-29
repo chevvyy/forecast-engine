@@ -225,6 +225,18 @@ def _made_by(r: dict) -> str:
     return f"distilled from {job['teacher']}" if job.get("teacher") else "trained directly"
 
 
+def scored_against(r: dict) -> str:
+    """'return baseline / volatility baseline' a run was scored against, from the result. A result from
+    before 2026-11-29 has no ``ret_baseline``: returns were scored against the unconditional quantiles;
+    one from before the minute track has no ``vol_baseline`` either: HAR or unconditional, not recorded.
+    Results are worker-written data: anything but a short plain name is shown as '?'."""
+    def name(v: object, default: str) -> str:
+        if v is None:
+            return default
+        return v if isinstance(v, str) and v.replace("_", "").isalnum() and len(v) <= 24 else "?"
+    return f"{name(r.get('ret_baseline'), 'unconditional')} / {name(r.get('vol_baseline'), 'har or unconditional')}"
+
+
 def render(results: list[dict], eval_version: int | None = None, min_seeds: int = 3,
            z: float = PROMOTE_Z) -> str:
     ok = [r for r in results if r.get("status") == "ok"
@@ -239,22 +251,25 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
     lines = ["# Leaderboard", "", head,
              "Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.",
              "Positive means better than the baseline. The final holdout is not used here.",
+             "'Baselines' names the return / volatility baseline that had the lowest loss and that the run",
+             "is therefore scored against (candidates are fixed per evaluation version: see the note on",
+             "versions in loop/PLANNER.md).",
              "Every run in this table was selected on the same validation folds, so the best score is",
              "biased upward by the number of runs tried; only the final holdout settles it.", "",
              "## Champions", "",
-             "| Tier | Run | Score | Return skill | Vol skill | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "| Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     def row(r: dict) -> str:
         return (f"| {r['tier']} | {r['id']} | {r['score']:+.4f} | {r['skill_ret']:+.4f} | {r['skill_vol']:+.4f} "
-                f"| {r['dm']['all'][1]:.3f} | {r['params']:,} | {r['onnx_bytes'] / 1024:.0f} "
+                f"| {scored_against(r)} | {r['dm']['all'][1]:.3f} | {r['params']:,} | {r['onnx_bytes'] / 1024:.0f} "
                 f"| {r['cpu_ms_per_forecast']} | {r['peak_vram_gb']} |")
-    lines += [row(ch[t]) for t in TIERS if t in ch] or ["| (none yet) | | | | | | | | | |"]
+    lines += [row(ch[t]) for t in TIERS if t in ch] or ["| (none yet) | | | | | | | | | | |"]
     for t in TIERS:
         top = sorted((r for r in ok if r["tier"] == t), key=lambda r: -r["score"])[:10]
         if top:
             lines += ["", f"## Top {t} runs", "",
-                      "| Tier | Run | Score | Return skill | Vol skill | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |",
-                      "|---|---|---|---|---|---|---|---|---|---|"] + [row(r) for r in top]
+                      "| Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |",
+                      "|---|---|---|---|---|---|---|---|---|---|---|"] + [row(r) for r in top]
     confs = configurations(results, eval_version)
     if confs:
         lines += ["", "## Configurations by seed mean", "",
@@ -297,18 +312,38 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
     return "\n".join(lines) + "\n"
 
 
+def closed_note(version: int | str, current: int | str) -> str:
+    """Head note of the board of a version that no longer runs (``--version``)."""
+    return (f"> Board of evaluation version {version}, which is closed: the current version of this track is\n"
+            f"> {current}. Scores of different versions are measured against different baselines, bars or folds\n"
+            "> (loop/PLANNER.md, 'Data pin and evaluation versions') and are never compared with each other.\n\n")
+
+
 if __name__ == "__main__":
     import argparse
+    import re
 
     from forecast.loop.run_job import load_cfg
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="loop", help="track: loop (daily, default) or e.g. loop_minute")
-    name = ap.parse_args().config
+    ap.add_argument("--version", default=None,
+                    help="a closed evaluation version of the track (2, minute-2): writes LEADERBOARD[_track]_v<n>.md")
+    args = ap.parse_args()
+    name = args.config
     cfg = load_cfg(REPO, name)
     ver = cfg["eval"].get("version", 1)
-    text = render(load_results(), ver, *promotion_settings(cfg))
     # One file per track, so minute and daily scores are never read side by side as if comparable.
     out = "LEADERBOARD.md" if name == "loop" else f"LEADERBOARD_{name.removeprefix('loop_')}.md"
+    if args.version is not None and str(args.version) != str(ver):
+        old = int(args.version) if isinstance(ver, int) else str(args.version)
+        n = re.search(r"(\d+)$", str(old))
+        if n is None:
+            raise SystemExit(f"not a version of this track: {args.version!r}")
+        text = render(load_results(), old, *promotion_settings(cfg))
+        text = text.replace("# Leaderboard\n\n", "# Leaderboard\n\n" + closed_note(old, ver), 1)
+        out = out.removesuffix(".md") + f"_v{n.group(1)}.md"
+    else:
+        text = render(load_results(), ver, *promotion_settings(cfg))
     (REPO / "experiments" / out).write_text(text, encoding="utf-8")
     print(text)

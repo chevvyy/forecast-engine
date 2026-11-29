@@ -10,3 +10,5 @@ train:
 seed: 11
 note: as l1, from k4 (+0.0337, never pruned or finetuned)
 origin: planner
+worker: pc-5070ti
+attempts: 1

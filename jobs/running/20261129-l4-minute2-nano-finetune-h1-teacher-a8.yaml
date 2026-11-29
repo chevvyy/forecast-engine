@@ -8,6 +8,9 @@ train:
   lr: 0.0003
   max_epochs: 15
 seed: 11
-note: does the second training round (lr 0.0003, 15 epochs, teacher a8, no pruning) help the minute nano
-  holder as it did mid? From h1, the median seed of its five (+0.0346, configuration +0.0346)
+note: does the second training round (lr 0.0003, 15 epochs, teacher a8, no pruning)
+  help the minute nano holder as it did mid? From h1, the median seed of its five
+  (+0.0346, configuration +0.0346)
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -1,0 +1,8 @@
+tier: large
+kind: train
+note: tier preset (first run)
+id: 20261129-214710-pc-5070ti-5e22
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

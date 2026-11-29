@@ -1,0 +1,190 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7987,
+      0.7965
+    ],
+    [
+      0.7906,
+      0.7855
+    ],
+    [
+      0.7984,
+      0.8022
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.185,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -11.634226068170289,
+      2.7608287617576587e-31
+    ],
+    "ret": [
+      -4.381625521783291,
+      1.1779714759424223e-05
+    ],
+    "vol": [
+      -12.63060130424049,
+      1.4317991311626666e-36
+    ]
+  },
+  "eval_version": 2,
+  "finished": "2026-11-29T11:06:14+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 24.0,
+      "best_step": 8856,
+      "epochs": 29,
+      "es_pinball": 0.2328006476163864,
+      "es_seconds": 19.7,
+      "gpu_util_mean": 96.4,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 43,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 0.947,
+      "seconds": 222.0,
+      "steps": 10701
+    },
+    {
+      "best_epoch": 5.0,
+      "best_step": 2050,
+      "epochs": 10,
+      "es_pinball": 0.24143387377262115,
+      "es_seconds": 7.4,
+      "gpu_util_mean": 92.2,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 16,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 0.96,
+      "seconds": 84.9,
+      "steps": 4100
+    },
+    {
+      "best_epoch": 11.0,
+      "best_step": 4961,
+      "epochs": 16,
+      "es_pinball": 0.24452640116214752,
+      "es_seconds": 13.1,
+      "gpu_util_mean": 93.9,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 29,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 0.974,
+      "seconds": 149.8,
+      "steps": 7216
+    }
+  ],
+  "git": "1a50924b",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 94.8,
+    "peak": 98.0,
+    "samples": 88,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261129-105810-pc-5070ti-c50e",
+  "job": {
+    "attempts": 1,
+    "id": "20261129-105810-pc-5070ti-c50e",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 1,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "mutation of 20261129-020503-pc-5070ti-682e",
+    "origin": "worker",
+    "seed": 907738,
+    "teacher": "20261127-b1-mid-k9-batch2048-lr0003-s12",
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 8.02,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.05,
+    "teacher": 0.33,
+    "train": 7.61
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 1,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 38686,
+  "onnx_bytes": 171252,
+  "onnx_max_abs_diff": 4.76837158203125e-07,
+  "params": 38686,
+  "peak_vram_gb": 0.974,
+  "pinball": {
+    "ret_baseline": 0.3055918514728546,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.3010476529598236,
+    "vol_baseline": 0.19298601150512695,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.17849764227867126,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.0017097752585734825,
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -2.49816858508329,
+      0.012483681000419092
+    ],
+    "skill": 0.007954180240631104
+  },
+  "score": 0.04497244954109192,
+  "skill_ret": 0.014870166778564453,
+  "skill_vol": 0.07507473230361938,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "har",
+  "worker": "pc-5070ti"
+}

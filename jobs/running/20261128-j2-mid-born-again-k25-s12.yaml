@@ -17,3 +17,5 @@ train:
 seed: 12
 note: 'fifth seed of the same configuration as j1. Same seed as e2 (kernel 15: +0.0416)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

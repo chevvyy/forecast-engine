@@ -14,3 +14,5 @@ model:
 seed: 12
 note: 'third seed of the same configuration as i1. Same seed as c2 (ffn 2: +0.0472)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

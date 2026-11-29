@@ -58,14 +58,14 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Champion and runner-up are per track and version (daily, minute, and the closed version 1). Also keep
    the best run of each tier's holder ("Tier holders after seed noise" on the board: it is what workers
    mutate, distil from and prune; this replaces the earlier "first run of the confirmed configuration"
-   rule. 2026-11-28 17:15: nano `20261127-c1-distil-b1-nano-s11`, mid
+   rule. 2026-11-28 21:15, unchanged since 17:15: nano `20261127-c1-distil-b1-nano-s11`, mid
    `20261127-e1-mid-born-again-k15-s11`, large c6bc; minute-2: nano 4c4b, mid ffa9, large 34b6; the
    minute nano and mid holders changed on 2026-11-28 once both sides had more seeds).
    "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
    committed (only champions are): a folder that was runner-up and no longer is goes.
    Keep a run that is the `teacher` or the pruned parent (`init_from`) of a tier's champion or holder
-   too (now b1, teacher of mid aab0 and of both the nano and mid holders; e1, parent of aab0 and teacher
-   of large c6bc; `20261127-155512-pc-5070ti-c1f5`, teacher of nano 5167; a8, teacher of the minute nano
+   too (now b1, teacher of mid 682e and aab0 and of both the nano and mid holders; e1, parent of aab0 and teacher
+   of large c6bc; `20261127-155512-pc-5070ti-c1f5`, teacher of nano 5167; a8, teacher of minute mid ff56 and of the minute nano
    and mid champions): a second worker could not re-run or mutate that champion without it.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
@@ -395,15 +395,37 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       scores against the teacherless ones above (expect within about 0.003 of the parent up to 50%).
       If a large prune with the teacher runs out of memory or time (not seen in i8's dry run, which is
       CPU and small), say so and lower `p_prune`, do not drop the teacher.
+      **Checked 2026-11-28 21:15, half of it:** the worker restarted on the commit and results kept
+      arriving (20, none failed), but it drew no prune among the 12 jobs it invented since (15% each, so
+      a 14% chance of none). The planner's i8 is the only new prune with a teacher: large c6bc at 70%
+      with e1 scored +0.0461 in 25 minutes at 6.3 GB, no memory or time problem. The check of worker
+      prunes carrying `job.teacher` stays open for the next cycle.
 - [ ] **Use more of the GPU (Dev asked 2026-11-28).** By the clock the worker is busy (about 99% of wall
       time inside jobs on 2026-11-28), but it runs one job at a time and peak memory is 0.65 GB (nano),
       1.3 GB (mid) and 6.3 GB (large) of 16 GB; the GPU's compute load is not recorded at all. Two parts,
       in this order:
-      (1) [ ] record GPU load in every result: sample utilisation during training (mean and peak per
-      fold, e.g. `torch.cuda.utilization()` / NVML where available, absent on CPU and never a reason for
-      a job to fail) and split `minutes` into data loading, training, scoring and export. A new result
-      field only: evaluation untouched, no version bump. The next cycle then reports the measured load
-      per tier and whether jobs wait on the GPU or on data loading;
+      (1) [x] record GPU load in every result (done 2026-11-28 21:15): while a fold trains, a background
+      thread reads the card's utilisation (`forecast.utils.gpuload.GpuLoad`: `torch.cuda.utilization`
+      once a second if its NVML binding is installed, else the driver's `nvidia-smi` every 5 s, else
+      nothing). Each fold records `gpu_util_mean`, `gpu_util_peak` (percent) and `gpu_util_samples`, the
+      result `gpu_util: {mean, peak, samples, source}`. Every `ok` result also has `minutes_by_phase`
+      (`data`, `teacher`, `train`, `score`, `export`; `run_job.PHASES` says what each covers) and every
+      fold `seconds` and `es_seconds` (the fit, and the part of it spent on early-stopping checks).
+      Measurement only: a reader that raises or returns nonsense is dropped for the rest of the
+      process, nothing is started on a CPU run, and no dependency was added. No random number is drawn
+      and no tensor touched: a CPU dry run of a train, a distil, a prune, an `evals_per_epoch` and a
+      minute job is bit-identical before and after, and a test runs one job with and without readings
+      and compares every number. Evaluation untouched, no version bump. The figure is for the whole
+      card, so anything else running on that machine counts too. Never run against a real GPU: which
+      reader pc-5070ti has, and whether `nvidia-smi` is on the worker's PATH, is not known from here.
+      **Next cycle must check on the real machine:** the worker restarted on this commit and results
+      keep arriving, none failed; they carry `minutes_by_phase` and `gpu_util` (which `source`). If
+      `gpu_util` is missing from every result the machine has no reader: say so, and the fix is the
+      `nvidia-ml-py` package in `pyproject.toml` (a dependency: note why in the commit) or the full path
+      of `nvidia-smi`. Then report per tier and track: mean and peak load while training, the share of
+      `minutes` in each phase, and `es_seconds` against `seconds`; and whether a job's wall time moved
+      (large jobs near their 60-minute budget must not run fewer epochs: compare `epochs` of new large
+      runs with 6a0e / eeda / 7ca1). That decides part (2);
       (2) [ ] run small jobs side by side: only if (1) shows the GPU mostly idle during nano / mid jobs.
       Several self-invented nano / mid jobs at once while free VRAM and the tier's estimate
       (`patchnet.train_vram_gb`) allow, large jobs alone. Things to settle in the design: `max_minutes`

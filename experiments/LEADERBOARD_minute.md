@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-2: 96 finished runs. All versions: 2109 runs recorded, 1065 failed, 948 finished under other versions (not comparable, not shown).
+Evaluation version minute-2: 99 finished runs. All versions: 2129 runs recorded, 1065 failed, 965 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 Every run in this table was selected on the same validation folds, so the best score is
@@ -11,7 +11,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | Tier | Run | Score | Return skill | Vol skill | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|
 | nano | 20261128-032024-pc-5070ti-4c4b | +0.0373 | +0.0069 | +0.0677 | 0.000 | 10,984 | 56 | 0.063 | 0.097 |
-| mid | 20261128-014724-pc-5070ti-ffa9 | +0.0318 | +0.0063 | +0.0573 | 0.000 | 65,512 | 272 | 0.195 | 0.487 |
+| mid | 20261129-012734-pc-5070ti-ff56 | +0.0336 | +0.0055 | +0.0616 | 0.000 | 70,120 | 290 | 0.126 | 0.123 |
 | large | 20261127-160240-pc-5070ti-34b6 | +0.0244 | +0.0009 | +0.0480 | 0.002 | 2,156,072 | 8442 | 1.48 | 1.504 |
 
 ## Top nano runs
@@ -33,6 +33,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 
 | Tier | Run | Score | Return skill | Vol skill | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|
+| mid | 20261129-012734-pc-5070ti-ff56 | +0.0336 | +0.0055 | +0.0616 | 0.000 | 70,120 | 290 | 0.126 | 0.123 |
 | mid | 20261128-014724-pc-5070ti-ffa9 | +0.0318 | +0.0063 | +0.0573 | 0.000 | 65,512 | 272 | 0.195 | 0.487 |
 | mid | 20261127-e5-minute2-mid-born-again-a8-s11 | +0.0312 | +0.0053 | +0.0571 | 0.000 | 65,512 | 272 | 0.197 | 0.487 |
 | mid | 20261127-h5-minute2-mid-born-again-a8-s12 | +0.0300 | +0.0060 | +0.0540 | 0.000 | 65,512 | 272 | 0.202 | 0.488 |
@@ -42,7 +43,6 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | mid | 20261128-164158-pc-5070ti-4c9a | +0.0283 | +0.0051 | +0.0514 | 0.000 | 67,048 | 278 | 0.092 | 0.149 |
 | mid | 20261127-c7-minute2-mid-batch2048-lr0003-s11 | +0.0281 | +0.0068 | +0.0494 | 0.000 | 65,512 | 272 | 0.175 | 0.579 |
 | mid | 20261127-b8-minute2-mid-s13 | +0.0274 | +0.0062 | +0.0486 | 0.000 | 65,512 | 272 | 0.142 | 0.458 |
-| mid | 20261127-074307-pc-5070ti-89b9 | +0.0268 | +0.0074 | +0.0461 | 0.000 | 61,672 | 257 | 0.13 | 0.461 |
 
 ## Top large runs
 
@@ -72,6 +72,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 |---|---|---|---|---|---|---|---|---|
 | +0.0346 | 0.0022 | 5 | +0.0313 | +0.0373 | +0.0072 | +0.0620 | 20261128-032024-pc-5070ti-4c4b | distilled from 20261127-a8-minute2-mid-s11 |
 | +0.0343 | 0.0002 | 2 | +0.0342 | +0.0344 | +0.0035 | +0.0651 | 20261128-164237-pc-5070ti-312a | prune 0.5 of 20261128-032024-pc-5070ti-4c4b |
+| +0.0333 | 0.0017 | 3 | +0.0323 | +0.0353 | +0.0063 | +0.0603 | 20261127-h4-minute2-nano-drop03-s11 | distilled from 20261127-a8-minute2-mid-s11 |
 | +0.0307 | 0.0018 | 3 | +0.0293 | +0.0328 | +0.0065 | +0.0549 | 20261127-141843-pc-5070ti-b91f | distilled from 20261127-a8-minute2-mid-s11 |
 | +0.0298 | 0.0002 | 2 | +0.0297 | +0.0299 | +0.0074 | +0.0522 | 20261128-025347-pc-5070ti-27b5 | distilled from 20261127-a8-minute2-mid-s11 |
 | +0.0241 | 0.0027 | 4 | +0.0206 | +0.0266 | +0.0013 | +0.0468 | 20261127-a7-minute2-nano-s12 | trained directly |
@@ -105,6 +106,6 @@ mean that did not clear it: not shown to be better, not shown to be worse.
 
 | Tier | Mean score | sd | Seeds | Best run | How it was made | Noise | Margin | Inside the margin |
 |---|---|---|---|---|---|---|---|---|
-| nano | +0.0346 | 0.0022 | 5 | 20261128-032024-pc-5070ti-4c4b | distilled from 20261127-a8-minute2-mid-s11 | 0.0022 | 0.0028 | - |
+| nano | +0.0346 | 0.0022 | 5 | 20261128-032024-pc-5070ti-4c4b | distilled from 20261127-a8-minute2-mid-s11 | 0.0020 | 0.0026 | - |
 | mid | +0.0292 | 0.0025 | 5 | 20261128-014724-pc-5070ti-ffa9 | distilled from 20261127-a8-minute2-mid-s11 | 0.0021 | 0.0027 | - |
 | large | +0.0175 | 0.0059 | 4 | 20261127-160240-pc-5070ti-34b6 | trained directly | 0.0059 | 0.0083 | - |

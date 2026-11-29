@@ -1,0 +1,18 @@
+id: 20261128-j8-nano-distil-b1-ffn1-d24-s11
+tier: nano
+kind: distill
+teacher: 20261127-b1-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 24
+  n_blocks: 3
+  kernel: 25
+  ffn: 1
+  dropout: 0.2
+seed: 11
+note: 'the ffn-1 nano (13,214 parameters) is level with the holder over 3 seeds (+0.0466, sd 0.0004, against
+  +0.0467). One step smaller for the phone tier: the same shape 24 wide. Same seed as i1 (+0.0463) and
+  c1 (+0.0478)'
+origin: planner

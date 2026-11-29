@@ -1,0 +1,19 @@
+id: 20261128-j5-minute2-mid-patch16-k25-lb60-s11
+tier: mid
+config: loop_minute
+kind: distill
+teacher: 20261127-a8-minute2-mid-s11
+model:
+  lookback: 60
+  patch: 16
+  stride: 8
+  d_model: 64
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.2
+seed: 11
+note: second seed of the worker's ff56, the new single-run minute mid champion (+0.0336 on one seed; holder
+  ffa9's configuration +0.0292 over 5). The worker made no minute job in the 11 it invented after ff56,
+  so its own confirm re-runs have not started
+origin: planner

@@ -1,0 +1,14 @@
+id: 20261128-j7-prune85-c6bc-large-teacher-e1
+tier: large
+kind: prune
+init_from: 20261127-230440-pc-5070ti-c6bc
+teacher: 20261127-e1-mid-born-again-k15-s11
+sparsity: 0.85
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 11
+note: 'i8 (70% with the teacher) scored +0.0461 with return skill +0.019, level with the parent configuration''s
+  +0.0470 (sd 0.0015). Next level up, same seed: without the teacher 85% scored +0.014'
+origin: planner

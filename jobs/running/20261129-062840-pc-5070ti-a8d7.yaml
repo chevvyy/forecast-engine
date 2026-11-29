@@ -1,0 +1,15 @@
+tier: mid
+kind: prune
+train:
+  lr: 0.0003
+  max_epochs: 15
+teacher: 20261127-a8-minute2-mid-s11
+init_from: 20261129-061642-pc-5070ti-2ee6
+sparsity: 0.5
+seed: 145586
+note: 'confirm champion 20261129-062753-pc-5070ti-3ca6: seed 2 of 3'
+id: 20261129-062840-pc-5070ti-a8d7
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

@@ -395,6 +395,23 @@ Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, cl
       scores against the teacherless ones above (expect within about 0.003 of the parent up to 50%).
       If a large prune with the teacher runs out of memory or time (not seen in i8's dry run, which is
       CPU and small), say so and lower `p_prune`, do not drop the teacher.
+- [ ] **Use more of the GPU (Dev asked 2026-11-28).** By the clock the worker is busy (about 99% of wall
+      time inside jobs on 2026-11-28), but it runs one job at a time and peak memory is 0.65 GB (nano),
+      1.3 GB (mid) and 6.3 GB (large) of 16 GB; the GPU's compute load is not recorded at all. Two parts,
+      in this order:
+      (1) [ ] record GPU load in every result: sample utilisation during training (mean and peak per
+      fold, e.g. `torch.cuda.utilization()` / NVML where available, absent on CPU and never a reason for
+      a job to fail) and split `minutes` into data loading, training, scoring and export. A new result
+      field only: evaluation untouched, no version bump. The next cycle then reports the measured load
+      per tier and whether jobs wait on the GPU or on data loading;
+      (2) [ ] run small jobs side by side: only if (1) shows the GPU mostly idle during nano / mid jobs.
+      Several self-invented nano / mid jobs at once while free VRAM and the tier's estimate
+      (`patchnet.train_vram_gb`) allow, large jobs alone. Things to settle in the design: `max_minutes`
+      budgets are wall-clock, so concurrent jobs must not run fewer epochs than a job run alone would
+      (or their scores are not comparable with earlier seeds: if that cannot be kept, it is an
+      `eval.version` question); `cpu_ms_per_forecast` must be measured without a neighbour job; one git
+      publish at a time; a crash of one job must not lose the others. Synthetic dry run with two
+      concurrent jobs before pushing, since a broken worker halts all training.
 - [ ] LightGBM quantile baseline on tabular features (the scaffold's "first real model"); deep models
       must be compared against it in every result. Bumps `eval.version`.
       Same version bump: a fairer return baseline. Returns are scaled by rv20 and the return baseline

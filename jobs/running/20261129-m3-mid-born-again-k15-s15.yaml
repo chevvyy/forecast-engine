@@ -15,5 +15,8 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 15
-note: sixth seed of e1's kernel-15 mid configuration (+0.0431 over 5), see m2. Carries gbdt
+note: sixth seed of e1's kernel-15 mid configuration (+0.0431 over 5), see m2. Carries
+  gbdt
 origin: planner
+worker: pc-5070ti
+attempts: 1

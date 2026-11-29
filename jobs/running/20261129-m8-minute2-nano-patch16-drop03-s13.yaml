@@ -13,6 +13,8 @@ model:
   patch: 16
   stride: 8
 seed: 13
-note: sixth seed of the minute nano holder 4c4b's configuration (+0.0346 over 5); none of
-  its runs has the LightGBM reading yet
+note: sixth seed of the minute nano holder 4c4b's configuration (+0.0346 over 5);
+  none of its runs has the LightGBM reading yet
 origin: planner
+worker: pc-5070ti
+attempts: 1

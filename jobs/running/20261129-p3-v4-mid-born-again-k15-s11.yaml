@@ -15,5 +15,8 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 11
-note: 'version 4: kernel 15 from p1, teacher of the large configuration (p4); pair of n3'
+note: 'version 4: kernel 15 from p1, teacher of the large configuration (p4); pair
+  of n3'
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -17,3 +17,5 @@ train:
 seed: 11
 note: 'version 4: the large holder''s configuration, distilled from p3; pair of n4'
 origin: planner
+worker: pc-5070ti
+attempts: 1

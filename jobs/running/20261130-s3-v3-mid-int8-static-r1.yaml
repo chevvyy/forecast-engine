@@ -5,5 +5,8 @@ init_from: 20261130-r1-v3-mid-prune30-n2-s12
 quantize: static
 min_vram_gb: 0
 seed: 11
-note: as s1 for the mid champion r1 (264 KB float; about 120 KB as int8 in the planner dry run)
+note: as s1 for the mid champion r1 (264 KB float; about 120 KB as int8 in the planner
+  dry run)
 origin: planner
+worker: pc-5070ti
+attempts: 1

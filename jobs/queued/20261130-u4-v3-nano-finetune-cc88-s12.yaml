@@ -1,0 +1,12 @@
+id: 20261130-u4-v3-nano-finetune-cc88-s12
+tier: nano
+kind: prune
+init_from: 20261129-225048-pc-5070ti-cc88
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 12
+note: 'as u2 on nano: q5''s job without the pruning, same parent cc88 (+0.0029), seed and settings.
+  q5 scored +0.0047. Needs cc88''s checkpoints in artifacts/'
+origin: planner

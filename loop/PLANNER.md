@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 118 tests, none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 119 tests, none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -45,7 +45,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      `baselines.gbdt` off to get scores, that changes the baselines (version bump).
    - `status: measured` (since 2026-11-30 05:15) is neither `ok` nor a failure: a `quantize` job, the
      int8 version of a finished run scored on the same rows (backlog 'Phone tier'). Read its `quantize`
-     block; it is on no board. A quantize job with `status: error` and "TimeoutError" ran out of its
+     block; it is on no ranking, and since 2026-11-30 09:10 the board lists it under the champions as a
+   measurement of its parent ('int8 versions of finished runs'). A quantize job with `status: error` and "TimeoutError" ran out of its
      tier's minutes on the CPU: that is a finding about the method's speed, not a fault to fix.
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
@@ -95,7 +96,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    `20261127-c1-distil-b1-nano-s11`, mid `20261129-020503-pc-5070ti-682e` (kernel 25 took the tier from
    kernel 15 with 7 seeds each: +0.0453 against +0.0431, margin 0.0019), large c6bc; minute-2: nano
    4c4b, mid `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6. Versions 3 / minute-3: holders by 2026-11-30 01:10 are
-   daily nano n5's configuration, mid n2's, large 1180's (teachers n1, n1, n3; unchanged 2026-11-30 05:15, champions now bd2c, r1, 113e with parents n5, n2, 1180; n4 is the parent of queued t1); minute nano c02c's, mid
+   daily nano n5's configuration, mid n2's, large 1180's (teachers n1, n1, n3; unchanged 2026-11-30 09:10, champions bd2c, r1, 113e with parents n5, n2, 1180; n4 is the parent of queued u2); minute nano c02c's, mid
    70d1's, large 3a81's (teacher n6). Keep those runs and teachers, and n5 as the parent of the nano
    champion bd2c. The closed versions' folders stay as the record of
    their boards; serving (2026-11-29 21:15) loads the CURRENT version's champions only, so a tier
@@ -853,6 +854,14 @@ version, so the chains were re-run (n1 to n8).
   from one; t1 to t4 add parents on large and mid. Twice-trained nano meets rule 4 on volatility (DM p
   < 0.05 from each of four independently trained parents; Dev was told 2026-11-30 05:25). The
   once-trained nano holder does not by the every-seed reading (4 of 5 seeds).
+  Read 2026-11-30 09:10: t1 to t4 all ran. Large, three parents: +0.0015 (1180, mean of 4 second
+  rounds), +0.0011 (n4), +0.0023 (q4); the twice-trained large is +0.0063 over three parents against
+  the once-trained configuration's +0.0044 over 4 seeds (sd 0.0008), volatility DM p < 0.002 in all six
+  runs (Dev was told 2026-11-30 09:30). Mid, four parents: +0.0000, +0.0032, +0.0008, +0.0003; volatility
+  p < 0.05 from three of the four (q3's is 0.12), so twice-trained mid does NOT meet rule 4. u1 adds a
+  fourth large parent; u2 to u4 are the control nobody ran on version 3: the same second round without
+  the pruning. If they score like their pruned twins, call the procedure "a second training round" and
+  stop calling it a prune; u5 is a third round on nano.
 - [ ] Phone tier: int8 quantisation and structured (channel) pruning, each kept only if skill holds.
       (1) [x] the int8 measurement as a job (done 2026-11-30 05:15). A job file with `quantize: static`
       or `dynamic` and `init_from: <run>` trains nothing (`run_job._int8_fold`): per fold it exports
@@ -888,9 +897,43 @@ version, so the chains were re-run (n1 to n8).
       what was scored: say so before reading anything else); then `change.score` per tier against the
       thresholds above, the DM test, the file sizes and times, and `minutes` (the GPU idles
       meanwhile). Then decide per tier and write it down, also when the answer is "not worth it".
-      (2) [ ] if static int8 holds on mid or large: show `measured` results on the board (a short
-      section under the champions: parent, method, change in score, file size), and let serving load
-      an int8 file when asked. Not before (1) has real numbers.
+      **Checked 2026-11-30 09:10 on the real machine (s1 to s4): static int8 holds in every tier.**
+      The worker restarted on the commit, 16 ordinary results since, none failed; s1 to s4 are
+      `measured`; `quantize.float.score` equals the parent's recorded score to 0.00001 in all four
+      (so the float16 checkpoints and the ONNX export are what was scored). Change in score, int8 minus
+      float, against the limits above: nano static -0.0008 and dynamic -0.0005 (limit -0.002), mid
+      static -0.0003 (-0.002), large static -0.0006 (-0.001). The losses rise 0.04% to 0.11%; on
+      volatility the DM test of int8 against float says the int8 model is worse (p 0.002 nano, 0.02
+      mid, 0.22 large): a real loss, and a small one. Files: nano 92 -> 71 KB (dynamic 59), mid 264 ->
+      121 KB, large 9593 -> 2565 KB. One forecast on pc-5070ti's CPU: nano 0.106 -> 0.166 ms (dynamic
+      0.603, 5.6 times slower, still far under the tier's 20 ms), mid 0.202 -> 0.270 ms, large 1.507 ->
+      1.466 ms. Jobs took 0.7, 2.3, 1.3 and 6.2 minutes; no timeout.
+      **Decision by the rule written above, per tier:** large: holds and buys a file a quarter of the
+      size at the same speed: worth having. Mid: holds, half the file, a third slower on x86: kept by
+      the rule; whether 143 KB matters is a deployment question. Nano: holds, but buys 21 KB of 92 and
+      costs speed on x86: kept by the letter of the rule (smaller file), not worth shipping unless a
+      phone's ARM CPU runs int8 faster, which cannot be measured from here. Dynamic: nothing static
+      does not do better except 12 KB; not pursued. All four measured one lineage per tier, the
+      champion's: one parent each.
+      (2) [ ] if static int8 holds on mid or large (it does, see above):
+      (2a) [x] show `measured` results on the board (done 2026-11-30 09:10): `leaderboard.measurements`
+      and a section 'int8 versions of finished runs' under the champions: parent run, method, float and
+      int8 score, change, both losses, 'Holds' against `leaderboard.INT8_HOLDS` (the limits above, in
+      code so that they cannot drift), file size and forecast time, and what it buys. One row per
+      parent and method (the latest), only for a parent that is an `ok` run of the board's version and
+      tier, only typed finite numbers (results are worker-written data); a measurement's own id is not
+      shown and nothing reads this list but `render`. Display only: champions, holders, proposals and
+      the evaluation are untouched, no version bump. 1 new test, 1 extended; 119 pass (23 leakage).
+      The worker imports this module, so it restarts once. **Next cycle must check on the real
+      machine:** results keep arriving after this commit, none failed.
+      (2b) [ ] let serving load an int8 file when asked. A quantize job saves no checkpoint and its
+      `artifacts/<id>/model.onnx` stays on the worker, so there is no int8 file in `models/` to load.
+      To settle in the design: where the file comes from (suggestion: the worker commits
+      `models/<parent>/model.int8.onnx` when a static measurement of a current champion holds, the last
+      fold's model like `model.onnx`; never a new `models/<id>/` folder, so nothing can take it for a
+      run), and that `/forecast` then reports the int8 measurement's validation numbers, not the float
+      run's. `Forecaster(..., int8=True)` / `--int8`, off by default; forecast-chat needs no change if
+      the response keeps its shape.
       (3) [ ] structured (channel) pruning: remove whole channels so the dense file really shrinks
       (unstructured pruning does not, `training/compress.py`), finetune with the teacher, compare
       with a model trained at that width from scratch (the distilled narrow preset is the control).

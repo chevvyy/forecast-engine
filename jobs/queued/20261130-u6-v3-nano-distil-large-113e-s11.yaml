@@ -1,0 +1,19 @@
+id: 20261130-u6-v3-nano-distil-large-113e-s11
+tier: nano
+kind: distill
+teacher: 20261130-093157-pc-5070ti-113e
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 32
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.2
+seed: 11
+note: the nano holder's shape taught by the large champion 113e (twice-trained, volatility skill
+  +0.0124) instead of the mid model n1. The same job taught by once-trained 1180 (q8) scored
+  +0.0007 against the holder's +0.0040 over 5 seeds; a null result is expected and closes large
+  -> nano distillation on this version
+origin: planner

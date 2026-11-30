@@ -5,6 +5,8 @@
 bars with `bar_seconds` set (a bar is known one bar after its start; no window or label crosses the
 overnight gap or a missing bar; see the module docstring). Intraday rows also carry the time of day
 (`TAB_TOD`: share of the New York session elapsed, and its U-shape), taken from the clock alone.
+Since 2026-11-29 the daily track also has cross-sectional side inputs (`TAB_XS`, `build(..., cross_section_inputs=True)`):
+market-wide means, each row's rank among the symbols at its timestamp, and the day of the week.
 The table below is the fuller plan.
 
 ## Files to create

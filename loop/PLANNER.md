@@ -125,6 +125,11 @@ unconditional quantiles, volatility against the better of unconditional and HAR;
 with the lowest validation loss, returns among unconditional / volatility-scaled (`ret_har_scaled`) /
 LightGBM, volatility among unconditional / HAR / LightGBM. The result names the winners in
 `ret_baseline` / `vol_baseline` and carries every candidate's loss in `pinball`.
+4 = same bars, folds, labels and baseline candidates as 3; the models and the LightGBM baseline both get
+cross-sectional side inputs (`features.cross_section`, `features.build.TAB_XS`; 2026-11-29 17:20, asked
+for by Dev in chat). 3 closed with 15 runs, board in `experiments/LEADERBOARD_v3.md`. Pinball LOSSES
+(`pinball.ret_model`, `vol_model`, `ret_gbdt`, `vol_gbdt`) are comparable across 2, 3 and 4 (same rows
+and labels); scores are not (the baseline moved each time).
 `experiments/LEADERBOARD.md` shows the current version only.
 Minute track: `minute-1` = unconditional and HAR baselines, no clock (2 runs, closed 2026-11-26, board in
 `experiments/LEADERBOARD_minute_v1.md`); `minute-2` = time-of-day inputs and the HAR time-of-day baseline
@@ -699,6 +704,34 @@ version, so the chains were re-run (n1 to n8).
   that is a `gbdt.VERSION` and an `eval.version` bump in one commit, so collect the new inputs first
   and bump once.
 - [ ] Richer causal features: sector-ETF context per stock, cross-sectional ranks, calendar encodings.
+      (1) [x] cross-sectional context and the day of the week on the daily track (done 2026-11-29 17:20,
+      Dev asked in chat for anything that would improve the models; `eval.version` 4 in the same
+      commit). `features.build.TAB_XS`, 10 side inputs appended to `tab`: market-wide mean of the two
+      HAR ratios, mean absolute vol-scaled return, share of rising symbols; the row's cross-sectional
+      rank for its 1 / 5 / 20-bar vol-scaled return and for log rv20; sine / cosine of the weekday.
+      The cross-section at a timestamp is every symbol's BAR there once it has 60 bars of history,
+      not every row: a row needs label bars after it, and which symbols have them is a fact about the
+      future. 3 new leakage tests (future bars corrupted; one symbol or the whole market cut short;
+      same for every lookback) and a unit test of the ranks; 99 pass, 18 leakage. The networks take
+      them through the existing side-input layer (`n_tab` 12), LightGBM as features (27, its cache key
+      holds the column names, so it refits once, about a minute); HAR still reads the first two
+      columns. Switch: `features.cross_section` in `configs/loop.yaml`; off on the minute track (10
+      symbols), which stays `minute-3`. Checkpoints of versions 2 and 3 have 2 side inputs and are
+      refused as teacher or parent, so the chain is re-queued as p1 to p5, same seeds as n1 to n5.
+      CPU dry run on synthetic data through `worker.step` of p1 to p5 and 3 jobs the worker then
+      invented: all ok. Never run on real bars; whether it helps is not known.
+      **Next cycle must check on the real machine:** the worker restarted, results carry
+      `eval_version` 4 and 12 names in `tab`, none failed; `gbdt.cached: false` once with a new key,
+      `gbdt.features` 27. Then the two questions, on LOSSES, pairing p1..p5 with n1..n5 (same seeds):
+      (a) did LightGBM improve (version 3: ret 0.30063, vol 0.17973)? (b) did the networks improve
+      (n1 0.3021 / 0.1803; n2, n4, n5 from their results), and by more or less than LightGBM did? If
+      neither moved, say so: the inputs carry nothing new, and the next thing to try is another model
+      family, not more inputs. If only LightGBM moved, the scores go down and that is the honest
+      reading. Dry-run note: on 12 synthetic symbols both improved, which says the pipeline works and
+      nothing about real bars.
+      (2) [ ] sector-ETF context per stock: needs a symbol -> sector table for the 539 symbols from a
+      checkable source (not written from memory); then the sector ETF's return and volatility ratio as
+      side inputs. Collect with any other new input and bump once.
 - [ ] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
       `models/` and returns quantiles + its validation metrics; then, on a `loop` branch of
       forecast-chat, a provider that calls it. Code only; deployment is Dev's or his cluster agent's.

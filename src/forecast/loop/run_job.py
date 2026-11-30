@@ -127,7 +127,8 @@ def prepare(cfg: dict, lookback: int) -> tuple[Dataset, list, str]:
     if lookback > max_lb:
         raise ValueError(f"lookback {lookback} exceeds task.max_lookback {max_lb}")
     ds = build(bars, cfg["task"]["horizons"], lookback, cfg["data"].get("benchmark", "SPY"),
-               max_t_end=hs, first_index=max_lb - 1, bar_seconds=bar_seconds(cfg["data"]))
+               max_t_end=hs, first_index=max_lb - 1, bar_seconds=bar_seconds(cfg["data"]),
+               cross_section_inputs=bool((cfg.get("features") or {}).get("cross_section")))
     ev = cfg["eval"]
     folds = walk_forward(ds.t, ds.t_end, ev["n_folds"], ev["val_frac"], ev["embargo_bars"], ev["es_frac"])
     if not folds:
@@ -355,7 +356,8 @@ def _gbdt_record(losses: list | None, info: dict | None, lm: np.ndarray, best_ba
         lg = np.concatenate(losses)
         if lg.shape != lm.shape or not np.isfinite(lg).all():
             return {**info, "error": f"losses {lg.shape} do not match the model's {lm.shape} or are not finite"}
-        (ret_m, vol_m), (ret_g, vol_g), (ret_b, vol_b) = (a.mean((0, 1)) for a in (lm, lg, best_base))
+        # The same means as the score uses (a float32 mean over two axes at once differs in the 6th digit).
+        (ret_m, vol_m), (ret_g, vol_g), (ret_b, vol_b) = ((a[..., 0].mean(), a[..., 1].mean()) for a in (lm, lg, best_base))
         return {**info, "ret": float(ret_g), "vol": float(vol_g),
                 "skill_ret": float(1 - ret_m / ret_g), "skill_vol": float(1 - vol_m / vol_g),
                 "dm_ret": M.diebold_mariano(lm[..., 0].mean(1), lg[..., 0].mean(1), t, lag=lag),

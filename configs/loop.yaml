@@ -20,18 +20,29 @@ task:
   max_lookback: 256        # fixes the first usable row so every job sees identical folds
 
 eval:
-  # Bump when folds, baselines or metrics change; old scores stop competing.
+  # Bump when folds, baselines, inputs or metrics change; old scores stop competing.
+  # 4 (2026-11-29) = same bars, folds, labels and baseline candidates as 3; every model AND the LightGBM
+  #     baseline get cross-sectional side inputs (features.cross_section below). Board of 3: LEADERBOARD_v3.md.
   # 3 (2026-11-29) = same bars and folds as 2, harder baselines: returns are scored against the best of
   #     unconditional quantiles, quantiles scaled by the HAR volatility forecast, and LightGBM; volatility
   #     against the best of unconditional, HAR and LightGBM. Final board of 2: experiments/LEADERBOARD_v2.md.
   # 2 (2026-11-26) = wide universe + data.end pin; returns against unconditional quantiles, volatility
   #     against the better of unconditional and HAR. 1 = 35 symbols.
-  version: 3
+  version: 4
   holdout_frac: 0.08       # most recent slice; no loop job may ever build rows from it
   n_folds: 3
   val_frac: 0.08
   embargo_bars: 5
   es_frac: 0.1
+
+# Side inputs beyond a row's own symbol (features/build.py, TAB_XS): market-wide means of the HAR ratios,
+# of the absolute vol-scaled return and of the share of rising symbols, the row's cross-sectional rank
+# for its 1 / 5 / 20-bar return and its volatility level, and the day of the week. From bars at the row's
+# own timestamp and earlier only (leakage tests). The networks get them as side inputs and LightGBM as
+# features, so the comparison stays one of models, not of information. Changing this changes the inputs:
+# only together with an eval.version bump. Off on the minute track (10 symbols are not a cross-section).
+features:
+  cross_section: true
 
 # Baselines that are fitted outside the job. gbdt = LightGBM quantile baseline on tabular features
 # (models/gbdt.py): fitted once per machine and track in a child process and cached under data/baselines/.

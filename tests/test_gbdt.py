@@ -15,7 +15,7 @@ import yaml
 
 from forecast.data.sources import synthetic
 from forecast.evaluation.metrics import pinball_rows
-from forecast.features.build import build
+from forecast.features.build import TAB_XS, build
 from forecast.loop import run_job as rj
 from forecast.models import gbdt
 from forecast.models.baselines import HarRV
@@ -284,6 +284,9 @@ def test_a_job_is_scored_against_the_fitted_baseline_and_later_jobs_reuse_it(tmp
     assert abs(g["skill_vol"] - (1 - p["vol_model"] / g["vol"])) < 1e-6
     assert abs(g["over_baseline"]["ret"] - (1 - g["ret"] / pp["ret_unconditional"])) < 1e-6
     assert abs(g["over_baseline"]["vol"] - (1 - g["vol"] / pp["vol_baseline"])) < 1e-6
-    assert len(g["dm_ret"]) == 2 and len(g["dm_vol"]) == 2 and g["features"] == 2 + len(gbdt.WINDOW_FEATURES)
+    assert len(g["dm_ret"]) == 2 and len(g["dm_vol"]) == 2
+    # Same information for both sides: LightGBM is given every side input the network gets, the
+    # cross-sectional ones (eval.version 4) included.
+    assert first["tab"][2:] == TAB_XS and g["features"] == len(first["tab"]) + len(gbdt.WINDOW_FEATURES)
     assert len(g["rows"]) == cfg["eval"]["n_folds"] and g["lightgbm"]
     json.dumps(first)                                            # the worker writes results as JSON

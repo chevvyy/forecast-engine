@@ -591,7 +591,7 @@ def test_minute_track_runs_from_its_own_config_and_never_competes_with_daily(tmp
     assert by["min1"]["eval_version"] == mver and by["min1"]["config"] == "loop_minute"
     # The minute track has a clock: time-of-day inputs, and one more volatility baseline to beat.
     pb = by["min1"]["pinball"]
-    assert by["min1"]["tab"][-2:] == ["tod", "tod_u"] and by["q1"]["tab"] == ["log_rv5_rv20", "log_rv60_rv20"]
+    assert by["min1"]["tab"][-2:] == ["tod", "tod_u"] and by["q1"]["tab"][:2] == ["log_rv5_rv20", "log_rv60_rv20"]
     assert pb["vol_baseline"] == min(pb["vol_unconditional"], pb["vol_har"], pb["vol_har_tod"])
     assert by["min1"]["vol_baseline"] in ("unconditional", "har", "har_tod")
     assert "vol_har_tod" not in by["q1"]["pinball"] and by["q1"]["vol_baseline"] in ("unconditional", "har")

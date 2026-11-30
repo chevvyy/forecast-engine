@@ -87,3 +87,32 @@ def test_training_on_lazy_windows_matches_training_on_arrays():
         assert st["epochs"] == 2
         preds.append(predict(m, part(es)["X"], ds.tab[es], "cpu"))
     np.testing.assert_allclose(preds[0], preds[1], rtol=0, atol=1e-6)
+
+
+def test_cross_section_ranks_means_and_weekday():
+    from forecast.features.build import XS_MIN, cross_section, day_of_week
+
+    # Two timestamps: six bars at t=100, two at t=200 (too few for a rank).
+    t = np.array([100, 200, 100, 100, 100, 200, 100, 100])
+    own = np.zeros((8, 6))
+    own[:, 2] = [3.0, 1.0, -1.0, 0.5, 0.5, -1.0, 2.0, -2.0]      # 1-bar return in vol units
+    own[:, 0] = [0.1, 0.4, 0.3, 0.1, 0.1, 0.0, 0.1, 0.2]
+    out = cross_section(t, own)
+    at100 = t == 100
+    assert at100.sum() >= XS_MIN
+    # ranks at t=100: values 3, -1, .5, .5, 2, -2 -> positions 5, 1, 2.5, 2.5, 4, 0 of 0..5
+    np.testing.assert_allclose(out[at100, 4], np.array([5, 1, 2.5, 2.5, 4, 0]) / 5 - 0.5, atol=1e-6)
+    np.testing.assert_array_equal(out[~at100, 4], 0.0)
+    np.testing.assert_allclose(out[at100, 0], np.mean(own[at100, 0]), atol=1e-6)
+    np.testing.assert_allclose(out[~at100, 0], 0.2, atol=1e-6)
+    np.testing.assert_allclose(out[at100, 2], np.mean(np.abs(own[at100, 2])), atol=1e-6)
+    np.testing.assert_allclose(out[at100, 3], 4 / 6 - 0.5, atol=1e-6)      # four of six rose
+    # The order in which bars are stacked does not matter.
+    perm = np.random.default_rng(0).permutation(8)
+    np.testing.assert_array_equal(cross_section(t[perm], own[perm]), out[perm])
+    # 2026-11-23 was a Monday, 2026-11-27 a Friday; the weekday comes from the date alone.
+    mon = 1795392000
+    d = day_of_week(np.array([mon, mon + 4 * 86400, mon + 7 * 86400]))
+    np.testing.assert_allclose(d[0], [0.0, 1.0], atol=1e-6)
+    np.testing.assert_array_equal(d[0], d[2])
+    assert not np.allclose(d[0], d[1])

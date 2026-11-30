@@ -9,6 +9,9 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: as t3 from a fourth parent, r6 (+0.0040). With four parents the twice-trained mid can be judged
-  against rule 4 on volatility (DM p < 0.05 from every parent). Needs r6's checkpoints in artifacts/
+note: as t3 from a fourth parent, r6 (+0.0040). With four parents the twice-trained
+  mid can be judged against rule 4 on volatility (DM p < 0.05 from every parent).
+  Needs r6's checkpoints in artifacts/
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -7,6 +7,8 @@ overnight gap or a missing bar; see the module docstring). Intraday rows also ca
 (`TAB_TOD`: share of the New York session elapsed, and its U-shape), taken from the clock alone.
 Since 2026-11-29 the daily track also has cross-sectional side inputs (`TAB_XS`, `build(..., cross_section_inputs=True)`):
 market-wide means, each row's rank among the symbols at its timestamp, and the day of the week.
+`sector.py`: sector context without a sector table (the sector ETF a symbol currently moves with, by
+trailing correlation; `build(..., sector=True)`, `features.sector`). Off in every config so far.
 The table below is the fuller plan.
 
 ## Files to create

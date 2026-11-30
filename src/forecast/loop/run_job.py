@@ -128,7 +128,8 @@ def prepare(cfg: dict, lookback: int) -> tuple[Dataset, list, str]:
         raise ValueError(f"lookback {lookback} exceeds task.max_lookback {max_lb}")
     ds = build(bars, cfg["task"]["horizons"], lookback, cfg["data"].get("benchmark", "SPY"),
                max_t_end=hs, first_index=max_lb - 1, bar_seconds=bar_seconds(cfg["data"]),
-               cross_section_inputs=bool((cfg.get("features") or {}).get("cross_section")))
+               cross_section_inputs=bool((cfg.get("features") or {}).get("cross_section")),
+               sector=bool((cfg.get("features") or {}).get("sector")))
     ev = cfg["eval"]
     folds = walk_forward(ds.t, ds.t_end, ev["n_folds"], ev["val_frac"], ev["embargo_bars"], ev["es_frac"])
     if not folds:

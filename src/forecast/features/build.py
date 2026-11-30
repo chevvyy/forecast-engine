@@ -44,6 +44,7 @@ import numpy as np
 import polars as pl
 
 from forecast.data.calendar import session_seconds_of
+from forecast.features.sector import SECTOR_ETFS, TAB_SECTOR, EtfTable, sector_inputs
 from forecast.utils.common import DAY
 
 CHANNELS = ["ret", "abs_ret", "range", "vol_z", "mkt_ret", "gap"]
@@ -230,14 +231,16 @@ def day_of_week(tsec: np.ndarray) -> np.ndarray:
 
 def build(bars: pl.DataFrame, horizons: list[int], lookback: int, benchmark: str = "SPY",
           max_t_end: int | None = None, first_index: int = 0, bar_seconds: int | None = None,
-          cross_section_inputs: bool = False) -> Dataset:
+          cross_section_inputs: bool = False, sector: bool = False) -> Dataset:
     """Build the modelling table. ``max_t_end`` drops every row whose label would touch a bar at or
     after that epoch second; the loop uses it to keep the final holdout physically out of reach.
     ``first_index`` pins the first usable bar so jobs with different lookbacks share identical folds.
     ``bar_seconds`` (intraday bars only; leave None for daily) switches on the unbroken-grid rule and
     the session-open handling described in the module docstring. The grid rule asks for
     ``max(lookback, first_index + 1)`` unbroken bars, so there too ``first_index`` keeps the rows
-    identical across lookbacks. ``cross_section_inputs`` appends ``TAB_XS`` to ``tab`` (module docstring)."""
+    identical across lookbacks. ``cross_section_inputs`` appends ``TAB_XS`` to ``tab`` (module docstring).
+    ``sector`` appends ``TAB_SECTOR`` after everything else (``features.sector``: the context of the
+    sector ETF each symbol currently moves with; off in every config so far)."""
     hmax = max(horizons)
     intraday = bar_seconds is not None
     symbols = sorted(bars["symbol"].unique().to_list())
@@ -247,6 +250,18 @@ def build(bars: pl.DataFrame, horizons: list[int], lookback: int, benchmark: str
         br = _returns(bench["open"].to_numpy(), bench["close"].to_numpy(),
                       grid_runs(bt, bar_seconds) == 1 if intraday else None)
         bench = pl.DataFrame({"t": bench["t"], "mkt_ret": br})
+    etfs, secs = EtfTable(), []
+    if sector:
+        for s in SECTOR_ETFS:
+            d = bars.filter(pl.col("symbol") == s).sort("t")
+            if d.height:
+                et = d["t"].dt.epoch("s").to_numpy()
+                _, etab, er, erv20 = symbol_arrays(
+                    d["open"].to_numpy(), d["high"].to_numpy(), d["low"].to_numpy(), d["close"].to_numpy(),
+                    d["volume"].to_numpy(), np.zeros(d.height), brk=grid_runs(et, bar_seconds) == 1 if intraday else None)
+                etfs.add(s, et, er, erv20, etab[:, 0])
+        if not etfs.names:
+            raise ValueError(f"features.sector needs at least one of {SECTOR_ETFS} among the symbols")
     chs, ends, tabs, ys, ts, tes, syms, scs = [], [], [], [], [], [], [], []
     xs_t, xs_own, xs_rows, xs_base = [], [], [], 0   # every symbol's bars from WARMUP on; rows' places in them
     base = 0  # rows of ``ch`` already taken by earlier symbols
@@ -291,6 +306,8 @@ def build(bars: pl.DataFrame, horizons: list[int], lookback: int, benchmark: str
         ends.append(base + idx)
         base += n
         tabs.append(tab[idx].astype(np.float32))
+        if sector:
+            secs.append(sector_inputs(tsec, r, rv20, etfs, s)[idx])
         if cross_section_inputs:
             xs_rows.append(xs_off + idx)
         ys.append(np.clip(y, -8, 8))
@@ -313,6 +330,9 @@ def build(bars: pl.DataFrame, horizons: list[int], lookback: int, benchmark: str
         xs = cross_section(np.concatenate(xs_t), np.concatenate(xs_own))[np.concatenate(xs_rows)]
         tab = np.concatenate([tab, xs, day_of_week(t)], axis=1)
         names = (*names, *TAB_XS)
+    if sector:
+        tab = np.concatenate([tab, np.concatenate(secs)], axis=1)
+        names = (*names, *TAB_SECTOR)
     return Dataset(X, tab, np.concatenate(ys), t,
                    np.concatenate(tes), np.concatenate(syms), np.concatenate(scs), symbols, list(horizons),
                    known=known, tab_names=names)

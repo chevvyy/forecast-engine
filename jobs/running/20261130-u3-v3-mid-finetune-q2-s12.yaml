@@ -8,6 +8,9 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: 'as u2 on mid: r2''s job without the pruning, same parent q2 (+0.0009), seed and settings.
-  r2 scored +0.0041, the largest gain of the four mid parents. Needs q2''s checkpoints in artifacts/'
+note: 'as u2 on mid: r2''s job without the pruning, same parent q2 (+0.0009), seed
+  and settings. r2 scored +0.0041, the largest gain of the four mid parents. Needs
+  q2''s checkpoints in artifacts/'
 origin: planner
+worker: pc-5070ti
+attempts: 1

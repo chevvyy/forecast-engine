@@ -82,6 +82,15 @@ tiers:
     max_minutes: 60
     model: {lookback: 256, patch: 8, stride: 4, d_model: 384, n_blocks: 8, kernel: 51, ffn: 4, dropout: 0.2}
 
+# While somebody else is using a worker's GPU (a game, a render, other training) the worker runs only the
+# tiers named here: a nano job takes about half a GB and a few minutes. "In use" = that many GB of the
+# card's memory taken by other programs, or its utilisation at or above util_percent in each of three
+# readings a second apart, both looked at before every job, when the worker itself is not computing
+# (worker.shared_gpu). An idle Windows desktop is about 1.3 GB and a few percent. A mid or large job that
+# is already running is not interrupted. Remove the block (or a key) to switch the rule (or that test) off.
+worker:
+  busy: {vram_used_gb: 4, util_percent: 30, tiers: [nano]}
+
 # Used by workers to invent their own next experiment when the queue is empty.
 search:
   d_model: {nano: [16, 24, 32, 48], mid: [64, 96, 128, 192, 256], large: [256, 384, 512, 768]}

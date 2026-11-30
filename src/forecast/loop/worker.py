@@ -25,6 +25,7 @@ from forecast.loop.leaderboard import champions, load_results, promoted, promoti
 from forecast.loop.run_job import artifact_dir, job_cfg, load_cfg, run_job
 from forecast.models.patchnet import train_vram_gb
 from forecast.utils.common import REPO, device_info, release_vram, write_json
+from forecast.utils.gpuload import card_util
 
 RESTART = 3
 
@@ -367,6 +368,29 @@ def runnable(job: dict, cfg: dict, tiers: list[str], vram_free: float, repo: Pat
     return all(artifact_dir(job[k], repo) for k in ("teacher", "init_from") if job.get(k))
 
 
+def shared_gpu(cfg: dict, info: dict, read=None) -> str | None:
+    """Why this machine's GPU counts as in use by somebody else right now, or None.
+
+    ``worker.busy`` in ``configs/loop.yaml`` (asked by Dev 2026-11-29: small runs only while he is using
+    the card). Called between jobs, when this process holds no GPU memory worth speaking of and computes
+    nothing, so what the card reports is other programs: ``vram_used_gb`` or more of its memory taken,
+    or its utilisation at ``util_percent`` or more in every one of a few readings. While that holds the
+    worker serves only ``worker.busy.tiers`` (nano: about half a GB and a few minutes per job); bigger
+    queued jobs wait. Checked before each job only: a mid or large job that is already running when
+    the card gets busy runs to its end (at most the tier's ``max_minutes``)."""
+    rule = (cfg.get("worker") or {}).get("busy") or {}
+    if info.get("device") != "cuda" or not rule:
+        return None
+    used = float(info.get("vram_total_gb", 0.0)) - float(info.get("vram_free_gb", 0.0))
+    if rule.get("vram_used_gb") is not None and used >= float(rule["vram_used_gb"]):
+        return f"{used:.1f} GB of VRAM in use by other programs"
+    if rule.get("util_percent") is not None:
+        util = (read or card_util)()
+        if util is not None and util >= float(rule["util_percent"]):
+            return f"GPU {util:.0f}% busy with other programs"
+    return None
+
+
 def step(name: str, tiers: list[str], git: Git, rng: random.Random, repo: Path = REPO,
          device: str | None = None, allow_cpu: bool = False) -> str:
     """One iteration. Returns a short status string (useful in logs and tests)."""
@@ -375,6 +399,13 @@ def step(name: str, tiers: list[str], git: Git, rng: random.Random, repo: Path =
     info = device_info()
     if info["device"] == "cpu" and not allow_cpu:
         tiers = [t for t in tiers if t == "nano"]   # a CPU-only machine may still serve the phone tier
+    shared = shared_gpu(cfg, info)
+    if shared:
+        small = (cfg.get("worker") or {}).get("busy", {}).get("tiers") or ["nano"]
+        tiers = [t for t in tiers if t in small]
+        info = {**info, "shared": shared}             # in the heartbeat, so the planner sees why
+        if not tiers:
+            return f"idle: {shared}"
     q, running, done_dir = repo / "jobs" / "queued", repo / "jobs" / "running", repo / "jobs" / "done"
     job, src = None, None
     for p in sorted(q.glob("*.yaml")):

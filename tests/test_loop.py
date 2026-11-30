@@ -1,4 +1,5 @@
 """End-to-end loop on synthetic data: two workers sharing a real git remote."""
+import json
 import random
 import shutil
 import subprocess
@@ -688,3 +689,61 @@ def test_minute_config_is_a_separate_track_that_fits_inside_a_session():
     assert set(minute["search"]["lookback"]) == set(minute["tiers"])
     assert 0 < sum(daily["search"]["tracks"].values()) < 0.5
     assert all((ROOT / "configs" / f"{name}.yaml").exists() for name in daily["search"]["tracks"])
+
+
+def test_only_small_jobs_while_somebody_else_is_using_the_gpu(tmp_path, monkeypatch):
+    """Dev, 2026-11-29: small runs only while he is active on the GPU. Free VRAM alone did not say so:
+    a game that takes 5 of 16 GB leaves room for a large job, which then fights it for the card."""
+    from forecast.loop import worker
+    from forecast.utils import gpuload
+
+    cfg = yaml.safe_load((ROOT / "configs" / "loop.yaml").read_text())
+    assert cfg["worker"]["busy"]["tiers"] == ["nano"]
+    assert cfg["worker"]["busy"]["vram_used_gb"] > 16 - 14.6 and cfg["worker"]["busy"]["util_percent"] >= 20
+    idle = {"device": "cuda", "vram_total_gb": 15.92, "vram_free_gb": 14.6}
+    game = {**idle, "vram_free_gb": 10.0}
+    assert worker.shared_gpu(cfg, idle, read=lambda: 3.0) is None                 # a desktop, nothing else
+    assert "VRAM" in worker.shared_gpu(cfg, game, read=lambda: 0.0)               # memory taken
+    assert "busy" in worker.shared_gpu(cfg, idle, read=lambda: 85.0)              # the card is computing
+    assert worker.shared_gpu(cfg, idle, read=lambda: None) is None                # no reader: memory decides
+    assert worker.shared_gpu({}, game, read=lambda: 99.0) is None                 # rule removed: as before
+    assert worker.shared_gpu(cfg, {"device": "cpu"}, read=lambda: 99.0) is None
+    # The reading is the lowest of a few: one spike, or the tail of the worker's own job, is not "in use".
+    monkeypatch.setattr(gpuload, "_dead", set())
+    seq = iter([90.0, 5.0, 80.0])
+    assert gpuload.card_util(readings=3, gap=0.0, readers=[("fake", lambda: next(seq), 0.0)]) == 5.0
+    assert gpuload.card_util(readings=3, gap=0.0, readers=[("fake", lambda: 70.0, 0.0)]) == 70.0
+    assert gpuload.card_util(readings=3, gap=0.0, readers=[]) is None
+    assert gpuload.card_util("cpu") is None
+
+    # A worker that serves every tier, a large and a nano job queued, the card in use: it takes the nano
+    # job and leaves the large one; with only a large job left it waits; once the card is free it runs it.
+    a, _ = _setup(tmp_path)
+    repo_cfg = yaml.safe_load((a / "configs" / "loop.yaml").read_text())
+    repo_cfg["worker"] = cfg["worker"]
+    (a / "configs" / "loop.yaml").write_text(yaml.safe_dump(repo_cfg))
+    q = a / "jobs" / "queued"
+    (q / "q1.yaml").unlink()
+    (q / "a-large.yaml").write_text(yaml.safe_dump({"id": "a-large", "tier": "large"}))
+    (q / "b-nano.yaml").write_text(yaml.safe_dump({"id": "b-nano", "tier": "nano"}))
+    _git(a, "add", "-A")
+    _git(a, "commit", "-q", "-m", "queue")
+    _git(a, "push", "-q", "origin", "loop")
+    git, rng, tiers = Git(a, "loop"), random.Random(0), ["large", "mid", "nano"]
+    monkeypatch.setattr(worker, "device_info", lambda: dict(game))
+    monkeypatch.setattr(worker, "card_util", lambda: 0.0)
+    s = step("w", tiers, git, rng, repo=a, device="cpu")
+    assert "b-nano ok" in s and (q / "a-large.yaml").exists(), s
+    assert "VRAM" in json.loads((a / "loop" / "workers" / "w.json").read_text())["shared"]
+    s = step("w", tiers, git, rng, repo=a, device="cpu")                          # it invents a job: a nano one
+    assert " ok tier=nano" in s and (q / "a-large.yaml").exists(), s
+    s = step("w", ["large", "mid"], git, rng, repo=a, device="cpu")               # a worker without the small tier
+    assert s.startswith("idle: ") and "VRAM" in s, s
+    monkeypatch.setattr(worker, "device_info", lambda: dict(idle))
+    monkeypatch.setattr(worker, "card_util", lambda: 95.0)                         # memory free, card computing
+    s = step("w", ["large", "mid"], git, rng, repo=a, device="cpu")
+    assert s.startswith("idle: GPU 95% busy"), s
+    monkeypatch.setattr(worker, "card_util", lambda: 2.0)
+    s = step("w", tiers, git, rng, repo=a, device="cpu")
+    assert "a-large ok" in s, s
+    assert "shared" not in json.loads((a / "loop" / "workers" / "w.json").read_text())

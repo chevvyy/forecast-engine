@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import subprocess
 import threading
+import time
 from collections.abc import Callable, Sequence
 
 
@@ -101,6 +102,28 @@ class GpuLoad:
             return {}
         return {"gpu_util_mean": round(sum(s) / len(s), 1), "gpu_util_peak": round(max(s), 1),
                 "gpu_util_samples": len(s)}
+
+
+def card_util(device: str = "cuda", readings: int = 3, gap: float = 1.0,
+              readers: Sequence[tuple[str, Callable[[], float], float]] | None = None) -> float | None:
+    """The LOWEST of a few utilisation readings of the whole card, in percent; None without a reader.
+    Asked by the worker between its own jobs, when this process is not computing: what is left is
+    other programs (a game, a render, another training run). The lowest reading, so the tail of the
+    worker's own last job or one short spike does not count as somebody using the card. A measurement
+    like everything here: never raises."""
+    try:
+        load = GpuLoad(device, readers=readers)
+        got: list[float] = []
+        for k in range(max(1, readings)):
+            if k:
+                time.sleep(gap)
+            v = load._read()
+            if v is None:
+                return None
+            got.append(v)
+        return min(got)
+    except Exception:
+        return None
 
 
 def summary(folds: list[dict], source: str | None) -> dict | None:

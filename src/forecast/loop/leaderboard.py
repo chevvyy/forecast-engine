@@ -242,12 +242,17 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
     ok = [r for r in results if r.get("status") == "ok"
           and (eval_version is None or r.get("eval_version", 1) == eval_version)]
     ch = champions(results, eval_version)
-    failed = sum(1 for r in results if r.get("status") != "ok")
-    other = len(results) - len(ok) - failed   # finished under another eval.version: not comparable
+    # ``measured`` = a quantize job (run_job): the int8 version of another run, scored on the same rows.
+    # A measurement, not a trained run: it is counted here and competes nowhere.
+    measured = sum(1 for r in results if r.get("status") == "measured")
+    failed = sum(1 for r in results if r.get("status") not in ("ok", "measured"))
+    other = len(results) - len(ok) - failed - measured   # finished under another eval.version: not comparable
     head = f"{len(results)} runs recorded, {len(ok)} finished, {failed} failed."
     if eval_version is not None:
         head = (f"Evaluation version {eval_version}: {len(ok)} finished runs. All versions: {len(results)} runs "
                 f"recorded, {failed} failed, {other} finished under other versions (not comparable, not shown).")
+    if measured:
+        head += f" {measured} int8 measurements of finished runs (quantize jobs) are not runs and are not ranked."
     lines = ["# Leaderboard", "", head,
              "Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.",
              "Positive means better than the baseline. The final holdout is not used here.",

@@ -33,9 +33,10 @@ from forecast.features.build import CHANNELS, TAB, TAB_TOD, Dataset, build
 from forecast.models import gbdt
 from forecast.models.baselines import HarScaledReturn, HarTodScaledReturn, Unconditional
 from forecast.models.patchnet import PatchNet, n_params
+from forecast.serving import quantize as Q8
 from forecast.serving.export import export_onnx
 from forecast.training.compress import magnitude_masks, nonzero_params
-from forecast.training.trainer import fit, predict
+from forecast.training.trainer import fit, predict, predict_batch
 from forecast.utils.common import DAY, REPO, device_info, git_sha, interval_seconds, seed_everything
 from forecast.utils.gpuload import GpuLoad
 from forecast.utils.gpuload import summary as gpu_summary
@@ -170,6 +171,15 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             parent = load_model(init_dir / "fold0.pt").cfg
             mcfg = {k: parent.get(k, v) for k, v in mcfg.items()}
             lookback = max(lookback, int(mcfg["lookback"])) if teacher_dir else int(mcfg["lookback"])
+        # A ``quantize`` job trains nothing: it measures the int8 version of a finished run's fold models
+        # on the same validation rows, against the same baselines (``_int8_fold``). Its result has
+        # ``status: measured``, so it is never a champion, a holder, a parent or a teacher.
+        quant = job.get("quantize")
+        if quant:
+            if quant not in Q8.METHODS:
+                raise ValueError(f"quantize: {quant!r} is not one of {Q8.METHODS}")
+            if init_dir is None or job.get("teacher") or job.get("sparsity"):
+                raise ValueError("a quantize job needs init_from and takes no teacher or sparsity: it measures, it does not train")
         # How many symbols were asked for (``symbols`` further down is how many had usable history) and
         # the config's caveat about how the universe was chosen, so every result carries it.
         res["universe"] = {"requested": len(resolve_symbols(cfg["data"])),
@@ -195,6 +205,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             _need_gbdt(gb_losses, gb_info, ds, folds)
             clock.end("score")
         L_model, L_unc, L_har, L_tod, T_all, cov, ics, stats = [], [], [], [], [], [], [], []
+        L_float, q8 = [], []
         model = None
         load_source = None
         for k, f in enumerate(folds):
@@ -215,18 +226,24 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
                 teacher_pred = predict(teacher, tr["X"], tr["tab"], device)
                 del teacher
             clock.end("teacher")
-            masks = None
-            if job.get("sparsity"):
-                masks = magnitude_masks(model.to(device), float(job["sparsity"]))
-            # GPU utilisation while this fold trains (a measurement only: absent on CPU or when the
-            # machine offers no way to read it, and never a reason for the job to fail).
-            with GpuLoad(device) as load:
-                st = fit(model, tr, es, tcfg, Q, device, teacher_pred=teacher_pred, masks=masks,
-                         deadline=time.time() + per_fold)
-            st = {**st, **load.stats()}
-            load_source = load.source or load_source
-            clock.end("train")
-            pv = predict(model, va["X"], va["tab"], device)
+            if quant:
+                st, pv, pv_float, m8 = _int8_fold(model, ds, f, quant, out_dir, k, int(job.get("seed", 1337)),
+                                                  time.time() + per_fold)
+                L_float.append(M.pinball_rows(va["y"], pv_float, Q))
+                q8.append(m8)
+            else:
+                masks = None
+                if job.get("sparsity"):
+                    masks = magnitude_masks(model.to(device), float(job["sparsity"]))
+                # GPU utilisation while this fold trains (a measurement only: absent on CPU or when the
+                # machine offers no way to read it, and never a reason for the job to fail).
+                with GpuLoad(device) as load:
+                    st = fit(model, tr, es, tcfg, Q, device, teacher_pred=teacher_pred, masks=masks,
+                             deadline=time.time() + per_fold)
+                st = {**st, **load.stats()}
+                load_source = load.source or load_source
+                clock.end("train")
+                pv = predict(model, va["X"], va["tab"], device)
             L_model.append(M.pinball_rows(va["y"], pv, Q))
             L_unc.append(M.pinball_rows(va["y"], unc.predict(va["X"], va["tab"]), Q))
             L_har.append(M.pinball_rows(va["y"], har.predict(va["X"], va["tab"]), Q))
@@ -239,7 +256,8 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             ics.append(M.rank_ic(va["y"][:, 0, 0], pv[:, 0, 0, len(Q) // 2], ds.t[f.val]))
             stats.append({**st, "n_train": int(len(f.train)), "n_val": int(len(f.val))})
             clock.end("score")
-            save_model(model, out_dir / f"fold{k}.pt")
+            if not quant:   # no checkpoint: a measured run can never be found as a parent or teacher
+                save_model(model, out_dir / f"fold{k}.pt")
             clock.end("export")
         lm, lu, lh, tt = (np.concatenate(a) for a in (L_model, L_unc, L_har, T_all))
         # Each target is scored against the best baseline there is: the one with the lowest mean loss on
@@ -275,7 +293,15 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         ret_fair = _ret_fair(ret_m, ret_fair_bases, ret_fair_best, lm[..., 0].mean(1), tt, hmax)
         gb = _gbdt_record(gb_losses, gb_info, lm, classic, tt, hmax)
         clock.end("score")
-        onnx = export_onnx(model, out_dir / "model.onnx", n_tab)
+        if quant:
+            # The file a phone would load: the last fold's int8 model, as the float ``model.onnx`` of a
+            # trained run is its last fold's.
+            last = q8[-1]
+            shutil.copyfile(out_dir / f"fold{len(folds) - 1}.int8.onnx", out_dir / "model.onnx")
+            onnx = {"onnx_bytes": last["onnx_bytes"], "onnx_max_abs_diff": max(m["max_abs_diff"] for m in q8),
+                    "cpu_ms_per_forecast": last["cpu_ms_per_forecast"]}
+        else:
+            onnx = export_onnx(model, out_dir / "model.onnx", n_tab)
         model.to("cpu")
         peak = max(s["peak_vram_gb"] for s in stats)
         res.update({
@@ -299,6 +325,10 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             "peak_vram_gb": peak, **onnx,
         })
         res["fits_tier"] = fits_tier(res, tier)
+        if quant:
+            res["quantize"] = _int8_record(quant, job["init_from"], lm, np.concatenate(L_float), best_base, tt, hmax, q8)
+            res["train"] = {}            # nothing was trained
+            res["status"] = "measured"   # a measurement of another run: boards and proposals read "ok" only
         gpu_util = gpu_summary(stats, load_source)
         if gpu_util:
             res["gpu_util"] = gpu_util
@@ -309,6 +339,67 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         res["traceback"] = traceback.format_exc()[-2000:]
     res["minutes"] = round((time.time() - t0) / 60, 2)
     return res
+
+
+CALIBRATION_ROWS = 2048
+
+
+def _calibration(ds: Dataset, f, seed: int, rows: int = CALIBRATION_ROWS, batch: int = 256) -> tuple[np.ndarray, list[dict]]:
+    """Rows the activation ranges of a statically quantised model are taken from: a seeded sample of
+    the fold's TRAINING block (never its early-stopping slice or validation block, whose rows the int8
+    model is then scored on). Inputs only, no labels. Returns the dataset rows chosen and the batches."""
+    rng = np.random.default_rng(seed)
+    idx = np.sort(rng.choice(f.train, size=min(rows, len(f.train)), replace=False))
+    return idx, [{"x": np.asarray(ds.X[idx[i:i + batch]], np.float32), "tab": np.asarray(ds.tab[idx[i:i + batch]], np.float32)}
+                 for i in range(0, len(idx), batch)]
+
+
+def _int8_fold(model: PatchNet, ds: Dataset, f, method: str, out_dir: Path, k: int, seed: int,
+               deadline: float) -> tuple[dict, np.ndarray, np.ndarray, dict]:
+    """One fold of a ``quantize`` job: export the fold's float model, quantise it, and forecast the
+    fold's validation rows with both files through onnxruntime on the CPU. Returns the fold's stats, the
+    int8 forecasts, the float forecasts and the two files' size and latency."""
+    t0 = time.time()
+    n_tab = ds.tab.shape[1]
+    fp, ip = out_dir / f"fold{k}.float.onnx", out_dir / f"fold{k}.int8.onnx"
+    export_onnx(model, fp, n_tab)
+    idx, calib = _calibration(ds, f, seed + k) if method == "static" else (np.zeros(0, np.int64), None)
+    Q8.quantize(fp, ip, method, calib)
+    X, tab = ds.X.subset(f.val), ds.tab[f.val]
+    batch = predict_batch(model, cap=1024)
+    pv_float = Q8.ort_predict(fp, X, tab, batch, deadline)
+    pv = Q8.ort_predict(ip, X, tab, batch, deadline)
+    one = (np.asarray(X[:1], np.float32), np.asarray(tab[:1], np.float32))
+    mf, mi = Q8.measure(fp, *one), Q8.measure(ip, *one)
+    fp.unlink()
+    st = {"peak_vram_gb": 0.0, "seconds": round(time.time() - t0, 1), "calibration_rows": int(len(idx))}
+    return st, pv, pv_float, {**mi, "float_onnx_bytes": mf["onnx_bytes"], "float_cpu_ms_per_forecast": mf["cpu_ms_per_forecast"],
+                              "max_abs_diff": float(np.abs(pv - pv_float).max()) if len(pv) else 0.0}
+
+
+def _int8_record(method: str, parent: str, lm: np.ndarray, lf: np.ndarray, best_base: np.ndarray, t: np.ndarray,
+                 lag: int, q8: list[dict]) -> dict:
+    """The ``quantize`` block of a measured result. The result's own ``score`` / ``skill_*`` / ``pinball``
+    / ``dm`` are the int8 model's; ``float`` is the same fold models before quantisation, forecast
+    through onnxruntime on the same rows and scored against the same baselines; ``change`` is int8 minus
+    float (``*_loss``: relative change of the pinball loss, positive = int8 is worse) with a DM test of
+    the two models' losses against each other (negative statistic = int8 has the lower loss)."""
+    def skills(a: np.ndarray) -> tuple[float, float]:
+        return (float(1 - a[..., 0].mean() / best_base[..., 0].mean()), float(1 - a[..., 1].mean() / best_base[..., 1].mean()))
+    (sr8, sv8), (srf, svf) = skills(lm), skills(lf)
+    last = q8[-1]
+    return {"method": method, "parent": parent,
+            "float": {"ret_model": float(lf[..., 0].mean()), "vol_model": float(lf[..., 1].mean()), "skill_ret": srf,
+                      "skill_vol": svf, "score": 0.5 * srf + 0.5 * svf, "onnx_bytes": last["float_onnx_bytes"],
+                      "cpu_ms_per_forecast": last["float_cpu_ms_per_forecast"]},
+            "change": {"score": 0.5 * (sr8 - srf) + 0.5 * (sv8 - svf),
+                       "ret_loss": float(lm[..., 0].mean() / lf[..., 0].mean() - 1),
+                       "vol_loss": float(lm[..., 1].mean() / lf[..., 1].mean() - 1),
+                       "dm_ret": M.diebold_mariano(lm[..., 0].mean(1), lf[..., 0].mean(1), t, lag=lag),
+                       "dm_vol": M.diebold_mariano(lm[..., 1].mean(1), lf[..., 1].mean(1), t, lag=lag),
+                       "onnx_bytes": last["onnx_bytes"] / last["float_onnx_bytes"] - 1,
+                       "cpu_ms_per_forecast": last["cpu_ms_per_forecast"] / last["float_cpu_ms_per_forecast"] - 1},
+            "max_abs_diff": max(m["max_abs_diff"] for m in q8)}
 
 
 def _best(bases: dict, prefer: str) -> str:

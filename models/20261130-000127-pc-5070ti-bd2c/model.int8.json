@@ -1,0 +1,7 @@
+{
+  "measurement": "20261130-v1-v3-nano-int8-static-bd2c-file",
+  "parent": "20261130-000127-pc-5070ti-bd2c",
+  "method": "static",
+  "bytes": 72259,
+  "sha256": "d825694b27be36a1b6fa1e8fe229252a7b4b64323e8333dd49d06a8bc082acaf"
+}

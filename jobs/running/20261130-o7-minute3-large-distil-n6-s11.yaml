@@ -1,0 +1,12 @@
+id: 20261130-o7-minute3-large-distil-n6-s11
+tier: large
+kind: distill
+config: loop_minute
+teacher: 20261129-n6-minute3-mid-s11
+seed: 11
+note: 'minute-3: the large preset taught by the mid preset n6. Trained directly it
+  is -0.028 over 3 seeds (worse than every baseline); on the daily track distilling
+  is what made large work'
+origin: planner
+worker: pc-5070ti
+attempts: 1

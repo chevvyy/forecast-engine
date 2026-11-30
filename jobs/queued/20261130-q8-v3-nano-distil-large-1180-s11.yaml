@@ -1,8 +1,0 @@
-id: 20261130-q8-v3-nano-distil-large-1180-s11
-tier: nano
-kind: distill
-teacher: 20261129-220744-pc-5070ti-1180
-model: {lookback: 256, patch: 4, stride: 2, d_model: 32, n_blocks: 3, kernel: 25, ffn: 2, dropout: 0.2}
-seed: 11
-note: 'version 3: the nano holder''s shape taught by the large champion 1180 (+0.0053) instead of n1 (-0.0039); same seed as n5 (+0.0056)'
-origin: planner

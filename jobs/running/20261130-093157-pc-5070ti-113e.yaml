@@ -1,0 +1,15 @@
+tier: large
+kind: prune
+train:
+  batch_size: 2048
+  lr: 0.0003
+  max_epochs: 15
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+init_from: 20261129-220744-pc-5070ti-1180
+sparsity: 0.3
+seed: 13471
+note: 'confirm champion 20261130-r4-v3-large-prune30-1180-s12: seed 2 of 3'
+id: 20261130-093157-pc-5070ti-113e
+origin: worker
+worker: pc-5070ti
+attempts: 1

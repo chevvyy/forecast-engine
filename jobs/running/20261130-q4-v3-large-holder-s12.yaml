@@ -1,0 +1,22 @@
+id: 20261130-q4-v3-large-holder-s12
+tier: large
+kind: distill
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+model:
+  lookback: 256
+  patch: 8
+  stride: 4
+  d_model: 384
+  n_blocks: 4
+  kernel: 15
+  ffn: 2
+  dropout: 0.3
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 12
+note: 'version 3: 4th seed of the large holder''s configuration (+0.0045 over 3 seeds,
+  sd 0.0009), the only tier reported above zero'
+origin: planner
+worker: pc-5070ti
+attempts: 1

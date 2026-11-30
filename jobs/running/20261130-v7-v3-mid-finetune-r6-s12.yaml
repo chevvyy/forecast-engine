@@ -8,6 +8,8 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: 'third control pair on mid: t4''s job without the pruning, same parent r6 (+0.0040). t4 scored +0.0043.
-  Needs r6''s checkpoints in artifacts/ on the worker'
+note: 'third control pair on mid: t4''s job without the pruning, same parent r6 (+0.0040).
+  t4 scored +0.0043. Needs r6''s checkpoints in artifacts/ on the worker'
 origin: planner
+worker: pc-5070ti
+attempts: 1

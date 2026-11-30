@@ -9,6 +9,8 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: as t1 from a third parent, q4 (+0.0042). Needs q4's checkpoints in artifacts/ on the worker; without
-  them the job stays queued and the next cycle removes it
+note: as t1 from a third parent, q4 (+0.0042). Needs q4's checkpoints in artifacts/
+  on the worker; without them the job stays queued and the next cycle removes it
 origin: planner
+worker: pc-5070ti
+attempts: 1

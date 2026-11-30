@@ -1,0 +1,19 @@
+tier: nano
+kind: distill
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+teacher: 20261129-n6-minute3-mid-s11
+seed: 728850
+note: 'confirm champion 20261129-235948-pc-5070ti-c02c: seed 3 of 3'
+id: 20261130-000450-pc-5070ti-8e6b
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import statistics
 from pathlib import Path
 
@@ -237,6 +238,50 @@ def scored_against(r: dict) -> str:
     return f"{name(r.get('ret_baseline'), 'unconditional')} / {name(r.get('vol_baseline'), 'har or unconditional')}"
 
 
+# How far an int8 model's score may fall below its float parent's on the same validation rows and still
+# "hold" (quantize jobs, run_job). Written into loop/PLANNER.md on 2026-11-30 05:15, BEFORE the first real
+# measurement arrived: the tiers' seed sd on version 3, rounded. Not to be moved after looking.
+INT8_HOLDS = {"nano": -0.002, "mid": -0.002, "large": -0.001}
+_PLAIN_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")
+
+
+def measurements(results: list[dict], eval_version: int | str | None = None) -> list[dict]:
+    """int8 measurements (``status: measured``, quantize jobs) of finished runs of this version, one per
+    parent and method (the latest), in tier order. Display only: nothing here competes, is promoted or is
+    proposed from. Results are worker-written data: a row is taken only if its parent is a plain name of
+    an ``ok`` run of the same version and tier and every number is a finite number; anything else is
+    left out. ``holds`` = the score fell by no more than ``INT8_HOLDS`` of the tier; ``buys`` names what
+    the int8 file gains (a smaller file, a faster forecast on the measuring machine's CPU)."""
+    def num(v: object) -> float | None:
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+    ok = {r.get("id"): r for r in results if r.get("status") == "ok" and isinstance(r.get("id"), str)
+          and (eval_version is None or r.get("eval_version", 1) == eval_version)}
+    champs = {c["id"] for c in champions(results, eval_version).values()}
+    rows: dict[tuple, dict] = {}
+    for r in sorted((r for r in results if r.get("status") == "measured"), key=lambda r: str(r.get("finished", ""))):
+        q = r.get("quantize") if isinstance(r.get("quantize"), dict) else {}
+        fl, chg = (q.get(k) if isinstance(q.get(k), dict) else {} for k in ("float", "change"))
+        parent, method, tier = q.get("parent"), q.get("method"), r.get("tier")
+        if eval_version is not None and r.get("eval_version", 1) != eval_version:
+            continue
+        if not isinstance(parent, str) or not _PLAIN_ID.fullmatch(parent) or parent not in ok:
+            continue
+        if method not in ("static", "dynamic") or tier not in INT8_HOLDS or ok[parent].get("tier") != tier:
+            continue
+        v = {"float_score": num(fl.get("score")), "score": num(r.get("score")), "change": num(chg.get("score")),
+             "float_bytes": num(fl.get("onnx_bytes")), "bytes": num(r.get("onnx_bytes")),
+             "float_ms": num(fl.get("cpu_ms_per_forecast")), "ms": num(r.get("cpu_ms_per_forecast")),
+             "ret_loss": num(chg.get("ret_loss")), "vol_loss": num(chg.get("vol_loss"))}
+        if any(x is None for x in v.values()) or v["float_bytes"] <= 0 or v["float_ms"] <= 0:
+            continue
+        buys = [w for w, yes in (("smaller file", v["bytes"] < v["float_bytes"]),
+                                 ("faster forecast", v["ms"] < v["float_ms"])) if yes]
+        rows[(TIERS.index(tier), parent, method)] = {
+            **v, "tier": tier, "parent": parent, "method": method, "champion": parent in champs,
+            "limit": INT8_HOLDS[tier], "holds": v["change"] >= INT8_HOLDS[tier], "buys": buys}
+    return [rows[k] for k in sorted(rows)]
+
+
 def render(results: list[dict], eval_version: int | None = None, min_seeds: int = 3,
            z: float = PROMOTE_Z) -> str:
     ok = [r for r in results if r.get("status") == "ok"
@@ -269,6 +314,24 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
                 f"| {scored_against(r)} | {r['dm']['all'][1]:.3f} | {r['params']:,} | {r['onnx_bytes'] / 1024:.0f} "
                 f"| {r['cpu_ms_per_forecast']} | {r['peak_vram_gb']} |")
     lines += [row(ch[t]) for t in TIERS if t in ch] or ["| (none yet) | | | | | | | | | | |"]
+    int8 = measurements(results, eval_version)
+    if int8:
+        lines += ["", "## int8 versions of finished runs (measured, not ranked)", "",
+                  "A quantize job trains nothing: it quantises a finished run's fold models to int8 and scores",
+                  "them on the same validation rows, against the same baselines, next to the float models. 'Holds'",
+                  "= the score fell by no more than the tier's limit, which was fixed before the first measurement",
+                  "(nano and mid 0.002, large 0.001). File size is the ONNX file; forecast time is one forecast on",
+                  "one CPU thread of the machine that measured (a desktop CPU, not a phone). None of these is a",
+                  "run: no champion, holder, parent or teacher is ever an int8 file.", "",
+                  "| Tier | Parent run | Method | Float score | int8 score | Change | Return loss | Vol loss | Holds "
+                  "| File KB (float -> int8) | Forecast ms (float -> int8) | Buys |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        lines += [f"| {m['tier']} | {m['parent']}{' (champion)' if m['champion'] else ''} | {m['method']} "
+                  f"| {m['float_score']:+.4f} | {m['score']:+.4f} | {m['change']:+.4f} | {m['ret_loss']:+.2%} "
+                  f"| {m['vol_loss']:+.2%} | {'yes' if m['holds'] else 'NO'} "
+                  f"| {m['float_bytes'] / 1024:.0f} -> {m['bytes'] / 1024:.0f} ({m['bytes'] / m['float_bytes'] - 1:+.0%}) "
+                  f"| {m['float_ms']:.3f} -> {m['ms']:.3f} ({m['ms'] / m['float_ms'] - 1:+.0%}) "
+                  f"| {', '.join(m['buys']) or 'nothing'} |" for m in int8]
     for t in TIERS:
         top = sorted((r for r in ok if r["tier"] == t), key=lambda r: -r["score"])[:10]
         if top:
@@ -326,7 +389,6 @@ def closed_note(version: int | str, current: int | str) -> str:
 
 if __name__ == "__main__":
     import argparse
-    import re
 
     from forecast.loop.run_job import load_cfg
 

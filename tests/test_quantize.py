@@ -8,7 +8,7 @@ import yaml
 from test_loop import _setup
 
 from forecast.loop import run_job as rj
-from forecast.loop.leaderboard import champions, load_results, render
+from forecast.loop.leaderboard import INT8_HOLDS, champions, load_results, measurements, render
 from forecast.loop.worker import Git, step
 from forecast.serving import quantize as q8
 
@@ -52,6 +52,14 @@ def test_a_quantize_job_scores_the_int8_model_next_to_the_float_one_and_never_co
     assert champions([*load_results(a), best])["mid"]["id"] == parent["id"]
     board = render(load_results(a))
     assert "z1" not in board and "2 int8 measurements" in board and "0 failed" in board
+    # Shown under the champions as measurements of their parent, never under their own id.
+    rows = measurements(load_results(a))
+    assert [(m["parent"], m["method"], m["champion"]) for m in rows] == [(parent["id"], "dynamic", True), (parent["id"], "static", True)]
+    for m in rows:
+        z = res["z1" if m["method"] == "static" else "z2"]
+        assert m["change"] == pytest.approx(z["quantize"]["change"]["score"]) and m["bytes"] == z["onnx_bytes"]
+        assert m["holds"] == (m["change"] >= -0.002) and m["limit"] == -0.002
+    assert "## int8 versions of finished runs" in board and board.count(f"| mid | {parent['id']} (champion) |") == 2
     # The worker goes on inventing jobs with measured results among the results.
     assert " ok " in step("wa", ["mid"], ga, rng, repo=a, device="cpu", allow_cpu=True)
 
@@ -110,3 +118,42 @@ def test_scoring_stops_at_the_deadline(tmp_path):
         q8.ort_predict(path, x, tab, batch=2, deadline=time.time() - 1)
     res = rj.run_job({"id": "z1", "tier": "nano", "init_from": "t1", "quantize": "dynamic", "max_minutes": 0}, cfg, a, "cpu")
     assert res["status"] == "error" and "TimeoutError" in res["error"]
+
+
+def test_the_board_takes_only_well_formed_measurements_and_judges_them_by_the_limits_fixed_beforehand():
+    """Results are worker-written data, and the limits were written down before the first real number."""
+    assert INT8_HOLDS == {"nano": -0.002, "mid": -0.002, "large": -0.001}
+
+    def run(i, tier, score, version=3):
+        return {"id": i, "status": "ok", "fits_tier": True, "tier": tier, "score": score, "eval_version": version,
+                "skill_ret": 0.0, "skill_vol": 2 * score, "dm": {"all": [0.0, 0.5]}, "params": 1, "onnx_bytes": 102400,
+                "cpu_ms_per_forecast": 1.0, "peak_vram_gb": 0.1, "job": {"seed": 1}}
+
+    def m8(i, tier, parent, change, size=51200, ms=2.0, method="static", version=3, finished="2026-11-30T01:00:00+00:00", **over):
+        r = {"id": i, "status": "measured", "tier": tier, "eval_version": version, "score": 0.005 + change,
+             "onnx_bytes": size, "cpu_ms_per_forecast": ms, "finished": finished,
+             "quantize": {"parent": parent, "method": method, "change": {"score": change, "ret_loss": 0.001, "vol_loss": 0.002},
+                          "float": {"score": 0.005, "onnx_bytes": 102400, "cpu_ms_per_forecast": 1.0}}}
+        r.update(over)
+        return r
+
+    runs = [run("big", "large", 0.005), run("big2", "large", 0.004), run("small", "nano", 0.005), run("old", "nano", 0.9, version=2)]
+    good = [m8("a", "large", "big", -0.0010), m8("b", "large", "big2", -0.0011, size=102400, ms=0.5),
+            m8("c", "nano", "small", -0.0020, size=122880, ms=1.5, method="dynamic"),
+            m8("c0", "nano", "small", -0.5, method="dynamic", finished="2026-11-29T01:00:00+00:00")]   # an earlier measurement: replaced
+    bad = [m8("d", "large", "nobody", 0.0), m8("e", "large", "small", 0.0), m8("f", "nano", "old", 0.0),
+           m8("g", "large", "big", 0.0, method="int4"), m8("h", "large", "big", float("nan")),
+           m8("i", "large", "big", 0.0, quantize="static"), m8("j", "large", "big | x", 0.0),
+           m8("k", "large", "big", 0.0, version=2), m8("l", "large", "big", 0.0, onnx_bytes="9"),
+           m8("m", "huge", "big", 0.0), m8("n", "large", "big", True)]
+    rows = measurements(runs + good + bad, 3)
+    assert [(m["tier"], m["parent"], m["method"], m["holds"], m["buys"], m["champion"]) for m in rows] == [
+        ("nano", "small", "dynamic", True, [], True),
+        ("large", "big", "static", True, ["smaller file"], True),
+        ("large", "big2", "static", False, ["faster forecast"], False)]
+    board = render(runs + good + bad, 3)
+    assert "| nano | small (champion) | dynamic | +0.0050 | +0.0030 | -0.0020 | +0.10% | +0.20% | yes | 100 -> 120 (+20%) | 1.000 -> 1.500 (+50%) | nothing |" in board
+    assert "| large | big2 | static | +0.0050 | +0.0039 | -0.0011 | +0.10% | +0.20% | NO |" in board
+    assert "nobody" not in board and "big | x" not in board
+    assert "int8 versions" not in render(runs, 3)                       # no measurement, no section
+    assert champions(runs + good + bad, 3)["large"]["id"] == "big"       # and they still never compete

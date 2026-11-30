@@ -8,6 +8,8 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: 'second control pair on mid: r1''s job without the pruning, same parent n2 (+0.0049). r1 scored
-  +0.0054. First pair (q2): pruned +0.0041, not pruned +0.0027'
+note: 'second control pair on mid: r1''s job without the pruning, same parent n2 (+0.0049).
+  r1 scored +0.0054. First pair (q2): pruned +0.0041, not pruned +0.0027'
 origin: planner
+worker: pc-5070ti
+attempts: 1

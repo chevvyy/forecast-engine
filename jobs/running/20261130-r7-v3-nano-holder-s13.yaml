@@ -12,7 +12,9 @@ model:
   ffn: 2
   dropout: 0.2
 seed: 13
-note: 'version 3: 5th seed of the nano holder''s configuration (+0.0038 over 4 seeds, sd 0.0019;
-  volatility skill positive in all four, DM p < 0.05 in three). One more seed before saying
-  it holds across seeds'
+note: 'version 3: 5th seed of the nano holder''s configuration (+0.0038 over 4 seeds,
+  sd 0.0019; volatility skill positive in all four, DM p < 0.05 in three). One more
+  seed before saying it holds across seeds'
 origin: planner
+worker: pc-5070ti
+attempts: 1

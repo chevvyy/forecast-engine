@@ -1,0 +1,7 @@
+{
+  "measurement": "20261130-v2-v3-mid-int8-static-r1-file",
+  "parent": "20261130-r1-v3-mid-prune30-n2-s12",
+  "method": "static",
+  "bytes": 124068,
+  "sha256": "0f1e389b6b5828aea02783918ec1e8dfba6982851940e4acfa6de53d55a8fb54"
+}

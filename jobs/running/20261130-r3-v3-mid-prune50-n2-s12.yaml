@@ -9,6 +9,8 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: second sparsity level for the mid champion on version 3 (50%; version 2 lost nothing
-  at 50% with the teacher)
+note: second sparsity level for the mid champion on version 3 (50%; version 2 lost
+  nothing at 50% with the teacher)
 origin: planner
+worker: pc-5070ti
+attempts: 1

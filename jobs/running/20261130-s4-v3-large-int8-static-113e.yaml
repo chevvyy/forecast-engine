@@ -1,0 +1,13 @@
+id: 20261130-s4-v3-large-int8-static-113e
+tier: large
+kind: quantize
+init_from: 20261130-093157-pc-5070ti-113e
+quantize: static
+min_vram_gb: 0
+seed: 11
+note: 'as s1 for the large champion 113e (9.6 MB float; about 2.6 MB as int8). The
+  GPU idles while this runs on the CPU: about 280,000 validation rows through a 2.4M-parameter
+  model twice, estimated 10 to 40 minutes depending on cores'
+origin: planner
+worker: pc-5070ti
+attempts: 1

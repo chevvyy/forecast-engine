@@ -1,0 +1,20 @@
+id: 20261129-p2-v4-mid-born-again-k25-s11
+tier: mid
+kind: distill
+teacher: 20261129-p1-v4-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  ffn: 2
+  dropout: 0.2
+  kernel: 25
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 11
+note: 'version 4: the mid holder''s configuration (kernel 25), distilled from p1; n2 is the same seed
+  without the new inputs'
+origin: planner

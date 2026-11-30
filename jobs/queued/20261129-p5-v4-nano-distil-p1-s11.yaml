@@ -1,0 +1,16 @@
+id: 20261129-p5-v4-nano-distil-p1-s11
+tier: nano
+kind: distill
+teacher: 20261129-p1-v4-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 32
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.2
+seed: 11
+note: 'version 4: the nano holder''s configuration, distilled from p1; pair of n5'
+origin: planner

@@ -1,0 +1,19 @@
+id: 20261129-p4-v4-large-distil-p3-s11
+tier: large
+kind: distill
+teacher: 20261129-p3-v4-mid-born-again-k15-s11
+model:
+  lookback: 256
+  patch: 8
+  stride: 4
+  d_model: 384
+  n_blocks: 4
+  kernel: 15
+  ffn: 2
+  dropout: 0.3
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 11
+note: 'version 4: the large holder''s configuration, distilled from p3; pair of n4'
+origin: planner

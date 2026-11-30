@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 0 finished runs. All versions: 2226 runs recorded, 1065 failed, 1161 finished under other versions (not comparable, not shown).
+Evaluation version 4: 0 finished runs. All versions: 2252 runs recorded, 1065 failed, 1187 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run

@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 0 finished runs. All versions: 2226 runs recorded, 1065 failed, 1161 finished under other versions (not comparable, not shown).
+Evaluation version minute-3: 10 finished runs. All versions: 2252 runs recorded, 1065 failed, 1177 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -13,4 +13,73 @@ biased upward by the number of runs tried; only the final holdout settles it.
 
 | Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|---|
-| (none yet) | | | | | | | | | | |
+| nano | 20261129-235948-pc-5070ti-c02c | +0.0055 | +0.0012 | +0.0099 | har_tod_scaled / gbdt | 0.116 | 10,984 | 56 | 0.062 | 0.097 |
+| mid | 20261129-233116-pc-5070ti-70d1 | +0.0044 | -0.0016 | +0.0104 | har_tod_scaled / gbdt | 0.585 | 70,120 | 290 | 0.108 | 0.124 |
+| large | 20261129-233237-pc-5070ti-ff33 | -0.0252 | -0.0116 | -0.0387 | har_tod_scaled / gbdt | 0.001 | 2,199,080 | 8610 | 2.06 | 1.502 |
+
+## Top nano runs
+
+| Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nano | 20261129-235948-pc-5070ti-c02c | +0.0055 | +0.0012 | +0.0099 | har_tod_scaled / gbdt | 0.116 | 10,984 | 56 | 0.062 | 0.097 |
+| nano | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | +0.0006 | +0.0069 | har_tod_scaled / gbdt | 0.315 | 10,984 | 56 | 0.055 | 0.097 |
+| nano | 20261130-000450-pc-5070ti-8e6b | +0.0024 | +0.0009 | +0.0038 | har_tod_scaled / gbdt | 0.489 | 10,984 | 56 | 0.061 | 0.097 |
+
+## Top mid runs
+
+| Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mid | 20261129-233116-pc-5070ti-70d1 | +0.0044 | -0.0016 | +0.0104 | har_tod_scaled / gbdt | 0.585 | 70,120 | 290 | 0.108 | 0.124 |
+| mid | 20261129-n7-minute3-mid-patch16-k25-lb60-s12 | +0.0041 | -0.0010 | +0.0092 | har_tod_scaled / gbdt | 0.548 | 70,120 | 290 | 0.124 | 0.124 |
+| mid | 20261129-232941-pc-5070ti-8e00 | -0.0000 | -0.0017 | +0.0016 | har_tod_scaled / gbdt | 0.725 | 70,120 | 290 | 0.106 | 0.124 |
+| mid | 20261129-n6-minute3-mid-s11 | -0.0013 | +0.0024 | -0.0050 | har_tod_scaled / gbdt | 0.796 | 65,512 | 272 | 0.195 | 0.458 |
+
+## Top large runs
+
+| Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
+|---|---|---|---|---|---|---|---|---|---|---|
+| large | 20261129-233237-pc-5070ti-ff33 | -0.0252 | -0.0116 | -0.0387 | har_tod_scaled / gbdt | 0.001 | 2,199,080 | 8610 | 2.06 | 1.502 |
+| large | 20261129-215929-pc-5070ti-cc93 | -0.0271 | -0.0204 | -0.0338 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.053 | 1.502 |
+| large | 20261129-214710-pc-5070ti-5e22 | -0.0324 | -0.0129 | -0.0519 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.091 | 1.502 |
+
+## Configurations by seed mean
+
+One row per configuration (same shape, training settings, teacher / parent) that ran with at
+least 2 different seeds, ranked by the mean over its seeds: the tables above rank single runs,
+and the best single run is the luckiest seed. A score difference smaller than the sd column is
+noise. Up to 10 per tier. Still selected on the validation folds, like everything here.
+
+### nano
+
+| Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
+|---|---|---|---|---|---|---|---|---|
+| +0.0039 | 0.0016 | 3 | +0.0024 | +0.0055 | +0.0009 | +0.0068 | 20261129-235948-pc-5070ti-c02c | distilled from 20261129-n6-minute3-mid-s11 |
+
+### mid
+
+| Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
+|---|---|---|---|---|---|---|---|---|
+| +0.0028 | 0.0025 | 3 | -0.0000 | +0.0044 | -0.0014 | +0.0070 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 |
+
+### large
+
+| Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
+|---|---|---|---|---|---|---|---|---|
+| -0.0282 | 0.0038 | 3 | -0.0324 | -0.0252 | -0.0150 | -0.0415 | 20261129-233237-pc-5070ti-ff33 | trained directly |
+
+## Tier holders after seed noise
+
+The configuration that holds each tier when a newcomer needs 3 seeds and a value
+above the holder's by more than 2 standard errors of the difference (noise = median seed
+sd of the tier's confirmed configurations). Workers mutate, distil and prune from these, not
+from the luckiest single run. 'Value' is the seed mean, except for a prune or finetune of one
+parent run: its seeds share that run's weights, so the parent run's luck (its score minus its
+own configuration's value) is taken off and it counts as 1 draw. 'Inside the margin' lists
+confirmed configurations with a higher value that did not clear it: not shown to be better,
+not shown to be worse.
+
+| Tier | Value | Mean score | sd | Seeds | Draws | Best run | How it was made | Noise | Margin | Inside the margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nano | +0.0039 | +0.0039 | 0.0016 | 3 | 3 | 20261129-235948-pc-5070ti-c02c | distilled from 20261129-n6-minute3-mid-s11 | 0.0016 | 0.0026 | - |
+| mid | +0.0028 | +0.0028 | 0.0025 | 3 | 3 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 | 0.0025 | 0.0040 | - |
+| large | -0.0282 | -0.0282 | 0.0038 | 3 | 3 | 20261129-233237-pc-5070ti-ff33 | trained directly | 0.0038 | 0.0061 | - |

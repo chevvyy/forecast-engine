@@ -10,7 +10,10 @@ train:
   batch_size: 2048
 seed: 12
 note: second round on large from a fourth parent, fc25 (+0.0035, the holder configuration's
-  weakest seed). Three parents gave +0.0053 -> +0.0068 (mean of 4), +0.0046 -> +0.0057, +0.0042
-  -> +0.0065, volatility DM p < 0.002 from each. Needs fc25's checkpoints in artifacts/ on the
-  worker; without them the job stays queued and the next cycle removes it
+  weakest seed). Three parents gave +0.0053 -> +0.0068 (mean of 4), +0.0046 -> +0.0057,
+  +0.0042 -> +0.0065, volatility DM p < 0.002 from each. Needs fc25's checkpoints
+  in artifacts/ on the worker; without them the job stays queued and the next cycle
+  removes it
 origin: planner
+worker: pc-5070ti
+attempts: 1

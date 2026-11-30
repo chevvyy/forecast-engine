@@ -1,0 +1,10 @@
+id: 20261130-q5-v3-nano-prune30-cc88-s12
+tier: nano
+kind: prune
+init_from: 20261129-225048-pc-5070ti-cc88
+sparsity: 0.3
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train: {lr: 0.0003, max_epochs: 15}
+seed: 12
+note: 'version 3: the 30% prune + finetune that gave +0.0073 from n5 (the best seed, +0.0056), here from another seed of the same configuration (+0.0029). Does the second round add about +0.002 from any parent, as on minute-2 (k4 to k7), or was it n5''s luck? Needs the parent''s checkpoints in artifacts/ on the worker; without them the job stays queued'
+origin: planner

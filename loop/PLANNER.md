@@ -21,7 +21,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
 ## Each cycle
 1. **Sync and test.** Check out `loop`, install deps, run `pytest -q` and `ruff check .`.
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
-   `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped.
+   `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
+   and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
+   test in `tests/test_serving.py` is skipped. With all of them: 114 tests, none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -90,8 +92,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    kernel 15 with 7 seeds each: +0.0453 against +0.0431, margin 0.0019), large c6bc; minute-2: nano
    4c4b, mid `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6. Versions 3 / minute-3 have no
    holder yet; their chain is n1 -> n2, n3, n5 and n3 -> n4 (daily), n6 -> n7, n8 (minute): keep those
-   teachers once they are champions' teachers. The version-2 folders stay for now: they are the only
-   trained models the serving item could load).
+   teachers once they are champions' teachers. The closed versions' folders stay as the record of
+   their boards; serving (2026-11-29 21:15) loads the CURRENT version's champions only, so a tier
+   whose champion folder is missing is simply not served: never remove a current champion's folder).
    "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
    committed (only champions are): a folder that was runner-up and no longer is goes.
    Keep a run that is the `teacher` or the pruned parent (`init_from`) of a tier's champion or holder
@@ -782,6 +785,37 @@ version, so the chains were re-run (n1 to n8).
 - [ ] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
       `models/` and returns quantiles + its validation metrics; then, on a `loop` branch of
       forecast-chat, a provider that calls it. Code only; deployment is Dev's or his cluster agent's.
+      (1) [x] the app (done 2026-11-29 21:15). `serving/forecaster.py`: per tier, the champion of the
+      track's current `eval.version` whose `models/<id>/model.onnx` is committed, run through
+      onnxruntime (no torch in the serving path; a test keeps it so). `Forecaster.forecast(symbol,
+      tier)` builds the inputs at the symbol's LAST bar with the training code's own per-bar function
+      (`latest_inputs`; two leakage-marked tests cut the bars at a training row's bar and require the
+      row bit for bit, daily and minute, session opens included) and returns, per horizon, quantiles
+      of the log return and of realized volatility in real units (model output x rv20 x sqrt(h)),
+      `as_of` / `known_from`, `last_close` as a reference (no price target, ADR-0001), and the run's
+      validation metrics from its result file: score, skills, baselines scored against, DM p, 80%
+      coverage, how many runs the champion was picked from, and its configuration's seed mean (marked
+      as one draw for a prune). `serving/api.py`: `GET /health`, `/models`, `/forecast/{symbol}?tier=`;
+      GET only, localhost by default, `python -m forecast.serving.api --config loop|loop_minute`.
+      New optional extra `serving` (`fastapi`, `uvicorn`, moved out of `planned`), so a worker's
+      `uv sync` installs nothing new. Result files are worker-written data: only typed numbers are
+      taken from them, and a run id that is not a plain name is not opened. Judgement calls, mine:
+      (a) the holdout: a forecast is made at the last bar only and there is no date parameter, so its
+      label bars do not exist and nothing served can be scored against the holdout slice; the window
+      it reads does lie in that slice when the bars are the loop's pinned ones. No label is built, no
+      loss computed. If Dev reads rule 1 as "no bar of the slice may even be an input", the default
+      bars loader must go and only bars after `data.end` may be served: say so and I change it.
+      (b) the default bars are the loop's pinned ones, so out of the box a forecast is as of
+      2026-11-25; fresh bars are `Forecaster(bars=...)`, a deployment decision (which source, which
+      keys, how often). (c) it serves the single-run champion, as the item says, and quotes the seed
+      mean next to its score. Checked here against the six committed champions (daily 3, minute-3)
+      with synthetic bars: all load and answer in 6 to 60 ms. Never run on real bars (the planner has
+      no keys) and never deployed. Not built: authentication, rate limits, a predictions table,
+      monitoring, cross-sectional / sector inputs (a config with them on is refused at start).
+      (2) [ ] the forecast-chat provider, on branch `loop` of `chevvyy/forecast-chat` (the only other
+      place the planner may push): read that repo's provider interface first; call `/forecast` and
+      `/models`; present ranges and the validation metrics, never a single price target, and carry the
+      disclaimer through. Next cycle's code item.
 - [ ] Phone tier: int8 quantisation and structured (channel) pruning, each kept only if skill holds.
 - [ ] Result cards (`experiments/cards/`) for each champion; ADRs for design changes.
 - [ ] Model variants behind the same interface: attention (PatchTST-style) block, ensembles of fold

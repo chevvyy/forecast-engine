@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 15 finished runs. All versions: 2260 runs recorded, 1065 failed, 1180 finished under other versions (not comparable, not shown).
+Evaluation version 3: 23 finished runs. All versions: 2275 runs recorded, 1065 failed, 1187 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -25,7 +25,11 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | nano | 20261130-000645-pc-5070ti-0292 | +0.0073 | +0.0047 | +0.0100 | gbdt / gbdt | 0.000 | 19,454 | 92 | 0.163 | 0.651 |
 | nano | 20261130-000947-pc-5070ti-e2c5 | +0.0069 | +0.0046 | +0.0092 | gbdt / gbdt | 0.001 | 19,454 | 92 | 0.156 | 0.651 |
 | nano | 20261129-n5-v3-nano-distil-n1-s11 | +0.0056 | +0.0035 | +0.0078 | gbdt / gbdt | 0.006 | 19,454 | 92 | 0.156 | 0.651 |
+| nano | 20261130-030232-pc-5070ti-fee5 | +0.0039 | +0.0015 | +0.0062 | gbdt / gbdt | 0.105 | 19,454 | 92 | 0.159 | 0.652 |
+| nano | 20261130-020754-pc-5070ti-3cf8 | +0.0033 | -0.0009 | +0.0076 | gbdt / gbdt | 0.354 | 19,454 | 92 | 0.207 | 0.655 |
+| nano | 20261130-024200-pc-5070ti-388d | +0.0031 | -0.0016 | +0.0078 | gbdt / gbdt | 0.417 | 19,454 | 92 | 0.214 | 0.655 |
 | nano | 20261129-225048-pc-5070ti-cc88 | +0.0029 | -0.0012 | +0.0071 | gbdt / gbdt | 0.383 | 19,454 | 92 | 0.156 | 0.651 |
+| nano | 20261130-022023-pc-5070ti-7b18 | +0.0028 | -0.0005 | +0.0061 | gbdt / gbdt | 0.332 | 19,454 | 92 | 0.188 | 0.654 |
 | nano | 20261129-220333-pc-5070ti-72f0 | +0.0016 | -0.0025 | +0.0056 | gbdt / gbdt | 0.808 | 19,454 | 92 | 0.151 | 0.651 |
 
 ## Top mid runs
@@ -46,6 +50,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | large | 20261129-220744-pc-5070ti-1180 | +0.0053 | +0.0003 | +0.0104 | gbdt / gbdt | 0.093 | 2,450,718 | 9593 | 1.737 | 6.339 |
 | large | 20261129-n4-v3-large-distil-n3-s11 | +0.0046 | -0.0003 | +0.0095 | gbdt / gbdt | 0.119 | 2,450,718 | 9593 | 1.722 | 6.339 |
 | large | 20261129-225506-pc-5070ti-fc25 | +0.0035 | -0.0020 | +0.0090 | gbdt / gbdt | 0.352 | 2,450,718 | 9593 | 1.758 | 6.339 |
+| large | 20261130-031017-pc-5070ti-5e23 | -0.0056 | +0.0013 | -0.0125 | gbdt / gbdt | 0.146 | 2,450,718 | 9593 | 2.203 | 2.01 |
 
 ## Configurations by seed mean
 

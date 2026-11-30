@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 114 tests, none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 118 tests, none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -43,6 +43,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      `data/baselines/*.failed`): the job stopped before training, on purpose. Read the text, fix it
      (bump `gbdt.VERSION` so the failure is retried), or put it under Needs Dev; do not switch
      `baselines.gbdt` off to get scores, that changes the baselines (version bump).
+   - `status: measured` (since 2026-11-30 05:15) is neither `ok` nor a failure: a `quantize` job, the
+     int8 version of a finished run scored on the same rows (backlog 'Phone tier'). Read its `quantize`
+     block; it is on no board. A quantize job with `status: error` and "TimeoutError" ran out of its
+     tier's minutes on the CPU: that is a finding about the method's speed, not a fault to fix.
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
@@ -91,7 +95,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    `20261127-c1-distil-b1-nano-s11`, mid `20261129-020503-pc-5070ti-682e` (kernel 25 took the tier from
    kernel 15 with 7 seeds each: +0.0453 against +0.0431, margin 0.0019), large c6bc; minute-2: nano
    4c4b, mid `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6. Versions 3 / minute-3: holders by 2026-11-30 01:10 are
-   daily nano n5's configuration, mid n2's, large 1180's (teachers n1, n1, n3); minute nano c02c's, mid
+   daily nano n5's configuration, mid n2's, large 1180's (teachers n1, n1, n3; unchanged 2026-11-30 05:15, champions now bd2c, r1, 113e with parents n5, n2, 1180; n4 is the parent of queued t1); minute nano c02c's, mid
    70d1's, large 3a81's (teacher n6). Keep those runs and teachers, and n5 as the parent of the nano
    champion bd2c. The closed versions' folders stay as the record of
    their boards; serving (2026-11-29 21:15) loads the CURRENT version's champions only, so a tier
@@ -844,11 +848,52 @@ version, so the chains were re-run (n1 to n8).
   holdout), and report the loss next to the float model's; "skill holds" needs a number decided
   before looking (suggestion: within the tier's seed sd, 0.002 nano). Results on the worker are GPU
   jobs; the quantised scoring is CPU and could be a job kind the worker runs after a champion changes.
-  Open results the next cycle should read first: r1 to r4 (does the second training round add to mid
-  and large what it adds to nano, +0.0017 from each of three parents), r5 (a fourth nano parent),
-  r6 / r7 (6th mid and 5th nano holder seed; nano's volatility skill is positive in 4 of 4 seeds with
-  DM p < 0.05 in 3: with r7, say whether rule 4 holds on volatility, and only then message Dev).
+  Read 2026-11-30 05:15: r1 to r7 all ran. The second round is worth about +0.0012 on nano over four
+  parents (+0.0017, +0.0018, +0.0016, -0.0004), +0.0000 and +0.0032 on mid from two, +0.0016 on large
+  from one; t1 to t4 add parents on large and mid. Twice-trained nano meets rule 4 on volatility (DM p
+  < 0.05 from each of four independently trained parents; Dev was told 2026-11-30 05:25). The
+  once-trained nano holder does not by the every-seed reading (4 of 5 seeds).
 - [ ] Phone tier: int8 quantisation and structured (channel) pruning, each kept only if skill holds.
+      (1) [x] the int8 measurement as a job (done 2026-11-30 05:15). A job file with `quantize: static`
+      or `dynamic` and `init_from: <run>` trains nothing (`run_job._int8_fold`): per fold it exports
+      the parent's fold model, quantises it (`serving/quantize.py`, onnxruntime's own tools at their
+      defaults, only Conv / Gemm / MatMul; `static` = QDQ, per-channel weights, activation ranges from
+      2048 seeded TRAINING rows of the fold, leakage test), and forecasts the fold's validation rows
+      with the float file and the int8 file through onnxruntime on the CPU. The result's `score`,
+      skills, `pinball` and `dm` are the int8 model's against the same baselines (the loop's own
+      scoring code, same rows); its `quantize` block has `float` (the same fold models before
+      quantisation: equals the parent's recorded score to rounding, checkpoints are float16) and
+      `change` (int8 minus float: `score`, relative `ret_loss` / `vol_loss`, a DM test of int8 against
+      float, relative file size and single-thread forecast time). `status` is `measured`, never `ok`:
+      champions, holders, proposals, serving and the boards read `ok` only, no checkpoint is saved, so
+      it can never be a champion, parent or teacher; the board's first lines count such results.
+      Evaluation untouched, no version bump; a CPU dry run on synthetic data of a train, a distil, a
+      prune with teacher, an `evals_per_epoch` and two minute jobs is bit-identical before and after
+      (real LightGBM). 4 new tests (1 leakage); 118 pass (23 leakage). No new dependency
+      (`onnxruntime.quantization` needs `onnx`, already one).
+      **Decided before any real number: int8 "holds" if `quantize.change.score` is no worse than
+      -0.002 on nano and mid and -0.001 on large (the tiers' seed sd on version 3, rounded), and it is
+      kept only if it also buys something: a smaller file or a faster forecast.** Do not move these
+      after looking.
+      Seen in the dry run on the real champions' weights with synthetic bars (sizes and times are
+      real, losses are not): static int8 files are 72 KB against 94 KB (nano), 124 KB against 270 KB
+      (mid), 2.6 MB against 9.8 MB (large); a forecast is SLOWER on a desktop x86 CPU in every tier
+      (static +8% to +70%, dynamic about 10x: `ConvInteger`). A phone's ARM CPU may differ and cannot
+      be measured from here. So on nano, where the float file is already 92 KB, int8 has little to buy.
+      Never run on real bars. **Next cycle must check on the real machine (s1 to s4):** the worker
+      restarted on this commit and ordinary results keep arriving, none failed; s1 to s4 are
+      `measured` (an error naming `onnxruntime.quantization` or a Windows file lock is mine to fix;
+      "TimeoutError" on s2 is the finding that dynamic is too slow); `quantize.float.score` equals the
+      parent's score to about 0.0001 (if not, the float16 checkpoints or the ONNX export differ from
+      what was scored: say so before reading anything else); then `change.score` per tier against the
+      thresholds above, the DM test, the file sizes and times, and `minutes` (the GPU idles
+      meanwhile). Then decide per tier and write it down, also when the answer is "not worth it".
+      (2) [ ] if static int8 holds on mid or large: show `measured` results on the board (a short
+      section under the champions: parent, method, change in score, file size), and let serving load
+      an int8 file when asked. Not before (1) has real numbers.
+      (3) [ ] structured (channel) pruning: remove whole channels so the dense file really shrinks
+      (unstructured pruning does not, `training/compress.py`), finetune with the teacher, compare
+      with a model trained at that width from scratch (the distilled narrow preset is the control).
 - [ ] Result cards (`experiments/cards/`) for each champion; ADRs for design changes.
 - [ ] Model variants behind the same interface: attention (PatchTST-style) block, ensembles of fold
       models, then TiRex/Kronos challengers on the 5070 Ti (Phase 4 of docs/ROADMAP.md).

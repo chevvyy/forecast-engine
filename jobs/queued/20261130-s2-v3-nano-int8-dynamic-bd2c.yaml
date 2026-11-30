@@ -1,0 +1,11 @@
+id: 20261130-s2-v3-nano-int8-dynamic-bd2c
+tier: nano
+kind: quantize
+init_from: 20261130-000127-pc-5070ti-bd2c
+quantize: dynamic
+min_vram_gb: 0
+seed: 11
+note: 'as s1 with dynamic quantisation (int8 weights, activation ranges taken at run time; needs no calibration
+  rows). About ten times slower per forecast than float on a desktop CPU in the planner dry run, so it
+  may stop at the 15-minute budget: that is then the finding'
+origin: planner

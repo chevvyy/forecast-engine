@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 22 finished runs. All versions: 2293 runs recorded, 1065 failed, 1206 finished under other versions (not comparable, not shown).
+Evaluation version minute-3: 24 finished runs. All versions: 2312 runs recorded, 1065 failed, 1223 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -26,6 +26,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | nano | 20261130-061913-pc-5070ti-d2c7 | +0.0047 | +0.0006 | +0.0088 | har_tod_scaled / gbdt | 0.275 | 31,144 | 135 | 0.066 | 0.113 |
 | nano | 20261130-074526-pc-5070ti-bcdf | +0.0042 | +0.0011 | +0.0074 | har_tod_scaled / gbdt | 0.228 | 13,000 | 64 | 0.062 | 0.097 |
 | nano | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | +0.0006 | +0.0069 | har_tod_scaled / gbdt | 0.315 | 10,984 | 56 | 0.055 | 0.097 |
+| nano | 20261130-092608-pc-5070ti-4e57 | +0.0035 | -0.0016 | +0.0085 | har_tod_scaled / gbdt | 0.754 | 10,984 | 56 | 0.062 | 0.096 |
 | nano | 20261130-o8-minute3-nano-distil-70d1-s11 | +0.0030 | -0.0017 | +0.0077 | har_tod_scaled / gbdt | 0.840 | 10,984 | 56 | 0.071 | 0.091 |
 | nano | 20261130-001847-pc-5070ti-dcb1 | +0.0027 | +0.0015 | +0.0039 | har_tod_scaled / gbdt | 0.401 | 10,984 | 56 | 0.047 | 0.097 |
 | nano | 20261130-000450-pc-5070ti-8e6b | +0.0024 | +0.0009 | +0.0038 | har_tod_scaled / gbdt | 0.489 | 10,984 | 56 | 0.061 | 0.097 |
@@ -37,6 +38,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 |---|---|---|---|---|---|---|---|---|---|---|
 | mid | 20261129-233116-pc-5070ti-70d1 | +0.0044 | -0.0016 | +0.0104 | har_tod_scaled / gbdt | 0.585 | 70,120 | 290 | 0.108 | 0.124 |
 | mid | 20261129-n7-minute3-mid-patch16-k25-lb60-s12 | +0.0041 | -0.0010 | +0.0092 | har_tod_scaled / gbdt | 0.548 | 70,120 | 290 | 0.124 | 0.124 |
+| mid | 20261130-095922-pc-5070ti-9552 | +0.0027 | -0.0008 | +0.0063 | har_tod_scaled / gbdt | 0.707 | 70,120 | 290 | 0.127 | 0.123 |
 | mid | 20261129-232941-pc-5070ti-8e00 | -0.0000 | -0.0017 | +0.0016 | har_tod_scaled / gbdt | 0.725 | 70,120 | 290 | 0.106 | 0.124 |
 | mid | 20261130-001311-pc-5070ti-140c | -0.0007 | +0.0015 | -0.0030 | har_tod_scaled / gbdt | 0.840 | 55,464 | 236 | 0.141 | 0.112 |
 | mid | 20261129-n6-minute3-mid-s11 | -0.0013 | +0.0024 | -0.0050 | har_tod_scaled / gbdt | 0.796 | 65,512 | 272 | 0.195 | 0.458 |

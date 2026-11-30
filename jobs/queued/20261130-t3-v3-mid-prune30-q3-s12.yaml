@@ -1,0 +1,14 @@
+id: 20261130-t3-v3-mid-prune30-q3-s12
+tier: mid
+kind: prune
+init_from: 20261130-q3-v3-mid-holder-s13
+sparsity: 0.3
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'second round on mid from a third parent, q3 (+0.0008). n2 +0.0049 -> +0.0049 (mean of 3), q2 +0.0009
+  -> +0.0041: the two parents disagree on the size of the gain. Needs q3''s checkpoints in artifacts/'
+origin: planner

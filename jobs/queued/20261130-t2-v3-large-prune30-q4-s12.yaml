@@ -1,0 +1,14 @@
+id: 20261130-t2-v3-large-prune30-q4-s12
+tier: large
+kind: prune
+init_from: 20261130-q4-v3-large-holder-s12
+sparsity: 0.3
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: as t1 from a third parent, q4 (+0.0042). Needs q4's checkpoints in artifacts/ on the worker; without
+  them the job stays queued and the next cycle removes it
+origin: planner

@@ -7,3 +7,5 @@ min_vram_gb: 0
 seed: 11
 note: as v1 for the mid champion r1 (s3 measured -0.0003, 121 KB)
 origin: planner
+worker: pc-5070ti
+attempts: 1

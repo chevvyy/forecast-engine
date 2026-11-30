@@ -1,4 +1,5 @@
 """int8 measurement jobs (``quantize:`` in a job file): they score, they never train and never compete."""
+import json
 import random
 import time
 
@@ -8,6 +9,7 @@ import yaml
 from test_loop import _setup
 
 from forecast.loop import run_job as rj
+from forecast.loop import worker as wk
 from forecast.loop.leaderboard import INT8_HOLDS, champions, load_results, measurements, render
 from forecast.loop.worker import Git, step
 from forecast.serving import quantize as q8
@@ -157,3 +159,67 @@ def test_the_board_takes_only_well_formed_measurements_and_judges_them_by_the_li
     assert "nobody" not in board and "big | x" not in board
     assert "int8 versions" not in render(runs, 3)                       # no measurement, no section
     assert champions(runs + good + bad, 3)["large"]["id"] == "big"       # and they still never compete
+
+
+def test_a_static_measurement_that_holds_puts_the_int8_file_beside_the_champion_and_nowhere_else(tmp_path, monkeypatch):
+    """Backlog 'Phone tier' 2b: the file serving may load. Only for the tier's current champion, only
+    static, only while the latest measurement holds; never a run folder of its own."""
+    a, _ = _setup(tmp_path)
+    ga = Git(a, "loop")
+    rng = random.Random(1)
+    step("wa", ["mid"], ga, rng, repo=a, device="cpu", allow_cpu=True)
+    step("wa", ["mid"], ga, rng, repo=a, device="cpu", allow_cpu=True)
+    runs = sorted((r for r in load_results(a) if r["status"] == "ok"), key=lambda r: r["score"])
+    champ, other = runs[-1], runs[0]
+    assert champ["id"] != other["id"] and (a / "models" / champ["id"] / "model.onnx").is_file()
+    q = a / "jobs" / "queued"
+
+    def measure(name, parent, method="static"):
+        (q / f"{name}.yaml").write_text(yaml.safe_dump(
+            {"id": name, "tier": "mid", "kind": "quantize", "init_from": parent, "quantize": method}))
+        assert ga.publish("queue", ["jobs"])
+        assert step("wa", ["mid"], ga, rng, repo=a, device="cpu", allow_cpu=True).endswith(" measured")
+        return {r["id"]: r for r in load_results(a)}[name]
+
+    folder = a / "models" / champ["id"]
+    f, note = folder / q8.INT8_FILE, folder / q8.INT8_NOTE
+    before = sorted(p.name for p in (a / "models").iterdir())
+    monkeypatch.setattr(wk, "INT8_HOLDS", {"nano": -1.0, "mid": -1.0, "large": -1.0})   # tiny synthetic models: let it hold
+    # Not the champion, or not static: nothing is kept.
+    measure("z0", other["id"])
+    measure("z1", champ["id"], "dynamic")
+    assert not f.exists() and not list((a / "models").rglob("*int8*"))
+    # Static, the champion, holds: the file and its note, committed and pushed with the result.
+    z2 = measure("z2", champ["id"])
+    assert f.read_bytes() == (a / "artifacts" / "z2" / "model.onnx").read_bytes() and f.stat().st_size == z2["onnx_bytes"]
+    assert yaml.safe_load(note.read_text()) == {"measurement": "z2", "parent": champ["id"], "method": "static",
+                                                "bytes": z2["onnx_bytes"], "sha256": q8.sha256(f)}
+    assert ga.run("status", "--porcelain", "--", "models").stdout == ""
+    assert f"models/{champ['id']}/{q8.INT8_FILE}" in ga.run("show", "--name-only", "--format=", "HEAD").stdout
+    assert sorted(p.name for p in (a / "models").iterdir()) == before          # no folder of its own
+    assert sorted(p.name for p in folder.iterdir()) == ["fold0.pt", "fold1.pt", "fold2.pt", "model.int8.json",
+                                                        "model.int8.onnx", "model.onnx"]
+    assert rj.artifact_dir("z2", a) is None and champions(load_results(a))["mid"]["id"] == champ["id"]
+    results = load_results(a)
+    assert q8.kept_int8(folder, champ["id"], "mid", results, champ["eval_version"], -1.0)["id"] == "z2"
+    # Every link is checked by the reader: the limit, the tier, the version, the run, the bytes.
+    assert q8.kept_int8(folder, champ["id"], "mid", results, champ["eval_version"], z2["quantize"]["change"]["score"] + 1e-6) is None
+    assert q8.kept_int8(folder, champ["id"], "nano", results, champ["eval_version"], -1.0) is None
+    assert q8.kept_int8(folder, champ["id"], "mid", results, "other", -1.0) is None
+    assert q8.kept_int8(folder, other["id"], "mid", results, champ["eval_version"], -1.0) is None
+    assert q8.kept_int8(folder, champ["id"], "mid", [r for r in results if r["id"] != "z2"], champ["eval_version"], -1.0) is None
+    assert q8.kept_int8(folder, champ["id"], "mid", [dict(r, status="ok") if r["id"] == "z2" else r for r in results],
+                        champ["eval_version"], -1.0) is None
+    good = f.read_bytes()
+    f.write_bytes(good[:-1] + bytes([good[-1] ^ 1]))
+    assert q8.kept_int8(folder, champ["id"], "mid", results, champ["eval_version"], -1.0) is None
+    f.write_bytes(good)
+    for text in ("[]", "not json", json.dumps({"measurement": "../z2", "parent": champ["id"], "sha256": q8.sha256(f)})):
+        note.write_text(text)
+        assert q8.kept_int8(folder, champ["id"], "mid", results, champ["eval_version"], -1.0) is None
+    # A later measurement that does not hold takes the file away again: the latest one decides.
+    monkeypatch.setattr(wk, "INT8_HOLDS", {"nano": 1.0, "mid": 1.0, "large": 1.0})
+    measure("z3", champ["id"])
+    assert not f.exists() and not note.exists()
+    assert ga.run("status", "--porcelain", "--", "models").stdout == ""
+    assert sorted(p.name for p in folder.iterdir()) == ["fold0.pt", "fold1.pt", "fold2.pt", "model.onnx"]

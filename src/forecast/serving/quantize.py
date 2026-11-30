@@ -18,6 +18,10 @@ Conv / Gemm / MatMul are quantised.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import math
+import re
 import time
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -26,6 +30,57 @@ import numpy as np
 
 METHODS = ("dynamic", "static")
 OPS = ["Conv", "Gemm", "MatMul"]
+# The int8 file of a tier champion and the note that says which measurement it is the file of. Both sit
+# in the champion's own folder, ``models/<run>/``, next to the float ``model.onnx``: never a folder of
+# their own, so nothing can take an int8 file for a run (``kept_int8`` below, ``loop/worker.py``).
+INT8_FILE = "model.int8.onnx"
+INT8_NOTE = "model.int8.json"
+_PLAIN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,120}")
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_int8_note(folder: Path, measurement: str, parent: str) -> None:
+    """Say which ``quantize`` job made ``folder / INT8_FILE`` (written by the worker that measured it)."""
+    f = folder / INT8_FILE
+    note = {"measurement": measurement, "parent": parent, "method": "static", "bytes": f.stat().st_size,
+            "sha256": sha256(f)}
+    (folder / INT8_NOTE).write_text(json.dumps(note, indent=2) + "\n", encoding="utf-8")
+
+
+def kept_int8(folder: Path, run: str, tier: str, results: list[dict], version: int | str, limit: float) -> dict | None:
+    """The measured result behind ``folder / INT8_FILE`` if that file may stand in for the float model
+    of ``run``, else None. The note and the results are worker-written data, so every link is checked
+    here: the note names a ``measured`` result of this version and tier whose parent is ``run``, made
+    by static quantisation; the file is byte for byte the one the note was written for (sha256) and has
+    the size that result recorded; and the measurement holds (its change in score is a finite number
+    no worse than ``limit``, the tier's limit fixed before the first measurement)."""
+    f, n = folder / INT8_FILE, folder / INT8_NOTE
+    try:
+        if not f.is_file() or not n.is_file() or n.stat().st_size > 4096:
+            return None
+        note = json.loads(n.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(note, dict):
+        return None
+    mid, digest = note.get("measurement"), note.get("sha256")
+    if not isinstance(mid, str) or not _PLAIN_ID.fullmatch(mid) or not isinstance(digest, str):
+        return None
+    if note.get("parent") != run or digest != sha256(f):
+        return None
+    for r in results:
+        q = r.get("quantize") if isinstance(r.get("quantize"), dict) else {}
+        chg = q.get("change") if isinstance(q.get("change"), dict) else {}
+        c = chg.get("score")
+        if (r.get("id") == mid and r.get("status") == "measured" and r.get("eval_version", 1) == version
+                and r.get("tier") == tier and q.get("parent") == run and q.get("method") == "static"
+                and r.get("onnx_bytes") == f.stat().st_size
+                and isinstance(c, int | float) and not isinstance(c, bool) and math.isfinite(c) and c >= limit):
+            return r
+    return None
 
 
 def quantize(src: Path, dst: Path, method: str, calib: Iterable[dict] | None = None) -> None:

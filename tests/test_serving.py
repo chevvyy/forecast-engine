@@ -124,6 +124,62 @@ def test_forecast_is_the_champions_output_at_the_last_bar_in_real_units(served):
         fc.forecast("../x", "nano")
 
 
+def test_int8_is_served_only_when_asked_and_quotes_its_own_measurement(served, tmp_path, monkeypatch):
+    """Backlog 'Phone tier' 2b. Asked for, the champion's committed int8 file answers and the validation
+    numbers are the int8 measurement's; not asked for, nothing changes; a file that is not the measured
+    one is not loaded."""
+    from forecast.loop import worker as wk
+    from forecast.serving import forecaster as fmod
+    from forecast.serving.quantize import INT8_FILE, INT8_NOTE
+
+    src, cfg, res = served
+    repo = tmp_path / "repo"
+    shutil.copytree(src, repo)
+    float_before = Forecaster(repo).forecast("AAA", "nano")
+    job = {"id": "q8", "tier": "nano", "kind": "quantize", "init_from": "champ", "quantize": "static", "seed": 3}
+    m = run_job(job, cfg, repo=repo, device="cpu")
+    assert m["status"] == "measured", m.get("error")
+    write_json(repo / "results" / "q8.json", m)
+    loose = {"nano": -1.0, "mid": -1.0, "large": -1.0}     # a tiny synthetic model: let the measurement hold
+    monkeypatch.setattr(wk, "INT8_HOLDS", loose)
+    assert wk.keep_int8(job, m, {"nano": res}, repo)
+    folder = repo / "models" / "champ"
+    # Not asked for: the float model, and a response of exactly the shape and numbers it had before.
+    assert Forecaster(repo).forecast("AAA", "nano") == float_before
+    assert set(float_before["model"]) == {"run", "lookback", "params", "finished", "validation"}
+    # Asked for, but the measurement does not hold by the real limits or the limits are met: decided by INT8_HOLDS.
+    monkeypatch.setattr(fmod, "INT8_HOLDS", {"nano": 1.0, "mid": 1.0, "large": 1.0})
+    assert Forecaster(repo, int8=True).models["nano"]["precision"] == "float32"
+    monkeypatch.setattr(fmod, "INT8_HOLDS", loose)
+    fc = Forecaster(repo, int8=True)
+    out = fc.forecast("AAA", "nano")
+    mod = out["model"]
+    assert mod["run"] == "champ" and mod["precision"] == "int8" and fc.describe()["models"]["nano"]["precision"] == "int8"
+    v, z = mod["validation"], m["quantize"]
+    assert v["score"] == pytest.approx(m["score"]) and v["skill_volatility"] == pytest.approx(m["skill_vol"])
+    assert v["score"] != pytest.approx(res["score"], abs=1e-9) and "seed_mean" not in v
+    assert v["dm_p"]["vol"] == pytest.approx(m["dm"]["vol"][1]) and v["runs_selected_from"] == 3
+    assert mod["int8"]["measurement"] == "q8" and mod["int8"]["float_score"] == pytest.approx(z["float"]["score"])
+    assert mod["int8"]["change_score"] == pytest.approx(z["change"]["score"]) and mod["int8"]["limit"] == -1.0
+    assert mod["int8"]["file_bytes"] == (folder / INT8_FILE).stat().st_size
+    # The int8 model's own numbers: near the float forecast, and not the float forecast.
+    for a, b in zip(out["horizons"], float_before["horizons"], strict=True):
+        sc = max(b["volatility"])
+        assert np.allclose(a["return"], b["return"], atol=0.5 * sc) and np.allclose(a["volatility"], b["volatility"], rtol=0.5)
+    assert out["horizons"] != float_before["horizons"]
+    assert {k: out[k] for k in out if k not in ("horizons", "model")} == {
+        k: float_before[k] for k in float_before if k not in ("horizons", "model")}
+    # A file that is not byte for byte the measured one, or has no note, is not loaded: float, and it says so.
+    good = (folder / INT8_FILE).read_bytes()
+    (folder / INT8_FILE).write_bytes(good + b"\0")
+    tampered = Forecaster(repo, int8=True)
+    assert tampered.models["nano"]["precision"] == "float32" and tampered.models["nano"]["int8"] is None
+    assert tampered.forecast("AAA", "nano")["horizons"] == float_before["horizons"]
+    (folder / INT8_FILE).write_bytes(good)
+    (folder / INT8_NOTE).unlink()
+    assert Forecaster(repo, int8=True).models["nano"]["precision"] == "float32"
+
+
 def test_a_forecast_can_only_be_asked_for_the_last_bar():
     """No date parameter: a forecast whose label bars exist could be scored against the final holdout."""
     assert list(inspect.signature(Forecaster.forecast).parameters) == ["self", "symbol", "tier"]

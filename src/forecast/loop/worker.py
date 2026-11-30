@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import shutil
 import subprocess
@@ -21,9 +22,10 @@ from pathlib import Path
 import yaml
 
 from forecast.data import alpaca
-from forecast.loop.leaderboard import champions, load_results, promoted, promotion_settings
+from forecast.loop.leaderboard import INT8_HOLDS, champions, load_results, promoted, promotion_settings
 from forecast.loop.run_job import artifact_dir, job_cfg, load_cfg, run_job
 from forecast.models.patchnet import train_vram_gb
+from forecast.serving import quantize as q8
 from forecast.utils.common import REPO, device_info, release_vram, write_json
 from forecast.utils.gpuload import card_util
 
@@ -456,6 +458,8 @@ def step(name: str, tiers: list[str], git: Git, rng: random.Random, repo: Path =
         if size <= 80 * 2**20:
             shutil.copytree(repo / "artifacts" / job["id"], repo / "models" / job["id"], dirs_exist_ok=True)
             paths.append("models")
+    if keep_int8(job, res, ch, repo):
+        paths.append("models")
     heartbeat(name, info, repo, last=f"{job['id']} {res['status']}")
     msg = f"loop: {name} {job['id']} {res['status']}"
     if res["status"] == "ok":
@@ -463,6 +467,37 @@ def step(name: str, tiers: list[str], git: Git, rng: random.Random, repo: Path =
     if not git.publish(msg, paths):
         return f"could not push result for {job['id']} (kept locally in artifacts/)"
     return msg
+
+
+def keep_int8(job: dict, res: dict, champs: dict, repo: Path) -> bool:
+    """After a static ``quantize`` job on a tier's CURRENT champion: put the int8 file it made into the
+    champion's committed folder as ``models/<champion>/model.int8.onnx`` (the last fold's model, like
+    the float ``model.onnx`` beside it) with a note naming this measurement, if the measurement holds
+    (``leaderboard.INT8_HOLDS``, fixed before the first one); if it does not hold, take away a file an
+    earlier measurement left there: the latest measurement decides, as on the board. Serving loads the
+    file only when asked to (``Forecaster(int8=True)``) and then quotes this measurement's numbers.
+    Never a folder of its own and never a checkpoint: an int8 file cannot be taken for a run.
+    Returns True if ``models/`` changed. ``res`` is the result this process has just computed."""
+    q = res.get("quantize") if isinstance(res.get("quantize"), dict) else {}
+    tier, parent = job.get("tier"), job.get("init_from")
+    if res.get("status") != "measured" or q.get("method") != "static" or tier not in INT8_HOLDS:
+        return False
+    if not isinstance(parent, str) or not q8._PLAIN_ID.fullmatch(parent) or champs.get(tier, {}).get("id") != parent:
+        return False
+    folder, made = repo / "models" / parent, repo / "artifacts" / str(job["id"]) / "model.onnx"
+    if not (folder / "model.onnx").is_file():
+        return False                       # the champion's own files are not committed: nothing to sit beside
+    change = (q.get("change") or {}).get("score")
+    holds = (isinstance(change, int | float) and not isinstance(change, bool) and math.isfinite(change)
+             and change >= INT8_HOLDS[tier])
+    if holds and made.is_file():
+        shutil.copyfile(made, folder / q8.INT8_FILE)
+        q8.write_int8_note(folder, str(job["id"]), parent)
+        return True
+    had = [p for p in (folder / q8.INT8_FILE, folder / q8.INT8_NOTE) if p.exists()]
+    for p in had:
+        p.unlink()
+    return bool(had)
 
 
 def heartbeat(name: str, info: dict, repo: Path, last: str = "") -> None:

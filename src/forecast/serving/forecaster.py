@@ -39,7 +39,8 @@ import polars as pl
 import yaml
 
 from forecast.features.build import TAB, TAB_TOD, WARMUP, _returns, grid_runs, symbol_arrays, time_of_day
-from forecast.loop.leaderboard import TIERS, champions, configurations, load_results
+from forecast.loop.leaderboard import INT8_HOLDS, TIERS, champions, configurations, load_results
+from forecast.serving.quantize import INT8_FILE, kept_int8
 from forecast.utils.common import DAY, REPO, interval_seconds
 
 DISCLAIMER = "Research output of an experimental model. Not investment advice."
@@ -169,14 +170,36 @@ def validation(r: dict, results: list[dict], version: int | str) -> dict:
     return out
 
 
+def _int8_block(m: dict, limit: float) -> dict:
+    """What quantisation cost, from the measured result ``m`` (``run_job._int8_record``): the float
+    model's score on the same rows, the change (int8 minus float; ``*_loss`` relative, positive = int8
+    is worse), and the limit the change was held against."""
+    q = m.get("quantize") if isinstance(m.get("quantize"), dict) else {}
+    fl, chg = (q.get(k) if isinstance(q.get(k), dict) else {} for k in ("float", "change"))
+    return {"measurement": str(m.get("id", ""))[:121], "method": "static", "float_score": _num(fl.get("score")),
+            "change_score": _num(chg.get("score")), "limit": limit,
+            "change_return_loss": _num(chg.get("ret_loss")), "change_volatility_loss": _num(chg.get("vol_loss")),
+            "file_bytes": _num(m.get("onnx_bytes")), "float_file_bytes": _num(fl.get("onnx_bytes")),
+            "how_to_read": "this is the run's model quantised to int8; validation above is the int8 model's own, "
+                           "scored on the same validation rows as the float model; no seed_mean (that is the "
+                           "float configuration's)"}
+
+
 class Forecaster:
     """Tier champions of one track, ready to forecast. ``bars`` is a function returning the track's bars
     (columns symbol, t, open, high, low, close, volume); the default is the loop's own pinned loader, so
     out of the box every forecast is as of ``data.end``. Bars are loaded on first use and kept until
-    ``reload()``; where newer bars come from is the deployment's business, not this module's."""
+    ``reload()``; where newer bars come from is the deployment's business, not this module's.
+
+    ``int8=True`` serves a champion's int8 file (``models/<run>/model.int8.onnx``) where one is committed
+    and its measurement holds (``serving.quantize.kept_int8``): the same champion, quantised, scored by a
+    ``quantize`` job on the same validation rows. The quoted validation metrics are then that
+    measurement's (the int8 model's own losses), each model says its ``precision``, and an ``int8`` block
+    names the measurement and what quantisation cost. A tier without such a file is served in float and
+    says so. Off by default, and then every response is exactly what it was before this option."""
 
     def __init__(self, repo: Path = REPO, config: str = "loop", bars: Callable[[], pl.DataFrame] | None = None,
-                 cfg: dict | None = None):
+                 cfg: dict | None = None, int8: bool = False):
         import onnxruntime as ort
 
         self.repo, self.config = Path(repo), config
@@ -195,6 +218,8 @@ class Forecaster:
         results = load_results(self.repo)
         n_tab = len(TAB) + (len(TAB_TOD) if self.bar_seconds else 0)
         self.models: dict[str, dict] = {}
+        # What a model says about itself in /models and /forecast.
+        self._shown = ("run", "lookback", "params", "finished", "validation") + (("precision", "int8") if int8 else ())
         so = ort.SessionOptions()
         so.intra_op_num_threads = 1
         for tier, r in champions(results, self.version).items():
@@ -202,6 +227,9 @@ class Forecaster:
             path = self.repo / "models" / rid / "model.onnx"
             if tier not in TIERS or not RUN_ID.fullmatch(rid) or not path.is_file():
                 continue   # only champions' files are committed; a tier without one is simply not served
+            m8 = kept_int8(path.parent, rid, tier, results, self.version, INT8_HOLDS[tier]) if int8 else None
+            if m8 is not None:
+                path = path.parent / INT8_FILE
             sess = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
             shapes = {i.name: i.shape for i in sess.get_inputs()}
             out = sess.get_outputs()[0].shape
@@ -209,7 +237,9 @@ class Forecaster:
                 continue   # a model of another input or output layout cannot be fed this track's rows
             self.models[tier] = {"run": rid, "session": sess, "lookback": int(shapes["x"][2]),
                                  "params": _num(r.get("params")), "finished": str(r.get("finished", ""))[:40],
-                                 "validation": validation(r, results, self.version)}
+                                 "validation": validation(m8 if m8 is not None else r, results, self.version),
+                                 "precision": "int8" if m8 is not None else "float32",
+                                 "int8": None if m8 is None else _int8_block(m8, INT8_HOLDS[tier])}
 
     def _pinned_bars(self) -> pl.DataFrame:
         from forecast.data.sources import load_bars
@@ -230,8 +260,7 @@ class Forecaster:
         """The track and its served models, without touching any bars."""
         return {"track": self.config, "eval_version": self.version, "bar_seconds": self.bar_seconds or DAY,
                 "horizons_bars": self.horizons, "quantiles": self.quantiles,
-                "models": {t: {k: m[k] for k in ("run", "lookback", "params", "finished", "validation")}
-                           for t, m in self.models.items()},
+                "models": {t: {k: m[k] for k in self._shown} for t, m in self.models.items()},
                 "disclaimer": DISCLAIMER}
 
     def forecast(self, symbol: str, tier: str = "nano") -> dict:
@@ -257,5 +286,5 @@ class Forecaster:
                 "units": {"return": "log return over the next `bars` bars",
                           "volatility": "realized volatility over the next `bars` bars: root of the sum of "
                                         "squared bar log returns, not annualised"},
-                "model": {k: m[k] for k in ("run", "lookback", "params", "finished", "validation")},
+                "model": {k: m[k] for k in self._shown},
                 "disclaimer": DISCLAIMER}

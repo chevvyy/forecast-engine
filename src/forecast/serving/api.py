@@ -7,6 +7,8 @@
 
   pip install "forecast-engine[serving]"
   python -m forecast.serving.api --config loop --host 127.0.0.1 --port 8000
+  ... --int8     serve a champion's committed int8 file where its measurement holds (smaller file; each
+                 model then says its ``precision`` and quotes the int8 measurement's validation numbers)
 
 Code only: where it runs, behind what, and where fresh bars come from is the deployment's business. Out of
 the box it binds to localhost and forecasts as of the loop's pinned ``data.end``.
@@ -55,8 +57,10 @@ def main() -> None:
     ap.add_argument("--repo", type=Path, default=REPO)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--int8", action="store_true",
+                    help="serve models/<champion>/model.int8.onnx where one is committed and its measurement holds")
     a = ap.parse_args()
-    uvicorn.run(create_app(Forecaster(a.repo, a.config)), host=a.host, port=a.port)
+    uvicorn.run(create_app(Forecaster(a.repo, a.config, int8=a.int8)), host=a.host, port=a.port)
 
 
 if __name__ == "__main__":

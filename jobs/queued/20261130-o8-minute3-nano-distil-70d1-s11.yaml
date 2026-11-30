@@ -1,0 +1,18 @@
+id: 20261130-o8-minute3-nano-distil-70d1-s11
+tier: nano
+kind: distill
+config: loop_minute
+teacher: 20261129-233116-pc-5070ti-70d1
+model:
+  lookback: 60
+  patch: 16
+  stride: 8
+  d_model: 24
+  n_blocks: 2
+  kernel: 9
+  ffn: 2
+  dropout: 0.3
+seed: 11
+note: 'minute-3: the nano holder''s shape taught by the best minute mid run 70d1 (+0.0044, itself taught
+  by n6) instead of n6 (-0.0013), same seed as n8 (+0.0037; configuration +0.0039 over 3)'
+origin: planner

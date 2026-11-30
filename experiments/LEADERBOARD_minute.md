@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 10 finished runs. All versions: 2252 runs recorded, 1065 failed, 1177 finished under other versions (not comparable, not shown).
+Evaluation version minute-3: 13 finished runs. All versions: 2256 runs recorded, 1065 failed, 1178 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -23,6 +23,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | 20261129-235948-pc-5070ti-c02c | +0.0055 | +0.0012 | +0.0099 | har_tod_scaled / gbdt | 0.116 | 10,984 | 56 | 0.062 | 0.097 |
 | nano | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | +0.0006 | +0.0069 | har_tod_scaled / gbdt | 0.315 | 10,984 | 56 | 0.055 | 0.097 |
+| nano | 20261130-001847-pc-5070ti-dcb1 | +0.0027 | +0.0015 | +0.0039 | har_tod_scaled / gbdt | 0.401 | 10,984 | 56 | 0.047 | 0.097 |
 | nano | 20261130-000450-pc-5070ti-8e6b | +0.0024 | +0.0009 | +0.0038 | har_tod_scaled / gbdt | 0.489 | 10,984 | 56 | 0.061 | 0.097 |
 
 ## Top mid runs
@@ -32,6 +33,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | mid | 20261129-233116-pc-5070ti-70d1 | +0.0044 | -0.0016 | +0.0104 | har_tod_scaled / gbdt | 0.585 | 70,120 | 290 | 0.108 | 0.124 |
 | mid | 20261129-n7-minute3-mid-patch16-k25-lb60-s12 | +0.0041 | -0.0010 | +0.0092 | har_tod_scaled / gbdt | 0.548 | 70,120 | 290 | 0.124 | 0.124 |
 | mid | 20261129-232941-pc-5070ti-8e00 | -0.0000 | -0.0017 | +0.0016 | har_tod_scaled / gbdt | 0.725 | 70,120 | 290 | 0.106 | 0.124 |
+| mid | 20261130-001311-pc-5070ti-140c | -0.0007 | +0.0015 | -0.0030 | har_tod_scaled / gbdt | 0.840 | 55,464 | 236 | 0.141 | 0.112 |
 | mid | 20261129-n6-minute3-mid-s11 | -0.0013 | +0.0024 | -0.0050 | har_tod_scaled / gbdt | 0.796 | 65,512 | 272 | 0.195 | 0.458 |
 
 ## Top large runs
@@ -41,6 +43,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | large | 20261129-233237-pc-5070ti-ff33 | -0.0252 | -0.0116 | -0.0387 | har_tod_scaled / gbdt | 0.001 | 2,199,080 | 8610 | 2.06 | 1.502 |
 | large | 20261129-215929-pc-5070ti-cc93 | -0.0271 | -0.0204 | -0.0338 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.053 | 1.502 |
 | large | 20261129-214710-pc-5070ti-5e22 | -0.0324 | -0.0129 | -0.0519 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.091 | 1.502 |
+| large | 20261130-001429-pc-5070ti-7ad7 | -0.0903 | -0.0710 | -0.1096 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.038 | 1.502 |
 
 ## Configurations by seed mean
 

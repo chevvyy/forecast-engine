@@ -43,6 +43,12 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      `baselines.gbdt` off to get scores, that changes the baselines (version bump).
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
+   - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
+     (`worker.busy` in `configs/loop.yaml`: 4 GB of its memory taken by other programs, or 30%
+     utilisation in each of three readings between jobs) and the worker runs nano jobs only. Not a
+     fault: mid / large queued jobs wait, so expect mostly nano results from those hours and do not
+     report the worker as slow. If `shared` shows for days on end, or never when Dev says he was
+     using the card, the thresholds are wrong: say so under Needs Dev with the readings.
 3. **Leaderboard.** `python -m forecast.loop.leaderboard`, commit `experiments/LEADERBOARD.md`, and add
    one row per cycle to `experiments/LOG.md` (date, runs since last cycle, champion per tier with score,
    what was learned). Include the total number of configurations tried so far.
@@ -68,7 +74,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    - prune-and-finetune each champion at 2 sparsity levels;
    - targeted variations of whatever the last results say matters (lookback, kernel, width, lr...).
    Workers fill idle time with random mutations on their own, so queue only deliberate experiments.
-5. **Improve the code: the top unfinished backlog item**, with tests. Workers restart themselves when
+5. **Improve the code: the top unfinished backlog item**, with tests. `git fetch` and read the log's
+   last row again BEFORE starting it and before writing the log row: Dev's chat sessions push planner
+   commits to this branch too (2026-11-29 17:20 one did this very item while a scheduled cycle was
+   writing it; the cycle's version was thrown away). Workers restart themselves when
    `src/` or `pyproject.toml` changes, so a broken push stops all training: run the full test suite and
    a CPU dry run (`data.source: synthetic`) of any changed job path before pushing.
 6. **Housekeeping.** Remove `models/<id>/` folders that are no longer champion or runner-up of a tier
@@ -729,9 +738,27 @@ version, so the chains were re-run (n1 to n8).
       family, not more inputs. If only LightGBM moved, the scores go down and that is the honest
       reading. Dry-run note: on 12 synthetic symbols both improved, which says the pipeline works and
       nothing about real bars.
-      (2) [ ] sector-ETF context per stock: needs a symbol -> sector table for the 539 symbols from a
-      checkable source (not written from memory); then the sector ETF's return and volatility ratio as
-      side inputs. Collect with any other new input and bump once.
+      (2) [x] sector-ETF context per stock, built and OFF (done 2026-11-29 17:15 cycle), without a
+      table: `features/sector.py`. At every bar a symbol's sector ETF is the one of the 11 Select
+      Sector SPDRs in the universe (they are in `data.symbols`) whose returns were most correlated
+      with its own over the last 60 bars (bars <= i, so the choice is causal and may change; a table
+      of today's sectors applied to 2016 would be a small look-ahead of its own). 6 side inputs
+      (`TAB_SECTOR`): that correlation, the ETF's 1- and 5-bar return in units of its own rv20, its
+      log(rv5 / rv20), and the symbol's vol-scaled 5- and 20-bar return minus the ETF's. Zeros where
+      no ETF has 60 bars in common with the symbol (XLC before late 2018 is simply not a candidate);
+      an ETF is never its own sector. Switch: `features.sector` (`build(..., sector=True)`), in no
+      config yet. With it off the dataset is bit-identical to the code before (checked on synthetic
+      daily bars with the cross-section on, and minute bars), so no version bump and the cached
+      LightGBM fit of version 4 is reused. 5 tests in `tests/test_sector.py`, 2 leakage (bars after a
+      cut changed, an ETF that stops trading at the cut, the market ending there, minute bars, every
+      lookback). CPU dry run on synthetic data, real LightGBM, train / distil / prune on both tracks,
+      off and on: all ok (27 -> 33 LightGBM features daily). About 1.5 s per job at the real size.
+      Never run on real bars. If Dev commits a sourced GICS table, compare the two; do not write one
+      from memory.
+      (3) [ ] switch `features.sector` on: only once version 4 has answered its own question (the
+      next-cycle check of part 1), and then as `eval.version` 5 with the chain re-queued. If part 1's
+      answer is "only LightGBM moved" or "neither moved", say so first and ask whether another round
+      of inputs is wanted before closing the board again: every switch costs a restart.
 - [ ] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
       `models/` and returns quantiles + its validation metrics; then, on a `loop` branch of
       forecast-chat, a provider that calls it. Code only; deployment is Dev's or his cluster agent's.

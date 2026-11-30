@@ -4,7 +4,7 @@
 > 4. Scores of different versions are measured against different baselines, bars or folds
 > (loop/PLANNER.md, 'Data pin and evaluation versions') and are never compared with each other.
 
-Evaluation version 3: 15 finished runs. All versions: 2252 runs recorded, 1065 failed, 1172 finished under other versions (not comparable, not shown).
+Evaluation version 3: 15 finished runs. All versions: 2256 runs recorded, 1065 failed, 1176 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run

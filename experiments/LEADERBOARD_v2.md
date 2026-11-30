@@ -1,10 +1,10 @@
 # Leaderboard
 
 > Board of evaluation version 2, which is closed: the current version of this track is
-> 3. Scores of different versions are measured against different baselines, bars or folds
+> 4. Scores of different versions are measured against different baselines, bars or folds
 > (loop/PLANNER.md, 'Data pin and evaluation versions') and are never compared with each other.
 
-Evaluation version 2: 400 finished runs. All versions: 2226 runs recorded, 1065 failed, 761 finished under other versions (not comparable, not shown).
+Evaluation version 2: 401 finished runs. All versions: 2256 runs recorded, 1065 failed, 790 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -113,10 +113,10 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0449 | 0.0024 | 2 | +0.0432 | +0.0465 | +0.0148 | +0.0749 | 20261128-135902-pc-5070ti-7e8e | distilled from 20261127-e1-mid-born-again-k15-s11 |
 | +0.0440 | 0.0010 | 3 | +0.0433 | +0.0451 | +0.0143 | +0.0738 | 20261127-f1-large-distil-b1-s13 | distilled from 20261127-b1-mid-k9-batch2048-lr0003-s12 |
 | +0.0394 | 0.0009 | 3 | +0.0385 | +0.0403 | +0.0092 | +0.0696 | 20261129-012858-pc-5070ti-8ce9 | distilled from 20261127-e1-mid-born-again-k15-s11 |
+| +0.0368 | 0.0003 | 2 | +0.0366 | +0.0370 | +0.0164 | +0.0572 | 20261129-074244-pc-5070ti-5a52 | prune 0.85 of 20261127-230440-pc-5070ti-c6bc |
 | +0.0200 | 0.0035 | 4 | +0.0169 | +0.0243 | -0.0165 | +0.0564 | 20261127-c6-large-01c4-batch2048-lr0003-s11 | trained directly |
 | +0.0158 | 0.0011 | 2 | +0.0150 | +0.0166 | -0.0011 | +0.0327 | 20261126-233941-pc-5070ti-ed9e | prune 0.85 of 20261126-193730-pc-5070ti-a13a |
 | +0.0137 | 0.0025 | 2 | +0.0120 | +0.0154 | -0.0242 | +0.0516 | 20261126-193730-pc-5070ti-a13a | trained directly |
-| +0.0132 | 0.0014 | 3 | +0.0117 | +0.0144 | -0.0252 | +0.0516 | 20261126-190159-pc-5070ti-01c4 | trained directly |
 
 ## Tier holders after seed noise
 

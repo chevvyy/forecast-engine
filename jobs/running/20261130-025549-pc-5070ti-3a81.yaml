@@ -1,0 +1,10 @@
+tier: large
+kind: distill
+teacher: 20261129-n6-minute3-mid-s11
+seed: 547370
+note: 'confirm champion 20261130-020059-pc-5070ti-cda8: seed 3 of 3'
+id: 20261130-025549-pc-5070ti-3a81
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

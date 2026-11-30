@@ -15,6 +15,8 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 14
-note: 'version 3: 6th seed of the mid holder''s configuration (+0.0017 over 5 seeds, sd 0.0019:
-  two standard errors from zero, not shown to be above it)'
+note: 'version 3: 6th seed of the mid holder''s configuration (+0.0017 over 5 seeds,
+  sd 0.0019: two standard errors from zero, not shown to be above it)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

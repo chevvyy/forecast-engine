@@ -1,9 +1,0 @@
-id: 20261130-q7-v3-mid-distil-large-1180-s11
-tier: mid
-kind: distill
-teacher: 20261129-220744-pc-5070ti-1180
-model: {lookback: 256, patch: 4, stride: 2, d_model: 64, n_blocks: 3, kernel: 25, ffn: 2, dropout: 0.2}
-train: {batch_size: 2048, lr: 0.0003}
-seed: 11
-note: 'version 3: the mid holder''s shape taught by the large champion 1180 (+0.0053) instead of the mid teacher n1 (-0.0039); same seed as n2 (+0.0049)'
-origin: planner

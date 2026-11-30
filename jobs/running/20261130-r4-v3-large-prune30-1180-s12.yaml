@@ -9,7 +9,9 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: 'version 3 has only an 85% prune of the large champion (-0.0056, too sparse, 60 minutes).
-  30% with the teacher: does the second round add to large what it adds to nano, and does
-  it fit the budget'
+note: 'version 3 has only an 85% prune of the large champion (-0.0056, too sparse,
+  60 minutes). 30% with the teacher: does the second round add to large what it adds
+  to nano, and does it fit the budget'
 origin: planner
+worker: pc-5070ti
+attempts: 1

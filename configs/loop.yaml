@@ -21,14 +21,16 @@ task:
 
 eval:
   # Bump when folds, baselines, inputs or metrics change; old scores stop competing.
-  # 4 (2026-11-29) = same bars, folds, labels and baseline candidates as 3; every model AND the LightGBM
-  #     baseline get cross-sectional side inputs (features.cross_section below). Board of 3: LEADERBOARD_v3.md.
+  # 4 (2026-11-29 17:20 to 18:45, closed after 5 runs) = 3 plus cross-sectional side inputs for every model
+  #     and for LightGBM (features.cross_section). The paired runs were worse with them, so the switch is
+  #     off again and the track is back on 3: same bars, folds, labels, inputs, baselines and scoring as
+  #     the 3 of 2026-11-29 13:10, so its runs compete again. Board of 4: experiments/LEADERBOARD_v4.md.
   # 3 (2026-11-29) = same bars and folds as 2, harder baselines: returns are scored against the best of
   #     unconditional quantiles, quantiles scaled by the HAR volatility forecast, and LightGBM; volatility
   #     against the best of unconditional, HAR and LightGBM. Final board of 2: experiments/LEADERBOARD_v2.md.
   # 2 (2026-11-26) = wide universe + data.end pin; returns against unconditional quantiles, volatility
   #     against the better of unconditional and HAR. 1 = 35 symbols.
-  version: 4
+  version: 3
   holdout_frac: 0.08       # most recent slice; no loop job may ever build rows from it
   n_folds: 3
   val_frac: 0.08
@@ -40,9 +42,12 @@ eval:
 # for its 1 / 5 / 20-bar return and its volatility level, and the day of the week. From bars at the row's
 # own timestamp and earlier only (leakage tests). The networks get them as side inputs and LightGBM as
 # features, so the comparison stays one of models, not of information. Changing this changes the inputs:
-# only together with an eval.version bump. Off on the minute track (10 symbols are not a cross-section).
+# only together with an eval.version change. Off on the minute track (10 symbols are not a cross-section).
+# OFF since 2026-11-29 18:45: on real bars (p1 to p5 against n1 to n5, same seeds) the networks' return
+# loss rose 0.2% to 0.5% in all five pairs and their volatility loss in four; LightGBM gained 0.13% on
+# volatility and lost 0.16% on returns. The code stays; switching it on again is version 5, not 4.
 features:
-  cross_section: true
+  cross_section: false
 
 # Baselines that are fitted outside the job. gbdt = LightGBM quantile baseline on tabular features
 # (models/gbdt.py): fitted once per machine and track in a child process and cached under data/baselines/.

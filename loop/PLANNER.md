@@ -136,7 +136,12 @@ LightGBM, volatility among unconditional / HAR / LightGBM. The result names the 
 `ret_baseline` / `vol_baseline` and carries every candidate's loss in `pinball`.
 4 = same bars, folds, labels and baseline candidates as 3; the models and the LightGBM baseline both get
 cross-sectional side inputs (`features.cross_section`, `features.build.TAB_XS`; 2026-11-29 17:20, asked
-for by Dev in chat). 3 closed with 15 runs, board in `experiments/LEADERBOARD_v3.md`. Pinball LOSSES
+for by Dev in chat). **4 was closed after 5 runs on 2026-11-29 18:45 and the daily track is back on 3**
+(the inputs made the paired runs worse, see the backlog item; board of 4 in
+`experiments/LEADERBOARD_v4.md`). 3 is the live version again with its runs, champions and teachers
+(n1, n3): `features.cross_section: false` gives exactly the rows, inputs, baselines and scoring of the
+3 of 13:10, and the worker still has that LightGBM cache (key 1818855aa8fb9b9b). A number that names
+another protocol must not be reused: the next change of inputs or baselines is 5. Pinball LOSSES
 (`pinball.ret_model`, `vol_model`, `ret_gbdt`, `vol_gbdt`) are comparable across 2, 3 and 4 (same rows
 and labels); scores are not (the baseline moved each time).
 `experiments/LEADERBOARD.md` shows the current version only.
@@ -738,6 +743,19 @@ version, so the chains were re-run (n1 to n8).
       family, not more inputs. If only LightGBM moved, the scores go down and that is the honest
       reading. Dry-run note: on 12 synthetic symbols both improved, which says the pipeline works and
       nothing about real bars.
+      **Checked 2026-11-29 18:45 on the real machine (p1 to p5, none failed, 12 side inputs, LightGBM
+      refitted once in 1.5 minutes with 27 features): the inputs made the networks worse.** Loss with
+      the inputs against the same seed without (n1 to n5), return / volatility: mid p1 +0.40% / -0.18%,
+      mid kernel 25 +0.47% / +0.54%, mid kernel 15 +0.23% / +0.30%, large +0.25% / +0.03%, nano +0.48%
+      / +0.18%. Return loss up in all five, volatility loss up in four. LightGBM: volatility 0.17973
+      -> 0.17949 (-0.13%), returns 0.30063 -> 0.30110 (+0.16%). Scores fell from +0.005 / +0.005 /
+      +0.006 (mid kernel 25, large, nano) to +0.000 / +0.003 / +0.003. One seed per pair, but five
+      pairs agree and the changes are several times the 0.1% a seed moves a loss. Rank IC rose in all
+      five (for example nano 0.012 -> 0.015) while the return quantile loss got worse: the ranks help
+      order the symbols a little and hurt the calibrated quantiles more. So `features.cross_section`
+      is OFF again and the track is back on version 3 (see the version note). The code and its tests
+      stay. Not tried, each a version-5 experiment if wanted: only the four market-wide columns (the
+      part that helped LightGBM's volatility), or the ranks as a separate head for ordering.
       (2) [x] sector-ETF context per stock, built and OFF (done 2026-11-29 17:15 cycle), without a
       table: `features/sector.py`. At every bar a symbol's sector ETF is the one of the 11 Select
       Sector SPDRs in the universe (they are in `data.symbols`) whose returns were most correlated
@@ -759,6 +777,8 @@ version, so the chains were re-run (n1 to n8).
       next-cycle check of part 1), and then as `eval.version` 5 with the chain re-queued. If part 1's
       answer is "only LightGBM moved" or "neither moved", say so first and ask whether another round
       of inputs is wanted before closing the board again: every switch costs a restart.
+      Part 1's answer (2026-11-29 18:45) was worse than either: the networks lost. Do not switch
+      sector inputs on without Dev saying he wants another round of inputs.
 - [ ] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
       `models/` and returns quantiles + its validation metrics; then, on a `loop` branch of
       forecast-chat, a provider that calls it. Code only; deployment is Dev's or his cluster agent's.

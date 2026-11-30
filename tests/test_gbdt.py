@@ -252,6 +252,7 @@ def test_model_contract_and_it_learns_what_a_linear_baseline_cannot(tmp_path):
 @needs_lightgbm
 def test_a_job_is_scored_against_the_fitted_baseline_and_later_jobs_reuse_it(tmp_path):
     cfg = _cfg()
+    cfg["features"] = {"cross_section": True}     # switched on here whatever the track's config says
     job = {"id": "a", "tier": "nano", "seed": 5}
     plain = rj.run_job(dict(job), {**cfg, "baselines": {}}, tmp_path, "cpu")
     first = rj.run_job({**job, "id": "b"}, cfg, tmp_path, "cpu")

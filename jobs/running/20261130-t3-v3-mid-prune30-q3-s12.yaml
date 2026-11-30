@@ -9,6 +9,9 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: 'second round on mid from a third parent, q3 (+0.0008). n2 +0.0049 -> +0.0049 (mean of 3), q2 +0.0009
-  -> +0.0041: the two parents disagree on the size of the gain. Needs q3''s checkpoints in artifacts/'
+note: 'second round on mid from a third parent, q3 (+0.0008). n2 +0.0049 -> +0.0049
+  (mean of 3), q2 +0.0009 -> +0.0041: the two parents disagree on the size of the
+  gain. Needs q3''s checkpoints in artifacts/'
 origin: planner
+worker: pc-5070ti
+attempts: 1

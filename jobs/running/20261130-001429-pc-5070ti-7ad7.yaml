@@ -1,0 +1,20 @@
+tier: large
+kind: train
+model:
+  d_model: 256
+  dropout: 0.3
+  ffn: 4
+  kernel: 51
+  lookback: 120
+  n_blocks: 4
+  patch: 4
+  stride: 2
+train:
+  lr: 0.003
+note: mutation of 20261129-233237-pc-5070ti-ff33
+seed: 540447
+id: 20261130-001429-pc-5070ti-7ad7
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

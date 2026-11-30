@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 69 finished runs. All versions: 2333 runs recorded, 1065 failed, 1195 finished under other versions (not comparable, not shown). 4 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked.
+Evaluation version 3: 83 finished runs. All versions: 2349 runs recorded, 1065 failed, 1197 finished under other versions (not comparable, not shown). 4 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked.
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -39,14 +39,14 @@ run: no champion, holder, parent or teacher is ever an int8 file.
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | 20261130-000127-pc-5070ti-bd2c | +0.0075 | +0.0051 | +0.0099 | gbdt / gbdt | 0.001 | 19,454 | 92 | 0.157 | 0.651 |
 | nano | 20261130-000645-pc-5070ti-0292 | +0.0073 | +0.0047 | +0.0100 | gbdt / gbdt | 0.000 | 19,454 | 92 | 0.163 | 0.651 |
+| nano | 20261130-u5-v3-nano-third-round-prune50-bd2c-s12 | +0.0072 | +0.0054 | +0.0090 | gbdt / gbdt | 0.004 | 19,454 | 92 | 0.125 | 0.651 |
 | nano | 20261130-000947-pc-5070ti-e2c5 | +0.0069 | +0.0046 | +0.0092 | gbdt / gbdt | 0.001 | 19,454 | 92 | 0.156 | 0.651 |
 | nano | 20261129-n5-v3-nano-distil-n1-s11 | +0.0056 | +0.0035 | +0.0078 | gbdt / gbdt | 0.006 | 19,454 | 92 | 0.156 | 0.651 |
+| nano | 20261130-u4-v3-nano-finetune-cc88-s12 | +0.0051 | +0.0011 | +0.0092 | gbdt / gbdt | 0.080 | 19,454 | 92 | 0.116 | 0.651 |
 | nano | 20261130-q1-v3-nano-holder-s12 | +0.0050 | +0.0021 | +0.0078 | gbdt / gbdt | 0.017 | 19,454 | 92 | 0.303 | 0.653 |
 | nano | 20261130-r7-v3-nano-holder-s13 | +0.0047 | +0.0021 | +0.0073 | gbdt / gbdt | 0.032 | 19,454 | 92 | 0.117 | 0.652 |
 | nano | 20261130-q5-v3-nano-prune30-cc88-s12 | +0.0047 | +0.0009 | +0.0085 | gbdt / gbdt | 0.061 | 19,454 | 92 | 0.168 | 0.652 |
 | nano | 20261130-r5-v3-nano-prune30-q1-s12 | +0.0046 | +0.0018 | +0.0074 | gbdt / gbdt | 0.029 | 19,454 | 92 | 0.157 | 0.652 |
-| nano | 20261130-030232-pc-5070ti-fee5 | +0.0039 | +0.0015 | +0.0062 | gbdt / gbdt | 0.105 | 19,454 | 92 | 0.159 | 0.652 |
-| nano | 20261130-020754-pc-5070ti-3cf8 | +0.0033 | -0.0009 | +0.0076 | gbdt / gbdt | 0.354 | 19,454 | 92 | 0.207 | 0.655 |
 
 ## Top mid runs
 
@@ -74,9 +74,9 @@ run: no champion, holder, parent or teacher is ever an int8 file.
 | large | 20261130-100246-pc-5070ti-9f95 | +0.0062 | +0.0007 | +0.0117 | gbdt / gbdt | 0.043 | 2,450,718 | 9593 | 1.716 | 6.348 |
 | large | 20261130-t1-v3-large-prune30-n4-s12 | +0.0057 | +0.0003 | +0.0111 | gbdt / gbdt | 0.070 | 2,450,718 | 9593 | 1.708 | 6.348 |
 | large | 20261129-220744-pc-5070ti-1180 | +0.0053 | +0.0003 | +0.0104 | gbdt / gbdt | 0.093 | 2,450,718 | 9593 | 1.737 | 6.339 |
+| large | 20261130-174043-pc-5070ti-f098 | +0.0049 | -0.0011 | +0.0109 | gbdt / gbdt | 0.201 | 2,506,014 | 9809 | 2.816 | 6.338 |
+| large | 20261130-u1-v3-large-prune30-fc25-s12 | +0.0047 | +0.0000 | +0.0095 | gbdt / gbdt | 0.145 | 2,450,718 | 9593 | 1.8 | 6.348 |
 | large | 20261129-n4-v3-large-distil-n3-s11 | +0.0046 | -0.0003 | +0.0095 | gbdt / gbdt | 0.119 | 2,450,718 | 9593 | 1.722 | 6.339 |
-| large | 20261130-q4-v3-large-holder-s12 | +0.0042 | -0.0014 | +0.0098 | gbdt / gbdt | 0.270 | 2,450,718 | 9593 | 1.743 | 6.337 |
-| large | 20261130-065208-pc-5070ti-f83f | +0.0038 | +0.0004 | +0.0072 | gbdt / gbdt | 0.232 | 4,842,270 | 18948 | 3.577 | 9.894 |
 
 ## Configurations by seed mean
 
@@ -106,6 +106,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 |---|---|---|---|---|---|---|---|---|
 | +0.0069 | 0.0008 | 3 | +0.0062 | +0.0077 | +0.0019 | +0.0118 | 20261130-093157-pc-5070ti-113e | prune 0.3 of 20261129-220744-pc-5070ti-1180 |
 | +0.0044 | 0.0008 | 4 | +0.0035 | +0.0053 | -0.0009 | +0.0097 | 20261129-220744-pc-5070ti-1180 | distilled from 20261129-n3-v3-mid-born-again-k15-s11 |
+| +0.0043 | 0.0008 | 2 | +0.0037 | +0.0049 | -0.0017 | +0.0103 | 20261130-174043-pc-5070ti-f098 | distilled from 20261129-n3-v3-mid-born-again-k15-s11 |
 
 ## Tier holders after seed noise
 

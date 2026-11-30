@@ -1,0 +1,13 @@
+id: 20261130-v7-v3-mid-finetune-r6-s12
+tier: mid
+kind: prune
+init_from: 20261130-r6-v3-mid-holder-s14
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'third control pair on mid: t4''s job without the pruning, same parent r6 (+0.0040). t4 scored +0.0043.
+  Needs r6''s checkpoints in artifacts/ on the worker'
+origin: planner

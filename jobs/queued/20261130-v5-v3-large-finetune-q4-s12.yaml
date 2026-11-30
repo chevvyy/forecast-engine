@@ -1,0 +1,13 @@
+id: 20261130-v5-v3-large-finetune-q4-s12
+tier: large
+kind: prune
+init_from: 20261130-q4-v3-large-holder-s12
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'third control pair on large: t2''s job without the pruning, same parent q4 (+0.0042). t2 scored
+  +0.0065. Needs q4''s checkpoints in artifacts/ on the worker'
+origin: planner

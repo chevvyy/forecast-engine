@@ -1,0 +1,13 @@
+id: 20261130-v4-v3-large-finetune-1180-s12
+tier: large
+kind: prune
+init_from: 20261129-220744-pc-5070ti-1180
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'second control pair on large: r4''s job without the pruning (no sparsity), same parent 1180 (+0.0053),
+  seed and settings. r4 scored +0.0066. First pair (n4): pruned +0.0057, not pruned +0.0042'
+origin: planner

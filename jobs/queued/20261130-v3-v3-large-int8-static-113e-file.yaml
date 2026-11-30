@@ -1,0 +1,9 @@
+id: 20261130-v3-v3-large-int8-static-113e-file
+tier: large
+kind: quantize
+init_from: 20261130-093157-pc-5070ti-113e
+quantize: static
+min_vram_gb: 0
+seed: 11
+note: as v1 for the large champion 113e (s4 measured -0.0006, 2565 KB, about 6 minutes on the CPU)
+origin: planner

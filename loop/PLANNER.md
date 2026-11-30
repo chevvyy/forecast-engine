@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 119 tests, none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 121 tests, none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -48,6 +48,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      block; it is on no ranking, and since 2026-11-30 09:10 the board lists it under the champions as a
    measurement of its parent ('int8 versions of finished runs'). A quantize job with `status: error` and "TimeoutError" ran out of its
      tier's minutes on the CPU: that is a finding about the method's speed, not a fault to fix.
+   - `models/<champion>/model.int8.onnx` + `model.int8.json` (since 2026-11-30 13:10): written by the
+     worker after a static quantize job on a tier's current champion that holds, removed by one that
+     does not (`worker.keep_int8`). Not a run and not a folder of its own; it goes when the folder goes.
+     The note must name a `measured` result that is in `results/`; serving checks that itself.
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
@@ -109,6 +113,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    the minute nano and mid champions and holders; 2ee6, the pruned parent of the minute mid champion
    f1b7 and its runner-up a8d7, and j6, 2ee6's parent): a second worker could not re-run or
    mutate that champion without it.
+   Parents of the jobs queued 2026-11-30 13:10 (v4 to v8): 1180 and n2 are in `models/` anyway; q4, r6
+   and q1 exist only in `artifacts/` on pc-5070ti.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
 8. **Tell Dev only when it matters:** a worker down > 6 h, the loop blocked on something only he can
@@ -915,7 +921,7 @@ version, so the chains were re-run (n1 to n8).
       phone's ARM CPU runs int8 faster, which cannot be measured from here. Dynamic: nothing static
       does not do better except 12 KB; not pursued. All four measured one lineage per tier, the
       champion's: one parent each.
-      (2) [ ] if static int8 holds on mid or large (it does, see above):
+      (2) [x] if static int8 holds on mid or large (it does, see above):
       (2a) [x] show `measured` results on the board (done 2026-11-30 09:10): `leaderboard.measurements`
       and a section 'int8 versions of finished runs' under the champions: parent run, method, float and
       int8 score, change, both losses, 'Holds' against `leaderboard.INT8_HOLDS` (the limits above, in
@@ -926,7 +932,40 @@ version, so the chains were re-run (n1 to n8).
       the evaluation are untouched, no version bump. 1 new test, 1 extended; 119 pass (23 leakage).
       The worker imports this module, so it restarts once. **Next cycle must check on the real
       machine:** results keep arriving after this commit, none failed.
-      (2b) [ ] let serving load an int8 file when asked. A quantize job saves no checkpoint and its
+      (2b) [x] serving loads an int8 file when asked (done 2026-11-30 13:10). Where the file comes
+      from: after a static quantize job whose parent is the tier's CURRENT champion (of the job's track
+      and version) with a committed `models/<parent>/model.onnx`, `worker.keep_int8` copies the job's
+      last-fold int8 model to `models/<parent>/model.int8.onnx` and writes `model.int8.json`
+      (measurement id, parent, method, bytes, sha256) if `quantize.change.score` is no worse than
+      `leaderboard.INT8_HOLDS` for the tier; a static measurement of the champion that does not hold
+      removes both (the latest decides, as on the board). Dynamic measurements and non-champions leave
+      nothing. Committed with the result. `Forecaster(..., int8=True)` / `python -m forecast.serving.api
+      --int8` loads the file only if `serving.quantize.kept_int8` finds every link intact: the note
+      names a `measured` result of the current version and tier whose parent is the champion, static,
+      holding by the limit, and the file has that result's size and the note's sha256. Then the model
+      says `precision: int8`, `validation` is the int8 measurement's own (score, skills, DM tests against
+      the same baselines; no `seed_mean`, that is the float configuration's) and an `int8` block gives
+      the float score, the change and the limit. Anything missing or altered: the float file,
+      `precision: float32`. Off by default, and then `/models` and `/forecast` are exactly as before
+      (same keys, same numbers; a test compares), so forecast-chat needs no change: with `--int8` it
+      gets two more keys under `model` that it ignores, and it prints no seed mean for an int8 model.
+      Evaluation untouched, no version bump, no new dependency. 2 new tests (the worker through
+      `step` with real git: non-champion, dynamic, holding, tampered note / file / result, not holding;
+      serving: off, on, limit not met, altered file, no note); 121 pass (23 leakage).
+      Judgement calls, mine: only the current champion gets a file (it is what serving loads); a new
+      champion has none until a quantize job measures it, which the planner queues (the worker does
+      not yet do that by itself: a small next step if int8 is ever deployed); the measurements s1 / s3
+      / s4 made before this code left no file, so v1 / v2 / v3 repeat them with the same seed.
+      Never run on the real machine. **Next cycle must check on the real machine:** the worker
+      restarted on this commit and ordinary results keep arriving, none failed; v1 to v3 are
+      `measured` with the changes s1 / s3 / s4 had (-0.0008, -0.0003, -0.0006: same seed, same
+      calibration rows); `models/<bd2c>`, `<r1>`, `<113e>` each hold `model.int8.onnx` (about 71, 121,
+      2565 KB) and the note, provided those runs were still champions when the job ran; then here:
+      `Forecaster(config="loop", int8=True)` says `int8` for the three tiers and its `validation.score`
+      is the measurement's. If a file is missing although the champion did not change, read
+      `keep_int8` against the result (a Windows path or copy problem is mine to fix). The repository
+      grows by about 2.8 MB per large champion measured.
+      The design note this replaced: a quantize job saves no checkpoint and its
       `artifacts/<id>/model.onnx` stays on the worker, so there is no int8 file in `models/` to load.
       To settle in the design: where the file comes from (suggestion: the worker commits
       `models/<parent>/model.int8.onnx` when a static measurement of a current champion holds, the last
@@ -937,6 +976,19 @@ version, so the chains were re-run (n1 to n8).
       (3) [ ] structured (channel) pruning: remove whole channels so the dense file really shrinks
       (unstructured pruning does not, `training/compress.py`), finetune with the teacher, compare
       with a model trained at that width from scratch (the distilled narrow preset is the control).
+  Read 2026-11-30 13:10: u1 to u6 all ran. (a) Large, fourth parent: fc25 +0.0035 -> +0.0047 (u1).
+  Four parents: gains +0.0015, +0.0011, +0.0023, +0.0012; twice-trained large is +0.0059 over four
+  parents (the +0.0063 told to Dev at 09:30 was over three), once-trained +0.0044; volatility DM p <
+  0.005 in every second-round run. (b) The control, one pair per tier, same parent and seed, pruned
+  against not pruned: large n4 +0.0057 / +0.0042 (parent +0.0046), mid q2 +0.0041 / +0.0027 (parent
+  +0.0009), nano cc88 +0.0047 / +0.0051 (parent +0.0029). So on nano the gain is the second round
+  itself; on large the unpruned second round gained nothing and on mid about half. One pair each and
+  differences of 0.0015: not settled, keep the name "prune" until v4 to v8 (two more pairs on large
+  and mid, one on nano) are read. Rule for reading them, fixed now: pruning "matters" in a tier if the
+  pruned twin is ahead in every pair of that tier and by more than 0.001 on average; otherwise call
+  the procedure a second training round. (c) A third round on nano adds nothing (bd2c +0.0075 ->
+  +0.0072, u5). (d) Nano taught by the twice-trained large: +0.0015 (u6; +0.0007 from 1180): large
+  to nano distillation is closed as a null result, the mid teacher n1 stays.
 - [ ] Result cards (`experiments/cards/`) for each champion; ADRs for design changes.
 - [ ] Model variants behind the same interface: attention (PatchTST-style) block, ensembles of fold
       models, then TiRex/Kronos challengers on the 5070 Ti (Phase 4 of docs/ROADMAP.md).

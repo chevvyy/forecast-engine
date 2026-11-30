@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 28 finished runs. All versions: 2333 runs recorded, 1065 failed, 1236 finished under other versions (not comparable, not shown). 4 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked.
+Evaluation version minute-3: 30 finished runs. All versions: 2349 runs recorded, 1065 failed, 1250 finished under other versions (not comparable, not shown). 4 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked.
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -41,6 +41,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | mid | 20261130-095922-pc-5070ti-9552 | +0.0027 | -0.0008 | +0.0063 | har_tod_scaled / gbdt | 0.707 | 70,120 | 290 | 0.127 | 0.123 |
 | mid | 20261130-155901-pc-5070ti-5bac | +0.0023 | +0.0007 | +0.0038 | har_tod_scaled / gbdt | 0.439 | 70,120 | 290 | 0.124 | 0.188 |
 | mid | 20261129-232941-pc-5070ti-8e00 | -0.0000 | -0.0017 | +0.0016 | har_tod_scaled / gbdt | 0.725 | 70,120 | 290 | 0.106 | 0.124 |
+| mid | 20261130-182259-pc-5070ti-c9e2 | -0.0003 | -0.0032 | +0.0026 | har_tod_scaled / gbdt | 0.451 | 70,120 | 290 | 0.092 | 0.124 |
 | mid | 20261130-001311-pc-5070ti-140c | -0.0007 | +0.0015 | -0.0030 | har_tod_scaled / gbdt | 0.840 | 55,464 | 236 | 0.141 | 0.112 |
 | mid | 20261129-n6-minute3-mid-s11 | -0.0013 | +0.0024 | -0.0050 | har_tod_scaled / gbdt | 0.796 | 65,512 | 272 | 0.195 | 0.458 |
 | mid | 20261130-030916-pc-5070ti-fb5d | -0.0024 | -0.0010 | -0.0037 | har_tod_scaled / gbdt | 0.494 | 65,512 | 272 | 0.154 | 0.282 |
@@ -52,6 +53,7 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | large | 20261130-025549-pc-5070ti-3a81 | -0.0046 | -0.0026 | -0.0066 | har_tod_scaled / gbdt | 0.278 | 2,199,080 | 8610 | 2.428 | 1.523 |
 | large | 20261130-150622-pc-5070ti-9c67 | -0.0066 | -0.0047 | -0.0086 | har_tod_scaled / gbdt | 0.071 | 2,156,072 | 8442 | 1.469 | 1.521 |
 | large | 20261130-020059-pc-5070ti-cda8 | -0.0072 | -0.0036 | -0.0108 | har_tod_scaled / gbdt | 0.086 | 2,199,080 | 8610 | 2.613 | 1.523 |
+| large | 20261130-162555-pc-5070ti-d100 | -0.0076 | -0.0054 | -0.0099 | har_tod_scaled / gbdt | 0.063 | 2,199,080 | 8610 | 2.081 | 1.529 |
 | large | 20261130-o7-minute3-large-distil-n6-s11 | -0.0079 | +0.0001 | -0.0160 | har_tod_scaled / gbdt | 0.308 | 2,199,080 | 8610 | 2.465 | 1.523 |
 | large | 20261130-155956-pc-5070ti-5697 | -0.0217 | -0.0025 | -0.0408 | har_tod_scaled / gbdt | 0.015 | 2,199,080 | 8610 | 2.096 | 1.521 |
 | large | 20261129-233237-pc-5070ti-ff33 | -0.0252 | -0.0116 | -0.0387 | har_tod_scaled / gbdt | 0.001 | 2,199,080 | 8610 | 2.06 | 1.502 |

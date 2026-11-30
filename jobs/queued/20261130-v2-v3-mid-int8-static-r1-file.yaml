@@ -1,0 +1,9 @@
+id: 20261130-v2-v3-mid-int8-static-r1-file
+tier: mid
+kind: quantize
+init_from: 20261130-r1-v3-mid-prune30-n2-s12
+quantize: static
+min_vram_gb: 0
+seed: 11
+note: as v1 for the mid champion r1 (s3 measured -0.0003, 121 KB)
+origin: planner

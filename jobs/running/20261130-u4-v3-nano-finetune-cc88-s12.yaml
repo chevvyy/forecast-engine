@@ -7,6 +7,8 @@ train:
   lr: 0.0003
   max_epochs: 15
 seed: 12
-note: 'as u2 on nano: q5''s job without the pruning, same parent cc88 (+0.0029), seed and settings.
-  q5 scored +0.0047. Needs cc88''s checkpoints in artifacts/'
+note: 'as u2 on nano: q5''s job without the pruning, same parent cc88 (+0.0029), seed
+  and settings. q5 scored +0.0047. Needs cc88''s checkpoints in artifacts/'
 origin: planner
+worker: pc-5070ti
+attempts: 1

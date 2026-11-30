@@ -1,0 +1,15 @@
+id: 20261130-r4-v3-large-prune30-1180-s12
+tier: large
+kind: prune
+init_from: 20261129-220744-pc-5070ti-1180
+sparsity: 0.3
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'version 3 has only an 85% prune of the large champion (-0.0056, too sparse, 60 minutes).
+  30% with the teacher: does the second round add to large what it adds to nano, and does
+  it fit the budget'
+origin: planner

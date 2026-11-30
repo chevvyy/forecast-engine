@@ -1,0 +1,15 @@
+id: 20261130-r2-v3-mid-prune30-q2-s12
+tier: mid
+kind: prune
+init_from: 20261130-q2-v3-mid-holder-s12
+sparsity: 0.3
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: as r1 from another seed of the same configuration, q2 (+0.0009), so the gain of the
+  second round is measured from a parent that was not the luckiest. Needs q2's checkpoints
+  in artifacts/ on the worker; without them the job stays queued
+origin: planner

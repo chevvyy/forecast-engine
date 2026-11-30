@@ -90,9 +90,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    rule. Final holders of the closed versions, 2026-11-29 13:10, by value: nano
    `20261127-c1-distil-b1-nano-s11`, mid `20261129-020503-pc-5070ti-682e` (kernel 25 took the tier from
    kernel 15 with 7 seeds each: +0.0453 against +0.0431, margin 0.0019), large c6bc; minute-2: nano
-   4c4b, mid `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6. Versions 3 / minute-3 have no
-   holder yet; their chain is n1 -> n2, n3, n5 and n3 -> n4 (daily), n6 -> n7, n8 (minute): keep those
-   teachers once they are champions' teachers. The closed versions' folders stay as the record of
+   4c4b, mid `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6. Versions 3 / minute-3: holders by 2026-11-30 01:10 are
+   daily nano n5's configuration, mid n2's, large 1180's (teachers n1, n1, n3); minute nano c02c's, mid
+   70d1's, large 3a81's (teacher n6). Keep those runs and teachers, and n5 as the parent of the nano
+   champion bd2c. The closed versions' folders stay as the record of
    their boards; serving (2026-11-29 21:15) loads the CURRENT version's champions only, so a tier
    whose champion folder is missing is simply not served: never remove a current champion's folder).
    "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
@@ -782,7 +783,7 @@ version, so the chains were re-run (n1 to n8).
       of inputs is wanted before closing the board again: every switch costs a restart.
       Part 1's answer (2026-11-29 18:45) was worse than either: the networks lost. Do not switch
       sector inputs on without Dev saying he wants another round of inputs.
-- [ ] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
+- [x] Serving: a small read-only FastAPI app in `src/forecast/serving/` that loads a tier champion from
       `models/` and returns quantiles + its validation metrics; then, on a `loop` branch of
       forecast-chat, a provider that calls it. Code only; deployment is Dev's or his cluster agent's.
       (1) [x] the app (done 2026-11-29 21:15). `serving/forecaster.py`: per tier, the champion of the
@@ -812,10 +813,41 @@ version, so the chains were re-run (n1 to n8).
       with synthetic bars: all load and answer in 6 to 60 ms. Never run on real bars (the planner has
       no keys) and never deployed. Not built: authentication, rate limits, a predictions table,
       monitoring, cross-sectional / sector inputs (a config with them on is refused at start).
-      (2) [ ] the forecast-chat provider, on branch `loop` of `chevvyy/forecast-chat` (the only other
-      place the planner may push): read that repo's provider interface first; call `/forecast` and
-      `/models`; present ranges and the validation metrics, never a single price target, and carry the
-      disclaimer through. Next cycle's code item.
+      (2) [x] the forecast-chat side (done 2026-11-30 01:10; branch `loop` of `chevvyy/forecast-chat`,
+      commit 35fc0f6, built from its `main`; that repo is private, so nothing from it is copied here).
+      Its `providers/` are chat models, and what those models look up are "market tools", so the
+      provider is a tool: `forecast_model(symbol, track?, tier?)` in `backend/engine.js`, offered only
+      when `FORECAST_ENGINE_URL` lists the API's base URL(s), one per track. It calls `/models` (to
+      find the server of the asked track by `bar_seconds`) and `/forecast/{symbol}?tier=`, and returns
+      text in this order: the run and the bar it is as of; `[stale]` when `known_from` is more than 4
+      days (daily) or 30 minutes (intraday) old; `[validation]` (skill per target against the named
+      baselines with DM p, `runs_selected_from`, the seed mean, "one draw" for a prune); `[read as]`,
+      which says "NOT shown better than the baseline (no edge)" per target unless skill > 0 and p <
+      0.05; `[note]` with "never one price target" and the disclaimer; then one line per horizon with
+      the 10%-90% range of the return (as a simple return, and last close times that as a price band)
+      and of realized volatility, and the medians. A result over the app's per-lookup size loses its
+      longest horizons, never the lines above. The API's answer is data there: finite numbers only,
+      names cut to `[A-Za-z0-9_.-]`. **If the API's response changes shape (field names in
+      `Forecaster.forecast` / `describe`, `validation`), the fixtures in forecast-chat's
+      `tools/fixtures/` and `backend/engine.js` must change with it: regenerate them from the real
+      API and run `npm test` there.** Tested with a fake engine serving real answers of this API,
+      and by hand against the real API on synthetic bars (six committed champions, both tracks).
+      Never run on real bars, never deployed; deployment (where the API runs, fresh bars, the URL in
+      the chat's config, the pod's egress policy) is Dev's. Dev's own earlier branch there,
+      `feat/forecast-model-tool`, has a tool of the same name for an API shape that this repo does
+      not have: only one of the two should be merged (under Needs Dev in the log).
+      Nothing to check on the worker: no file under `src/` changed.
+  Note on the order (reading taken 2026-11-30 01:10, not a task): 'Richer causal features' stays
+  unticked only for its part (3), which waits for Dev (he has to want another round of inputs). So the
+  next code item is the one below. Start with int8: export the three daily champions' ONNX files
+  quantised, score them on the SAME validation rows through the loop's own scoring (never the
+  holdout), and report the loss next to the float model's; "skill holds" needs a number decided
+  before looking (suggestion: within the tier's seed sd, 0.002 nano). Results on the worker are GPU
+  jobs; the quantised scoring is CPU and could be a job kind the worker runs after a champion changes.
+  Open results the next cycle should read first: r1 to r4 (does the second training round add to mid
+  and large what it adds to nano, +0.0017 from each of three parents), r5 (a fourth nano parent),
+  r6 / r7 (6th mid and 5th nano holder seed; nano's volatility skill is positive in 4 of 4 seeds with
+  DM p < 0.05 in 3: with r7, say whether rule 4 holds on volatility, and only then message Dev).
 - [ ] Phone tier: int8 quantisation and structured (channel) pruning, each kept only if skill holds.
 - [ ] Result cards (`experiments/cards/`) for each champion; ADRs for design changes.
 - [ ] Model variants behind the same interface: attention (PatchTST-style) block, ensembles of fold

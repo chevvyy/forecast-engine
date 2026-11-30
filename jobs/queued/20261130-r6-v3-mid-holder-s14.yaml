@@ -1,0 +1,20 @@
+id: 20261130-r6-v3-mid-holder-s14
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.2
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 14
+note: 'version 3: 6th seed of the mid holder''s configuration (+0.0017 over 5 seeds, sd 0.0019:
+  two standard errors from zero, not shown to be above it)'
+origin: planner

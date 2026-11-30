@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 20 finished runs. All versions: 2275 runs recorded, 1065 failed, 1190 finished under other versions (not comparable, not shown).
+Evaluation version minute-3: 22 finished runs. All versions: 2293 runs recorded, 1065 failed, 1206 finished under other versions (not comparable, not shown).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -23,6 +23,8 @@ biased upward by the number of runs tried; only the final holdout settles it.
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | 20261129-235948-pc-5070ti-c02c | +0.0055 | +0.0012 | +0.0099 | har_tod_scaled / gbdt | 0.116 | 10,984 | 56 | 0.062 | 0.097 |
 | nano | 20261130-041233-pc-5070ti-0328 | +0.0054 | +0.0013 | +0.0096 | har_tod_scaled / gbdt | 0.119 | 8,320 | 42 | 0.075 | 0.095 |
+| nano | 20261130-061913-pc-5070ti-d2c7 | +0.0047 | +0.0006 | +0.0088 | har_tod_scaled / gbdt | 0.275 | 31,144 | 135 | 0.066 | 0.113 |
+| nano | 20261130-074526-pc-5070ti-bcdf | +0.0042 | +0.0011 | +0.0074 | har_tod_scaled / gbdt | 0.228 | 13,000 | 64 | 0.062 | 0.097 |
 | nano | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | +0.0006 | +0.0069 | har_tod_scaled / gbdt | 0.315 | 10,984 | 56 | 0.055 | 0.097 |
 | nano | 20261130-o8-minute3-nano-distil-70d1-s11 | +0.0030 | -0.0017 | +0.0077 | har_tod_scaled / gbdt | 0.840 | 10,984 | 56 | 0.071 | 0.091 |
 | nano | 20261130-001847-pc-5070ti-dcb1 | +0.0027 | +0.0015 | +0.0039 | har_tod_scaled / gbdt | 0.401 | 10,984 | 56 | 0.047 | 0.097 |

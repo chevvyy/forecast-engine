@@ -1,0 +1,203 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.802,
+      0.7978
+    ],
+    [
+      0.7928,
+      0.7841
+    ],
+    [
+      0.8014,
+      0.8011
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.166,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -3.0573073646307596,
+      0.002233351391560023
+    ],
+    "ret": [
+      -1.9125867032144634,
+      0.05580098325222789
+    ],
+    "vol": [
+      -3.1994695102860318,
+      0.0013768074924357025
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-11-30T12:51:39+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "calibration_rows": 2048,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 0.0,
+      "seconds": 13.0
+    },
+    {
+      "calibration_rows": 2048,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 0.0,
+      "seconds": 12.4
+    },
+    {
+      "calibration_rows": 2048,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 0.0,
+      "seconds": 12.5
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -1.9125867032144634,
+      0.05580098325222789
+    ],
+    "dm_vol": [
+      -3.1994695102860318,
+      0.0013768074924357025
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": 0.004704475402832031,
+    "skill_vol": 0.008807599544525146,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "a7308539",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261130-s1-v3-nano-int8-static-bd2c",
+  "job": {
+    "attempts": 1,
+    "id": "20261130-s1-v3-nano-int8-static-bd2c",
+    "init_from": "20261130-000127-pc-5070ti-bd2c",
+    "kind": "quantize",
+    "min_vram_gb": 0,
+    "note": "first int8 measurement (backlog: phone tier). The nano champion, statically quantised (QDQ, per-channel weights, ranges from 2048 training rows per fold), scored on the same validation rows next to its float self. Decided before looking: int8 holds if change.score is no worse than -0.002 (nano, mid) or -0.001 (large), and is kept only if the file or the forecast time also gets smaller. CPU only, no training",
+    "origin": "planner",
+    "quantize": "static",
+    "seed": 11,
+    "tier": "nano",
+    "worker": "pc-5070ti"
+  },
+  "kind": "quantize",
+  "minutes": 0.68,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.65,
+    "teacher": 0.0,
+    "train": 0.0
+  },
+  "model": {
+    "d_model": 32,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 13814,
+  "onnx_bytes": 72259,
+  "onnx_max_abs_diff": 1.1116535663604736,
+  "params": 19454,
+  "peak_vram_gb": 0.0,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.29921239614486694,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1781405657529831,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "quantize": {
+    "change": {
+      "cpu_ms_per_forecast": 0.5660377358490567,
+      "dm_ret": [
+        1.3407684284386754,
+        0.1799956496758407
+      ],
+      "dm_vol": [
+        3.1631826146434707,
+        0.0015605440840751814
+      ],
+      "onnx_bytes": -0.2338058933929954,
+      "ret_loss": 0.0003864765167236328,
+      "score": -0.0007584691047668457,
+      "vol_loss": 0.0011436939239501953
+    },
+    "float": {
+      "cpu_ms_per_forecast": 0.106,
+      "onnx_bytes": 94309,
+      "ret_model": 0.2990967929363251,
+      "score": 0.007514506578445435,
+      "skill_ret": 0.0050890445709228516,
+      "skill_vol": 0.009939968585968018,
+      "vol_model": 0.17793706059455872
+    },
+    "max_abs_diff": 1.1116535663604736,
+    "method": "static",
+    "parent": "20261130-000127-pc-5070ti-bd2c"
+  },
+  "rank_ic_h1": 0.009239129408025201,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -4.8047648292658485,
+      1.5493350358805522e-06
+    ],
+    "skill": 0.014001905918121338
+  },
+  "score": 0.006756037473678589,
+  "skill_ret": 0.004704475402832031,
+  "skill_vol": 0.008807599544525146,
+  "status": "measured",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "nano",
+  "train": {},
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

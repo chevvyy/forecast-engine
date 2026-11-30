@@ -13,6 +13,9 @@ model:
   ffn: 2
   dropout: 0.3
 seed: 11
-note: 'minute-3: the nano holder''s shape taught by the best minute mid run 70d1 (+0.0044, itself taught
-  by n6) instead of n6 (-0.0013), same seed as n8 (+0.0037; configuration +0.0039 over 3)'
+note: 'minute-3: the nano holder''s shape taught by the best minute mid run 70d1 (+0.0044,
+  itself taught by n6) instead of n6 (-0.0013), same seed as n8 (+0.0037; configuration
+  +0.0039 over 3)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

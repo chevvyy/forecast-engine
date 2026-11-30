@@ -1,0 +1,22 @@
+id: 20261130-q3-v3-mid-holder-s13
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  kernel: 25
+  ffn: 2
+  dropout: 0.2
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 13
+note: 'version 3: one more seed of the mid holder''s configuration (n2''s, +0.0022
+  over 3 seeds, sd 0.0025): not distinguishable from zero so far'
+origin: planner
+worker: pc-5070ti
+attempts: 1

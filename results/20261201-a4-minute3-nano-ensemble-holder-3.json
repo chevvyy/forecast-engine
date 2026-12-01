@@ -1,0 +1,244 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7967,
+      0.805
+    ],
+    [
+      0.7804,
+      0.7929
+    ],
+    [
+      0.7874,
+      0.7876
+    ],
+    [
+      0.7722,
+      0.7963
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.173,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.41013452383199,
+      0.15849996487922222
+    ],
+    "ret": [
+      -0.8016827815539017,
+      0.4227364783975796
+    ],
+    "vol": [
+      -1.3030372188898418,
+      0.19256205528575837
+    ]
+  },
+  "ensemble": {
+    "best_member": "20261129-235948-pc-5070ti-c02c",
+    "change": {
+      "ret_loss": -0.000258028507232666,
+      "score": 0.0010993878046671552,
+      "vol_loss": -0.001954495906829834
+    },
+    "mean_member": {
+      "ret_model": 0.29130780696868896,
+      "score": 0.003911932309468587,
+      "skill_ret": 0.0009293953577677408,
+      "skill_vol": 0.006894469261169434,
+      "vol_model": 0.08425409595171611
+    },
+    "members": [
+      {
+        "id": "20261129-n8-minute3-nano-patch16-drop03-s11",
+        "params": 10984,
+        "recorded_score": 0.003749847412109375,
+        "ret_model": 0.29139742255210876,
+        "score": 0.0037794411182403564,
+        "seed": 11,
+        "skill_ret": 0.0006220340728759766,
+        "skill_vol": 0.006936848163604736,
+        "vol_model": 0.08425050228834152
+      },
+      {
+        "id": "20261129-235948-pc-5070ti-c02c",
+        "params": 10984,
+        "recorded_score": 0.005537629127502441,
+        "ret_model": 0.29122358560562134,
+        "score": 0.005556434392929077,
+        "seed": 191845,
+        "skill_ret": 0.001218259334564209,
+        "skill_vol": 0.009894609451293945,
+        "vol_model": 0.08399956673383713
+      },
+      {
+        "id": "20261130-000450-pc-5070ti-8e6b",
+        "params": 10984,
+        "recorded_score": 0.0023516714572906494,
+        "ret_model": 0.2913024127483368,
+        "score": 0.002399921417236328,
+        "seed": 728850,
+        "skill_ret": 0.0009478926658630371,
+        "skill_vol": 0.003851950168609619,
+        "vol_model": 0.08451221883296967
+      }
+    ],
+    "n": 3,
+    "vs_best": {
+      "dm_ret": [
+        0.14527968932458707,
+        0.8844900501562974
+      ],
+      "dm_vol": [
+        0.8922453872007086,
+        0.37226141954416253
+      ],
+      "score": -0.000545114278793335
+    }
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-01T17:00:38+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.03,
+      "seconds": 0.1
+    },
+    {
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.03,
+      "seconds": 0.1
+    },
+    {
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.03,
+      "seconds": 0.1
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -1.8742158227752843,
+      0.0609006841307435
+    ],
+    "dm_vol": [
+      -1.3030372188898418,
+      0.19256205528575837
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.002496480941772461,
+    "skill_vol": 0.00883549451828003,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "f4a28d72",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261201-a4-minute3-nano-ensemble-holder-3",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "ensemble": [
+      "20261129-n8-minute3-nano-patch16-drop03-s11",
+      "20261129-235948-pc-5070ti-c02c",
+      "20261130-000450-pc-5070ti-8e6b"
+    ],
+    "id": "20261201-a4-minute3-nano-ensemble-holder-3",
+    "kind": "ensemble",
+    "note": "minute track: all 3 seeds of the nano holder recipe (+0.0039 over 3, sd 0.0016). Reading rule (ADR-0011, fixed before it runs): it helps if its score is above the mean member's by at least 0.002 and not below the best member's; the gain itself can never be negative. A measurement: on no board, takes no tier. Needs every member in artifacts/ or models/ on the worker.",
+    "origin": "planner",
+    "tier": "nano",
+    "worker": "pc-5070ti"
+  },
+  "kind": "ensemble",
+  "minutes": 0.03,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.0,
+    "train": 0.0
+  },
+  "model": {
+    "d_model": 24,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 9,
+    "lookback": 60,
+    "n_blocks": 2,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 32952,
+  "onnx_bytes": 171222,
+  "onnx_max_abs_diff": 3.814697265625e-06,
+  "params": 32952,
+  "peak_vram_gb": 0.03,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.2912326455116272,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.08408942073583603,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.013806275011839153,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      -0.8016827815539017,
+      0.4227364783975796
+    ],
+    "skill": 0.001187145709991455
+  },
+  "score": 0.005011320114135742,
+  "skill_ret": 0.001187145709991455,
+  "skill_vol": 0.00883549451828003,
+  "status": "measured",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "nano",
+  "train": {},
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

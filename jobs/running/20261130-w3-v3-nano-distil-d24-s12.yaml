@@ -11,7 +11,9 @@ model:
   n_blocks: 3
   patch: 4
   stride: 2
-note: 'control for w1: the holder''s shape and recipe at d_model 24, distilled from n1 from scratch, same
-  seed'
+note: 'control for w1: the holder''s shape and recipe at d_model 24, distilled from
+  n1 from scratch, same seed'
 seed: 12
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -1,0 +1,20 @@
+id: 20261130-w8-v3-large-distil-d256-s12
+tier: large
+kind: distill
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+model:
+  d_model: 256
+  dropout: 0.3
+  ffn: 2
+  kernel: 15
+  lookback: 256
+  n_blocks: 4
+  patch: 8
+  stride: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+note: 'control for w7: the large holder''s shape and recipe at d_model 256 from scratch, same seed (the
+  worker''s c345 at batch 1024 scored +0.0036)'
+seed: 12
+origin: planner

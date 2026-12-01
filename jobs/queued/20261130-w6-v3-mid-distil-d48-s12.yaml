@@ -1,0 +1,19 @@
+id: 20261130-w6-v3-mid-distil-d48-s12
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  d_model: 48
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  batch_size: 2048
+  lr: 0.0003
+note: 'control for w5: the mid holder''s shape and recipe at d_model 48 from scratch, same seed'
+seed: 12
+origin: planner

@@ -1,0 +1,17 @@
+id: 20261130-w3-v3-nano-distil-d24-s12
+tier: nano
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  d_model: 24
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+note: 'control for w1: the holder''s shape and recipe at d_model 24, distilled from n1 from scratch, same
+  seed'
+seed: 12
+origin: planner

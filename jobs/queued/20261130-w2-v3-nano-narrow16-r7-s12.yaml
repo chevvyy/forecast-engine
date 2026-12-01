@@ -1,0 +1,13 @@
+id: 20261130-w2-v3-nano-narrow16-r7-s12
+tier: nano
+kind: prune
+init_from: 20261130-r7-v3-nano-holder-s13
+width: 16
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+note: 'as w1, down to d_model 16 (half the channels, about a third of the parameters). Control: w4, and
+  the worker''s two d_model 16 runs (+0.0016, +0.0013)'
+seed: 12
+origin: planner

@@ -1,0 +1,15 @@
+id: 20261130-w7-v3-large-narrow256-n4-s12
+tier: large
+kind: prune
+init_from: 20261129-n4-v3-large-distil-n3-s11
+width: 256
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+note: 'structured pruning on large: n4 (+0.0046, a typical seed of the large holder''s configuration,
+  mean +0.0044) cut from d_model 384 to 256 (about 45% of the parameters), finetuned with its teacher.
+  Control: w8'
+seed: 12
+origin: planner

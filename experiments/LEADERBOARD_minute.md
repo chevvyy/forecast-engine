@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 30 finished runs. All versions: 2349 runs recorded, 1065 failed, 1250 finished under other versions (not comparable, not shown). 4 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked.
+Evaluation version minute-3: 32 finished runs. All versions: 2371 runs recorded, 1065 failed, 1267 finished under other versions (not comparable, not shown). 7 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked.
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -55,11 +55,11 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | large | 20261130-020059-pc-5070ti-cda8 | -0.0072 | -0.0036 | -0.0108 | har_tod_scaled / gbdt | 0.086 | 2,199,080 | 8610 | 2.613 | 1.523 |
 | large | 20261130-162555-pc-5070ti-d100 | -0.0076 | -0.0054 | -0.0099 | har_tod_scaled / gbdt | 0.063 | 2,199,080 | 8610 | 2.081 | 1.529 |
 | large | 20261130-o7-minute3-large-distil-n6-s11 | -0.0079 | +0.0001 | -0.0160 | har_tod_scaled / gbdt | 0.308 | 2,199,080 | 8610 | 2.465 | 1.523 |
+| large | 20261130-225729-pc-5070ti-5dc1 | -0.0107 | -0.0104 | -0.0110 | har_tod_scaled / gbdt | 0.004 | 2,199,080 | 8610 | 2.229 | 1.53 |
 | large | 20261130-155956-pc-5070ti-5697 | -0.0217 | -0.0025 | -0.0408 | har_tod_scaled / gbdt | 0.015 | 2,199,080 | 8610 | 2.096 | 1.521 |
 | large | 20261129-233237-pc-5070ti-ff33 | -0.0252 | -0.0116 | -0.0387 | har_tod_scaled / gbdt | 0.001 | 2,199,080 | 8610 | 2.06 | 1.502 |
 | large | 20261129-215929-pc-5070ti-cc93 | -0.0271 | -0.0204 | -0.0338 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.053 | 1.502 |
 | large | 20261129-214710-pc-5070ti-5e22 | -0.0324 | -0.0129 | -0.0519 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.091 | 1.502 |
-| large | 20261130-001429-pc-5070ti-7ad7 | -0.0903 | -0.0710 | -0.1096 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.038 | 1.502 |
 
 ## Configurations by seed mean
 

@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 121 tests, none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 123 tests, none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -113,6 +113,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    the minute nano and mid champions and holders; 2ee6, the pruned parent of the minute mid champion
    f1b7 and its runner-up a8d7, and j6, 2ee6's parent): a second worker could not re-run or
    mutate that champion without it.
+   Parents of the jobs queued 2026-11-30 17:10 (w1, w2, w5, w7): n4 is in `models/` (keep it until w7 has
+   run); r7 and d60d exist only in `artifacts/` on pc-5070ti.
    Parents of the jobs queued 2026-11-30 13:10 (v4 to v8): 1180 and n2 are in `models/` anyway; q4, r6
    and q1 exist only in `artifacts/` on pc-5070ti.
    Keep `jobs/done/` and `results/` (they are the experiment record).
@@ -973,9 +975,53 @@ version, so the chains were re-run (n1 to n8).
       run), and that `/forecast` then reports the int8 measurement's validation numbers, not the float
       run's. `Forecaster(..., int8=True)` / `--int8`, off by default; forecast-chat needs no change if
       the response keeps its shape.
-      (3) [ ] structured (channel) pruning: remove whole channels so the dense file really shrinks
-      (unstructured pruning does not, `training/compress.py`), finetune with the teacher, compare
-      with a model trained at that width from scratch (the distilled narrow preset is the control).
+      (3) structured (channel) pruning: remove whole channels so the dense file really shrinks
+      (unstructured pruning does not), finetune with the teacher, compare with a model trained at
+      that width from scratch (the distilled narrow preset is the control).
+      (3a) [x] the code (done 2026-11-30 17:10): `training/compress.narrow(model, width)` returns an
+      ordinary dense PatchNet with `d_model = width` built from the parent's strongest channels, by
+      weight magnitude only (residual channels ranked over every layer that writes or reads them, each
+      layer scaled to its own mean; per block the pointwise MLP's hidden units down to `width * ffn`;
+      the side layer's outputs down to `width`). A job asks for it with `width: <n>` next to
+      `init_from` (jobs/README.md): each fold model is narrowed, then finetuned like a prune job
+      (teacher, lr, epochs from the job). The result reports the narrow shape, its checkpoints load as
+      a model of that width, so serving, quantize jobs, tier limits, `worker.rerun` and the board
+      ('narrowed to d_model n from <parent>') treat it as any run. `width` with `sparsity` or
+      `quantize`, without `init_from`, or not a whole number below the parent's d_model: the job
+      fails before data is loaded. The narrowed model's forecast is not the parent's before the
+      finetune (GroupNorm over fewer channels, and removed channels carried signal). The worker does
+      not invent `width` jobs. Evaluation untouched, no version bump, no new dependency. 2 new tests;
+      123 pass (23 leakage). CPU dry run on synthetic data, both tracks, real LightGBM: parent,
+      width 24 with teacher, width 16, a 30% prune, static int8 of the narrowed run, distil at 24.
+      Never run on the real machine.
+      (3b) [ ] read w1 to w8 (queued 2026-11-30 17:10) and decide. Pairs, same teacher and seed 12,
+      narrowed / trained at that width from scratch: nano 24 (w1 / w3) and 16 (w2 / w4) from r7, mid 48
+      (w5 / w6) from d60d, large 256 (w7 / w8) from n4. The parents are typical seeds of their holder's
+      configuration on purpose (r7 +0.0047 of +0.0040, d60d +0.0016 of +0.0021, n4 +0.0046 of +0.0044):
+      narrowing the luckiest seed would hand its luck to the narrowed side. **Rule for reading them,
+      fixed now.** A narrowed model 'holds' if its score is within the tier's int8 limit of its parent
+      run (0.002 nano and mid, 0.001 large). Narrowing 'beats training at that width' in a pair only
+      if it is ahead of its control by more than twice the tier's seed sd (nano 0.0034, mid 0.0038,
+      large 0.0016); anything smaller is 'not shown to differ', and then distilling at that width from
+      scratch stays the way to a smaller model because it needs no parent. **Next cycle must check on
+      the real machine:** the worker restarted on this commit and ordinary results keep arriving, none
+      failed; w1, w2, w5, w7 are `ok` with `model.d_model` 24 / 16 / 48 / 256, `params` equal to their
+      controls' (w3, w4, w6, w8) and smaller `onnx_bytes` than their parents (94 / 264 / 9593 KB); if
+      one is still queued, its parent's checkpoints are not in `artifacts/` on the worker: re-queue it
+      from a parent that is in `models/` (n5, n2, 1180) and say that the parent is then a lucky seed.
+      If the narrowed side holds anywhere, queue the static int8 of it (both savings together).
+  Read 2026-11-30 17:10: v1 to v8 all ran. (a) The int8 files: v1 / v2 / v3 repeat s1 / s3 / s4
+  (-0.0008, -0.0003, -0.0006), the worker committed `model.int8.onnx` + note beside bd2c, r1 and 113e
+  (72,259 / 124,068 / 2,626,398 bytes) and `Forecaster(config="loop", int8=True)` here says
+  `precision: int8` for all three with the measurements' own validation numbers. Part 2b is checked.
+  (b) The controls, by the rule written at 13:10. Pruned / not pruned, same parent and seed. Large:
+  n4 +0.0057 / +0.0042, 1180 +0.0066 / +0.0051 (v4), q4 +0.0065 / +0.0036 (v5): pruned ahead in all
+  three, by 0.0020 on average. Mid: q2 +0.0041 / +0.0027, n2 +0.0054 / +0.0037 (v6), r6 +0.0043 /
+  +0.0028 (v7): ahead in all three, by 0.0015. Nano: cc88 +0.0047 / +0.0051, q1 +0.0046 / +0.0041
+  (v8): not ahead in every pair, +0.0000 on average. So: **the pruning matters on large and mid;
+  on nano the procedure is a second training round.** On large an unpruned second round does nothing
+  (-0.0004, -0.0002, -0.0006 against its parent run), on mid it loses on the lucky parents (n2
+  -0.0012, r6 -0.0012) and gains on the unlucky one (q2 +0.0018). Three pairs per tier, one seed.
   Read 2026-11-30 13:10: u1 to u6 all ran. (a) Large, fourth parent: fc25 +0.0035 -> +0.0047 (u1).
   Four parents: gains +0.0015, +0.0011, +0.0023, +0.0012; twice-trained large is +0.0059 over four
   parents (the +0.0063 told to Dev at 09:30 was over three), once-trained +0.0044; volatility DM p <

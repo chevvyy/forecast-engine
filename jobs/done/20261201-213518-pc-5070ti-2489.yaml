@@ -1,0 +1,19 @@
+tier: nano
+kind: distill
+teacher: 20261129-233116-pc-5070ti-70d1
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+note: distil into nano champion shape
+seed: 197237
+id: 20261201-213518-pc-5070ti-2489
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

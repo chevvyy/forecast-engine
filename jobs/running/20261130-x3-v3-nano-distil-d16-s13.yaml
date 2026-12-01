@@ -1,0 +1,20 @@
+id: 20261130-x3-v3-nano-distil-d16-s13
+tier: nano
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  d_model: 16
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+note: 'seed of w4''s configuration (d_model 16 distilled from n1 from scratch: +0.0045
+  at seed 12, +0.0013 for the worker''s 2cb5): is a third of the parameters as good
+  as the holder''s d_model 32 (+0.0040 over 5 seeds)?'
+seed: 13
+origin: planner
+worker: pc-5070ti
+attempts: 1

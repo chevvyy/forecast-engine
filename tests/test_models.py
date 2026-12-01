@@ -295,3 +295,72 @@ def test_narrow_removes_the_weakest_channels_and_leaves_an_ordinary_smaller_mode
     for bad in (16, 17, 0, -1, 8.0, True, "8", None):
         with pytest.raises(ValueError, match="width"):
             narrow(m, bad)
+
+
+def test_attention_variant_keeps_the_interface_and_leaves_the_convolution_model_alone(tmp_path):
+    """Backlog 'Model variants' (2026-12-01): ``heads`` swaps the blocks' depthwise convolutions for
+    self-attention over the patch tokens. Same inputs, head, checkpoint and ONNX export; and a model
+    without ``heads`` must be exactly the model it was: same weights drawn, same ``cfg``, same forecast."""
+    from forecast.loop.run_job import load_model, save_model
+    from forecast.models.patchnet import n_params, train_vram_gb
+    from forecast.training.trainer import predict_batch
+
+    kw = dict(lookback=32, patch=4, stride=2, d_model=16, n_blocks=2, kernel=9, ffn=2, dropout=0.0)
+    torch.manual_seed(0)
+    conv = PatchNet(6, 2, 3, 5, **kw)
+    torch.manual_seed(0)
+    zero = PatchNet(6, 2, 3, 5, **kw, heads=0)
+    assert "heads" not in conv.cfg and conv.cfg == zero.cfg and not hasattr(conv, "pos")
+    assert all(torch.equal(a, b) for a, b in zip(conv.state_dict().values(), zero.state_dict().values(), strict=True))
+    assert not any(k.startswith("pos") or ".qkv." in k for k in conv.state_dict())
+
+    torch.manual_seed(0)
+    m = PatchNet(6, 2, 3, 5, **kw, heads=4).eval()
+    assert m.cfg["heads"] == 4 and m.pos.shape == (1, 16, 15)
+    assert not any(".dw." in k for k in m.state_dict())               # no convolution over tokens is left
+    x, tab = torch.randn(7, 6, 64), torch.randn(7, 2)
+    out = m(x, tab)
+    assert out.shape == (7, 3, 2, 5) and bool(torch.isfinite(out).all()) and bool((out.diff(dim=-1) >= 0).all())
+    # bars older than the lookback are never read, and rows of a batch do not see each other
+    older = x.clone()
+    older[..., :32] += 5.0
+    assert torch.equal(m(older, tab), out)
+    assert torch.allclose(m(x[2:3], tab[2:3]), out[2:3], atol=1e-6)
+    # attention reads the whole window: the earliest bars of it reach the forecast, and so does their order
+    early = x.clone()
+    early[..., 32:36] += 1.0
+    assert not torch.allclose(m(early, tab), out, atol=1e-5)
+    # checkpoint round trip (half precision on disk, like every run) and ONNX parity
+    save_model(m, tmp_path / "fold0.pt")
+    back = load_model(tmp_path / "fold0.pt")
+    assert back.cfg == m.cfg and torch.allclose(back.eval()(x, tab), out, atol=2e-2)
+    r = export_onnx(m, tmp_path / "m.onnx", 2)
+    assert r["onnx_max_abs_diff"] < 1e-4
+    # what it cannot be says so
+    for bad in (dict(heads=3), dict(heads=-1), dict(heads=2.5), dict(heads="4"), dict(heads=True)):
+        with pytest.raises(ValueError, match="heads"):
+            PatchNet(6, 2, 3, 5, **{**kw, **bad})
+    with pytest.raises(ValueError, match="convolution blocks only"):
+        narrow(m, 8)
+    # the planning numbers know about the attention matrices
+    shape = {**kw, "lookback": 256, "d_model": 64}
+    assert train_vram_gb({**shape, "heads": 4}, 2048) > train_vram_gb(shape, 2048) == train_vram_gb({**shape, "heads": 0}, 2048)
+    wide = PatchNet(6, 2, 3, 5, lookback=256, patch=2, stride=1, d_model=16, n_blocks=1, heads=8)
+    assert predict_batch(wide) * 8 * 255 * 255 <= 2**27 and predict_batch(conv) == 4096
+    assert n_params(m) > 0
+
+
+def test_attention_model_learns_the_learnable_target_and_survives_pruning():
+    tr, va = _data(1200, 1), _data(400, 2)
+    torch.manual_seed(0)
+    m = PatchNet(6, 2, 3, 5, lookback=32, d_model=16, n_blocks=1, dropout=0.0, heads=4)
+    fit(m, tr, va, {"max_epochs": 25, "lr": 3e-3, "batch_size": 128, "patience": 25}, Q, "cpu")
+    base = Unconditional(Q)
+    base.fit(tr)
+    lm = pinball_rows(va["y"], predict(m, va["X"], va["tab"], "cpu"), Q)[..., 1].mean()
+    lb = pinball_rows(va["y"], base.predict(va["X"], va["tab"]), Q)[..., 1].mean()
+    assert lm < 0.6 * lb
+    masks = magnitude_masks(m, 0.5)
+    fit(m, tr, tr, {"max_epochs": 1, "batch_size": 128}, Q, "cpu", masks=masks)
+    assert nonzero_params(m) < sum(p.numel() for p in m.parameters())
+    assert np.isfinite(predict(m, va["X"], va["tab"], "cpu")).all()

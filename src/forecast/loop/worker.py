@@ -126,6 +126,10 @@ RECIPE_KEYS = ("lr", "weight_decay", "batch_size")
 # its configuration from the runs before it on the leaderboard): how often per epoch the early-stopping
 # slice is scored (``trainer.eval_steps``). A champion trained with it is re-run and mutated with it.
 OPTIONAL_TRAIN_KEY = "evals_per_epoch"
+# The same for the model shape: ``heads`` (attention blocks instead of convolutions, ``models/patchnet.py``)
+# is in no tier preset, so every convolution run's shape, signature and configuration stay as they were.
+# A champion that has it is re-run and mutated with it; nothing in the grid switches it on or off.
+OPTIONAL_MODEL_KEY = "heads"
 
 
 def recipe(champ: dict, results: list[dict], cfg: dict, repo: Path = REPO) -> dict:
@@ -196,7 +200,8 @@ def rerun(champ: dict, results: list[dict], cfg: dict, repo: Path = REPO) -> dic
           and r.get("status") == "ok" and r.get("eval_version", 1) == ver}
     kind = job.get("kind", "train")
     out: dict = {"tier": tier, "kind": kind if kind in ("train", "distill", "prune") else "train"}
-    for key, known in (("model", cfg["tiers"][tier]["model"]), ("train", {**cfg["train"], OPTIONAL_TRAIN_KEY: 1})):
+    for key, known in (("model", {**cfg["tiers"][tier]["model"], OPTIONAL_MODEL_KEY: 0}),
+                       ("train", {**cfg["train"], OPTIONAL_TRAIN_KEY: 1})):
         part = job.get(key)
         if part is None:
             continue
@@ -253,6 +258,8 @@ def _draw(cfg: dict, ch: dict, tier: str, done: int, rng: random.Random, repo: P
     explore = 3 if done < 12 else 2
     for key in rng.sample(["d_model", "n_blocks", "kernel", "lookback", "patch", "ffn", "dropout",
                            "lr", "weight_decay", "batch_size"], k=explore):
+        if key == "kernel" and model.get(OPTIONAL_MODEL_KEY):
+            continue   # an attention model has no kernel: the "mutation" would be the same model again
         opts = s[key][tier] if isinstance(s[key], dict) else s[key]
         v = rng.choice(opts)
         if key == "patch":

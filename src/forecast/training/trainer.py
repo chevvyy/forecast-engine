@@ -30,7 +30,9 @@ def predict_batch(model: PatchNet, cap: int = 4096, budget: int = 2**27) -> int:
     the card's 16 GB and took 50 minutes. Forecasts do not depend on the batch size."""
     c = model.cfg
     tokens = max((c["lookback"] - c["patch"]) // c["stride"] + 1, 1)
-    return int(max(64, min(cap, budget // (tokens * c["d_model"] * c["ffn"]))))
+    # an attention model's widest activation may be its attention matrices (heads x tokens x tokens)
+    widest = max(tokens * c["d_model"] * max(c["ffn"], 3 if c.get("heads") else 0), c.get("heads", 0) * tokens * tokens)
+    return int(max(64, min(cap, budget // widest)))
 
 
 @torch.no_grad()

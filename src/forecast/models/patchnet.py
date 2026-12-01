@@ -4,8 +4,17 @@ ModernTCN-flavoured: per-window instance normalisation, a strided patch embeddin
 large-kernel depthwise convolution + pointwise MLP. Convolutions only, so it exports cleanly to ONNX
 and runs on a phone CPU. The output is deliberately tiny: H horizons x 2 targets x Q quantiles.
 No symbol embeddings: the model is scale-free and works on tickers it never saw.
+
+Variant (2026-12-01, backlog 'Model variants'): ``heads=<n>`` swaps every block's depthwise convolution
+for self-attention over the patch tokens (PatchTST-style: learned position per token, pre-norm,
+``n`` heads), behind the same inputs, head, checkpoint and ONNX export. ``heads`` absent or 0 is the
+convolution model, bit for bit as before: nothing is added to its weights, its ``cfg`` or its results.
+``kernel`` means nothing to an attention model. Written out with matmul and softmax (no
+``nn.MultiheadAttention``), so the ONNX graph is plain operators at opset 17.
 """
 from __future__ import annotations
+
+import math
 
 import torch
 import torch.nn.functional as F
@@ -27,19 +36,69 @@ class Block(nn.Module):
         return x + self.drop(z)
 
 
+class AttnBlock(nn.Module):
+    """Pre-norm self-attention over the tokens, then the same pointwise MLP as ``Block``. Layout stays
+    [B, d, tokens], and the norm is the one ``Block`` uses (one group over channels and tokens)."""
+
+    def __init__(self, d: int, heads: int, ffn: int, drop: float):
+        super().__init__()
+        self.heads = heads
+        self.norm1 = nn.GroupNorm(1, d)
+        self.qkv = nn.Conv1d(d, 3 * d, 1)
+        self.proj = nn.Conv1d(d, d, 1)
+        self.norm = nn.GroupNorm(1, d)
+        self.pw1 = nn.Conv1d(d, d * ffn, 1)
+        self.pw2 = nn.Conv1d(d * ffn, d, 1)
+        self.drop = nn.Dropout(drop)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        d, n = x.shape[1], x.shape[2]
+        q, k, v = self.qkv(self.norm1(x)).view(-1, 3, self.heads, d // self.heads, n).unbind(1)
+        att = torch.softmax(q.transpose(-1, -2) @ k / math.sqrt(d // self.heads), dim=-1)   # [B, h, n, n]
+        x = x + self.drop(self.proj((v @ self.drop(att).transpose(-1, -2)).reshape(-1, d, n)))
+        z = self.pw2(self.drop(F.gelu(self.pw1(self.norm(x)))))
+        return x + self.drop(z)
+
+
+def n_tokens(cfg: dict) -> int:
+    return max((int(cfg["lookback"]) - int(cfg["patch"])) // int(cfg["stride"]) + 1, 1)
+
+
+def n_heads(cfg: dict) -> int:
+    """Attention heads of a model shape; 0 = the convolution model. Shapes come from job files and
+    results, so anything that is not a whole number is refused here rather than deep inside a layer."""
+    h = cfg.get("heads") or 0
+    if isinstance(h, float) and h.is_integer():
+        h = int(h)
+    if isinstance(h, bool) or not isinstance(h, int) or h < 0:
+        raise ValueError(f"heads must be a whole number (0 or absent = convolution blocks), not {cfg.get('heads')!r}")
+    return h
+
+
 class PatchNet(nn.Module):
     def __init__(self, n_channels: int, n_tab: int, n_horizons: int, n_quantiles: int, lookback: int = 64,
                  patch: int = 4, stride: int = 2, d_model: int = 32, n_blocks: int = 2, kernel: int = 9,
-                 ffn: int = 2, dropout: float = 0.1):
+                 ffn: int = 2, dropout: float = 0.1, heads: int = 0):
         super().__init__()
         if n_quantiles % 2 == 0:
             raise ValueError("use an odd number of quantiles so the median anchors the head")
         self.cfg = dict(n_channels=n_channels, n_tab=n_tab, n_horizons=n_horizons, n_quantiles=n_quantiles,
                         lookback=lookback, patch=patch, stride=stride, d_model=d_model, n_blocks=n_blocks,
                         kernel=kernel, ffn=ffn, dropout=dropout)
+        heads = n_heads({"heads": heads})
         self.lookback, self.H, self.Q = lookback, n_horizons, n_quantiles
         self.embed = nn.Conv1d(n_channels, d_model, patch, stride)
-        self.blocks = nn.Sequential(*[Block(d_model, kernel | 1, ffn, dropout) for _ in range(n_blocks)])
+        if heads:
+            if d_model % heads:
+                raise ValueError(f"d_model {d_model} is not a multiple of heads {heads}")
+            if lookback < patch:
+                raise ValueError(f"lookback {lookback} is shorter than one patch ({patch})")
+            self.cfg["heads"] = heads   # only an attention model carries the key: older checkpoints load as they are
+            self.pos = nn.Parameter(torch.zeros(1, d_model, n_tokens(self.cfg)))
+            nn.init.trunc_normal_(self.pos, std=0.02)
+            self.blocks = nn.Sequential(*[AttnBlock(d_model, heads, ffn, dropout) for _ in range(n_blocks)])
+        else:
+            self.blocks = nn.Sequential(*[Block(d_model, kernel | 1, ffn, dropout) for _ in range(n_blocks)])
         self.side = nn.Linear(2 * n_channels + n_tab, d_model)
         self.head = nn.Linear(3 * d_model, n_horizons * 2 * n_quantiles)
 
@@ -48,7 +107,10 @@ class PatchNet(nn.Module):
         x = x[..., -self.lookback:]
         mu = x.mean(-1, keepdim=True)
         sd = ((x - mu) ** 2).mean(-1, keepdim=True).sqrt() + 1e-5
-        z = self.blocks(self.embed((x - mu) / sd))
+        z = self.embed((x - mu) / sd)
+        if "heads" in self.cfg:
+            z = z + self.pos
+        z = self.blocks(z)
         side = self.side(torch.cat([mu.squeeze(-1) / sd.squeeze(-1), torch.log(sd.squeeze(-1)), tab], dim=1))
         feat = torch.cat([z.mean(-1), z[..., -1], F.gelu(side)], dim=1)
         raw = self.head(feat).view(-1, self.H, 2, self.Q)
@@ -68,7 +130,16 @@ def train_vram_gb(cfg: dict, batch_size: int) -> float:
     8 + 8 * ffn bytes per (row, token, channel) for the backward pass. Fitted to pc-5070ti's recorded
     peaks (2026-11-26, runs where training and not inference was the peak; within about 1 GB between
     2 and 16 GB), e.g. batch 512, 255 tokens, d_model 384, 8 blocks, ffn 4: measured 16.6 (past the 16 GB card), estimate 15.7.
-    Used only to avoid proposing shapes that cannot fit a tier; ``fits_tier`` still uses the measured peak."""
-    tokens = max((int(cfg["lookback"]) - int(cfg["patch"])) // int(cfg["stride"]) + 1, 1)
+    Used only to avoid proposing shapes that cannot fit a tier; ``fits_tier`` still uses the measured peak.
+
+    An attention model (``heads``) is counted the same way plus, per block, 3 more values per (row,
+    token, channel) for q, k, v and 16 bytes per (row, head, token, token) for the attention matrix.
+    That part is NOT fitted: no attention run had been measured on a GPU when it was written
+    (2026-12-01). It is meant to err high; correct it from the first recorded peaks."""
+    tokens = n_tokens(cfg)
     values = int(batch_size) * tokens * int(cfg["d_model"]) * int(cfg["n_blocks"])
-    return 0.8 + values * (8 + 8 * int(cfg["ffn"])) / 2**30
+    gb = 0.8 + values * (8 + 8 * int(cfg["ffn"])) / 2**30
+    heads = n_heads(cfg)
+    if heads:
+        gb += (values * 3 * 8 + int(batch_size) * heads * tokens * tokens * int(cfg["n_blocks"]) * 16) / 2**30
+    return gb

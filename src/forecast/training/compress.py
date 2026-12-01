@@ -59,6 +59,9 @@ def narrow(model: PatchNet, width: int) -> PatchNet:
     The forecast of the narrowed model is NOT the parent's: every block's GroupNorm now normalises over
     fewer channels, and removed channels carried signal. It is a starting point for a finetune."""
     c = model.cfg
+    if c.get("heads"):
+        raise ValueError("width (structured pruning) is written for convolution blocks only: the parent is an "
+                         "attention model (heads); distil into the narrow shape instead")
     d, ffn = int(c["d_model"]), int(c["ffn"])
     if isinstance(width, bool) or not isinstance(width, int) or not 1 <= width < d:
         raise ValueError(f"width must be a whole number from 1 to {d - 1} (the parent's d_model is {d}), not {width!r}")

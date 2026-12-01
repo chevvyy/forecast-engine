@@ -789,3 +789,55 @@ def test_only_small_jobs_while_somebody_else_is_using_the_gpu(tmp_path, monkeypa
     s = step("w", tiers, git, rng, repo=a, device="cpu")
     assert "a-large ok" in s, s
     assert "shared" not in json.loads((a / "loop" / "workers" / "w.json").read_text())
+
+
+def test_attention_job_runs_reports_heads_and_is_rerun_and_mutated_as_one(tmp_path):
+    """Backlog 'Model variants' (2026-12-01): a job asks for attention blocks with ``model: {heads: n}``.
+    The run is an ordinary run (checkpoints, ONNX, tier limits, distil, prune, int8); its shape carries
+    ``heads`` through a prune, the worker's re-runs and its mutations; and a job without the key trains
+    and records exactly what it did before the key existed."""
+    import random
+
+    from forecast.loop import run_job as rj
+    from forecast.loop.leaderboard import config_key
+    from forecast.loop.worker import _draw, fits_vram, rerun, signature
+
+    a, _ = _setup(tmp_path)
+    cfg = rj.load_cfg(a)
+    conv = rj.run_job({"id": "c1", "tier": "nano"}, cfg, a, "cpu")
+    assert conv["status"] == "ok" and "heads" not in conv["model"], conv.get("error")
+    zero = rj.run_job({"id": "c0", "tier": "nano", "model": {"heads": 0}}, cfg, a, "cpu")
+    assert zero["model"] == conv["model"] and zero["score"] == conv["score"] and zero["params"] == conv["params"]
+    job = {"id": "a1", "tier": "nano", "model": {"heads": 2, "lookback": 64}}
+    att = rj.run_job(job, cfg, a, "cpu")
+    assert att["status"] == "ok", att.get("error")
+    assert att["model"]["heads"] == 2 and att["fits_tier"] and att["onnx_max_abs_diff"] < 1e-4
+    assert rj.load_model(a / "artifacts" / "a1" / "fold0.pt").cfg["heads"] == 2
+    assert config_key(att) != config_key({**att, "model": {k: v for k, v in att["model"].items() if k != "heads"}})
+    assert signature(job, cfg) != signature({**job, "model": {"lookback": 64}}, cfg)
+    # prune, distil and int8 of an attention run; the parent's blocks win over the job's ``model``
+    pr = rj.run_job({"id": "a2", "tier": "nano", "init_from": "a1", "sparsity": 0.3, "teacher": "a1"}, cfg, a, "cpu")
+    assert pr["status"] == "ok" and pr["model"]["heads"] == 2 and pr["model"]["lookback"] == 64, pr.get("error")
+    assert pr["params"] == att["params"] and pr["nonzero_params"] < pr["params"]
+    cp = rj.run_job({"id": "c2", "tier": "nano", "init_from": "c1", "sparsity": 0.3, "model": {"heads": 2}}, cfg, a, "cpu")
+    assert cp["status"] == "ok" and cp["model"] == conv["model"], cp.get("error")
+    di = rj.run_job({"id": "a3", "tier": "nano", "teacher": "a1"}, cfg, a, "cpu")   # conv student, attention teacher
+    assert di["status"] == "ok" and "heads" not in di["model"], di.get("error")
+    q8 = rj.run_job({"id": "a4", "tier": "nano", "init_from": "a1", "quantize": "static"}, cfg, a, "cpu")
+    assert q8["status"] == "measured" and q8["model"]["heads"] == 2, q8.get("error")
+    # what cannot run says so before data is loaded
+    out = rj.run_job({"id": "bad", "tier": "nano", "init_from": "a1", "width": 4}, cfg, a, "cpu")
+    assert out["status"] == "error" and "convolution blocks only" in out["error"]
+    for bad in ({"heads": 3}, {"heads": "2"}, {"heads": 1.5}):
+        out = rj.run_job({"id": "bad", "tier": "nano", "model": bad}, cfg, a, "cpu")
+        assert out["status"] == "error" and "heads" in out["error"], (bad, out.get("error"))
+    # the worker re-runs an attention champion as one, mutates it as one, and never draws a kernel for it
+    assert rerun(att, [att], cfg, a) == {"tier": "nano", "kind": "train", "model": {"heads": 2, "lookback": 64}}
+    assert rerun({**att, "job": {**job, "model": {"heads": "2"}}}, [att], cfg, a) is None
+    rng = random.Random(3)
+    cfg["search"].update(p_distill=0.0, p_prune=0.0)
+    drawn = [_draw(cfg, {"nano": att}, "nano", 50, rng, a, {"train": {}}) for _ in range(60)]
+    assert all(d["model"]["heads"] == 2 and d["model"]["kernel"] == att["model"]["kernel"] for d in drawn)
+    assert all(fits_vram(d, cfg) for d in drawn)
+    plain = [_draw(cfg, {"nano": conv}, "nano", 50, rng, a, {"train": {}}) for _ in range(60)]
+    assert all("heads" not in d["model"] for d in plain) and len({d["model"]["kernel"] for d in plain}) > 1

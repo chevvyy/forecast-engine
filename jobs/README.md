@@ -11,6 +11,9 @@ config: loop_minute             # optional track: configs/<name>.yaml instead of
                                 # Each track has its own eval.version, champions and leaderboard file.
 kind: train | distill | prune   # label only; behaviour comes from the fields below
 model: {d_model: 48, kernel: 15}   # overrides on top of the tier preset
+                                   # heads: 4 = self-attention over the patch tokens instead of the
+                                   # depthwise convolutions (ADR-0010; d_model must be a multiple of it,
+                                   # kernel is then unused). Absent = convolutions. Workers never add it
 train: {lr: 0.003}                 # overrides on top of configs/loop.yaml -> train
                                    # evals_per_epoch: 4 scores the early-stopping slice 4 times per epoch
                                    # (default: once, at its end); patience stays a number of epochs

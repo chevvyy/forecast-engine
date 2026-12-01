@@ -32,7 +32,7 @@ from forecast.evaluation.splits import holdout_start, walk_forward
 from forecast.features.build import CHANNELS, TAB, TAB_TOD, Dataset, build
 from forecast.models import gbdt
 from forecast.models.baselines import HarScaledReturn, HarTodScaledReturn, Unconditional
-from forecast.models.patchnet import PatchNet, n_params
+from forecast.models.patchnet import PatchNet, n_heads, n_params
 from forecast.serving import quantize as Q8
 from forecast.serving.export import export_onnx
 from forecast.training.compress import magnitude_masks, narrow, nonzero_params
@@ -169,12 +169,19 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             # Until 2026-11-26 the windows used the preset's lookback: a 256-bar nano champion was
             # finetuned and scored on 64-bar windows, and every prune result recorded the preset shape.
             parent = load_model(init_dir / "fold0.pt").cfg
-            mcfg = {k: parent.get(k, v) for k, v in mcfg.items()}
+            mcfg = {k: parent.get(k, v) for k, v in mcfg.items() if k != "heads"}
+            if parent.get("heads"):   # an attention parent stays one, whatever the job's ``model`` says
+                mcfg["heads"] = parent["heads"]
             lookback = max(lookback, int(mcfg["lookback"])) if teacher_dir else int(mcfg["lookback"])
         # ``width`` = structured pruning (``compress.narrow``): each fold model of the parent is cut down to
         # ``d_model = width`` by removing whole channels, then finetuned like any prune job. The run is
         # an ordinary dense model of that width, and that is the shape it reports.
         width = job.get("width")
+        if not n_heads(mcfg):
+            mcfg.pop("heads", None)   # ``heads: 0`` is the convolution model and is recorded as one
+        elif width is not None:
+            raise ValueError("width (structured pruning) is written for convolution blocks only, and this "
+                             "model has attention blocks (heads)")
         if width is not None:
             if init_dir is None or job.get("sparsity") or job.get("quantize"):
                 raise ValueError("width needs init_from and takes no sparsity or quantize: it removes whole "

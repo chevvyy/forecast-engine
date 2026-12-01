@@ -1,0 +1,15 @@
+tier: mid
+kind: prune
+init_from: 20261129-233116-pc-5070ti-70d1
+sparsity: 0.3
+train:
+  lr: 0.0003
+  max_epochs: 15
+note: prune + finetune champion, with its teacher
+teacher: 20261129-n6-minute3-mid-s11
+seed: 283074
+id: 20261201-120358-pc-5070ti-7c34
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

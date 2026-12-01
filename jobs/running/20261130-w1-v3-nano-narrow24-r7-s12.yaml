@@ -1,0 +1,17 @@
+id: 20261130-w1-v3-nano-narrow24-r7-s12
+tier: nano
+kind: prune
+init_from: 20261130-r7-v3-nano-holder-s13
+width: 24
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+note: 'structured pruning, first real run (backlog phone tier 3): r7 (+0.0047, a typical
+  seed of the nano holder''s configuration, mean +0.0040) cut from d_model 32 to 24
+  by removing whole channels, then finetuned with its teacher like the 30% prunes.
+  Control: w3. Needs r7''s checkpoints in artifacts/ on the worker'
+seed: 12
+origin: planner
+worker: pc-5070ti
+attempts: 1

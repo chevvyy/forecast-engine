@@ -28,6 +28,12 @@ quantize: static | dynamic      # with init_from, and nothing else: no training.
                                 # the parent's fold models on the same validation rows (CPU, onnxruntime)
                                 # next to the float ones. Result has `status: measured`, a `quantize`
                                 # block, and never competes on a board
+ensemble: [<run id>, <run id>]  # with nothing else: no training. Fold by fold, the mean of the quantile forecasts
+                                # of these finished runs' fold models (2 to 8 runs of THIS evaluation version,
+                                # same bars, checkpoints on the machine), scored on the same validation rows.
+                                # Result has `status: measured`, an `ensemble` block (each member alone, the
+                                # mean member, the gain), sizes summed over the members; never on a board
+                                # (ADR-0011: name all seeds of one configuration, not the best ones)
 seed: 1337
 max_minutes: 20                 # wall-clock budget across all folds
 min_vram_gb: 2                  # skip on machines with less free VRAM right now

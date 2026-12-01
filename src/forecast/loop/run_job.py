@@ -15,6 +15,7 @@ scored against the unconditional quantiles only and LightGBM was not a candidate
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import shutil
 import sys
@@ -199,12 +200,28 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
                 raise ValueError(f"quantize: {quant!r} is not one of {Q8.METHODS}")
             if init_dir is None or job.get("teacher") or job.get("sparsity"):
                 raise ValueError("a quantize job needs init_from and takes no teacher or sparsity: it measures, it does not train")
+        # An ``ensemble`` job trains nothing either: fold by fold it averages the quantile forecasts of
+        # several finished runs' fold models and scores the average on the same validation rows
+        # (``_members``, ``_ensemble_record``). ``status: measured`` again.
+        members = None
+        if job.get("ensemble") is not None:
+            if job.get("teacher") or job.get("init_from") or job.get("sparsity") or width is not None or quant:
+                raise ValueError("an ensemble job takes no teacher, init_from, sparsity, width or quantize: it "
+                                 "averages finished runs, it does not train")
+            members = _members(job["ensemble"], res["eval_version"], repo)
+            shapes = [load_model(d / "fold0.pt").cfg for _, d, _ in members]
+            lookback = max(int(c["lookback"]) for c in shapes)   # each model reads the last bars it needs
+            mcfg = {k: shapes[0].get(k, v) for k, v in mcfg.items() if k != "heads"}
+            if shapes[0].get("heads"):
+                mcfg["heads"] = shapes[0]["heads"]
         # How many symbols were asked for (``symbols`` further down is how many had usable history) and
         # the config's caveat about how the universe was chosen, so every result carries it.
         res["universe"] = {"requested": len(resolve_symbols(cfg["data"])),
                            "note": cfg["data"].get("universe_note")}
         ds, folds, dhash = prepare(cfg, lookback)
         n_tab = ds.tab.shape[1]
+        if members:
+            _same_rows(members, dhash, len(folds))
         # Intraday tracks have a clock: one more volatility baseline, HAR with a time-of-day level.
         tod_col = ds.tab_names.index(TAB_TOD[0]) if TAB_TOD[0] in ds.tab_names else None
         out_dir = repo / "artifacts" / job["id"]
@@ -225,6 +242,8 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             clock.end("score")
         L_model, L_unc, L_har, L_tod, T_all, cov, ics, stats = [], [], [], [], [], [], [], []
         L_float, q8 = [], []
+        L_members: list[list] = [[] for _ in members or []]
+        last_models: list[PatchNet] = []
         model = None
         load_source = None
         for k, f in enumerate(folds):
@@ -235,7 +254,9 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             unc.fit(fit_all)
             har.fit(fit_all)
             clock.end("score")
-            if init_dir is not None:
+            if members:
+                pass
+            elif init_dir is not None:
                 model = _same_inputs(load_model(init_dir / f"fold{k}.pt"), n_tab, job["init_from"])
                 if width is not None:
                     model = narrow(model, width)
@@ -247,7 +268,21 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
                 teacher_pred = predict(teacher, tr["X"], tr["tab"], device)
                 del teacher
             clock.end("teacher")
-            if quant:
+            if members:
+                t_fold = time.time()
+                if device == "cuda":
+                    torch.cuda.reset_peak_memory_stats()
+                last_models, preds = [], []
+                for i, (mid, mdir, _) in enumerate(members):
+                    model = _same_inputs(load_model(mdir / f"fold{k}.pt"), n_tab, mid).to(device)
+                    preds.append(predict(model, va["X"], va["tab"], device))
+                    L_members[i].append(M.pinball_rows(va["y"], preds[-1], Q))
+                    last_models.append(model.to("cpu"))
+                # The ensemble's forecast: the mean of the members' quantiles, quantile by quantile.
+                pv = np.mean(preds, axis=0, dtype=np.float64).astype(np.float32)
+                st = {"peak_vram_gb": round(torch.cuda.max_memory_allocated() / 2**30, 3) if device == "cuda" else 0.0,
+                      "seconds": round(time.time() - t_fold, 1)}
+            elif quant:
                 st, pv, pv_float, m8 = _int8_fold(model, ds, f, quant, out_dir, k, int(job.get("seed", 1337)),
                                                   time.time() + per_fold)
                 L_float.append(M.pinball_rows(va["y"], pv_float, Q))
@@ -277,7 +312,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             ics.append(M.rank_ic(va["y"][:, 0, 0], pv[:, 0, 0, len(Q) // 2], ds.t[f.val]))
             stats.append({**st, "n_train": int(len(f.train)), "n_val": int(len(f.val))})
             clock.end("score")
-            if not quant:   # no checkpoint: a measured run can never be found as a parent or teacher
+            if not quant and not members:   # no checkpoint: a measured run can never be found as a parent or teacher
                 save_model(model, out_dir / f"fold{k}.pt")
             clock.end("export")
         lm, lu, lh, tt = (np.concatenate(a) for a in (L_model, L_unc, L_har, T_all))
@@ -321,9 +356,17 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             shutil.copyfile(out_dir / f"fold{len(folds) - 1}.int8.onnx", out_dir / "model.onnx")
             onnx = {"onnx_bytes": last["onnx_bytes"], "onnx_max_abs_diff": max(m["max_abs_diff"] for m in q8),
                     "cpu_ms_per_forecast": last["cpu_ms_per_forecast"]}
+        elif members:
+            # What a device would have to hold and run: every member's last-fold model, so sizes and
+            # times are sums (and ``fits_tier`` below is asked of the whole ensemble).
+            each = [export_onnx(m, out_dir / f"member{i}.onnx", n_tab) for i, m in enumerate(last_models)]
+            onnx = {"onnx_bytes": sum(e["onnx_bytes"] for e in each),
+                    "onnx_max_abs_diff": max(e["onnx_max_abs_diff"] for e in each),
+                    "cpu_ms_per_forecast": round(sum(e["cpu_ms_per_forecast"] for e in each), 3)}
         else:
             onnx = export_onnx(model, out_dir / "model.onnx", n_tab)
         model.to("cpu")
+        counted = last_models if members else [model]
         peak = max(s["peak_vram_gb"] for s in stats)
         res.update({
             "status": "ok", "model": mcfg, "train": tcfg, "data_hash": dhash,
@@ -342,7 +385,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             "rank_ic_h1": float(np.mean(ics)),
             **({"ret_fair": ret_fair} if ret_fair else {}),
             **({"gbdt": gb} if gb else {}),
-            "params": n_params(model), "nonzero_params": nonzero_params(model),
+            "params": sum(n_params(m) for m in counted), "nonzero_params": sum(nonzero_params(m) for m in counted),
             "peak_vram_gb": peak, **onnx,
         })
         res["fits_tier"] = fits_tier(res, tier)
@@ -350,6 +393,11 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             res["quantize"] = _int8_record(quant, job["init_from"], lm, np.concatenate(L_float), best_base, tt, hmax, q8)
             res["train"] = {}            # nothing was trained
             res["status"] = "measured"   # a measurement of another run: boards and proposals read "ok" only
+        if members:
+            res["ensemble"] = _ensemble_record(members, lm, [np.concatenate(a) for a in L_members], best_base, tt,
+                                               hmax, [n_params(m) for m in last_models])
+            res["train"] = {}
+            res["status"] = "measured"
         gpu_util = gpu_summary(stats, load_source)
         if gpu_util:
             res["gpu_util"] = gpu_util
@@ -360,6 +408,77 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         res["traceback"] = traceback.format_exc()[-2000:]
     res["minutes"] = round((time.time() - t0) / 60, 2)
     return res
+
+
+ENSEMBLE_MAX = 8
+_PLAIN_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")
+
+
+def _members(ids: object, eval_version: object, repo: Path) -> list[tuple[str, Path, dict]]:
+    """The runs an ``ensemble`` job averages, as (id, checkpoint folder, recorded result). Each must be
+    a finished (``ok``) run of THIS evaluation version whose result is in ``results/`` and whose fold
+    checkpoints are on this machine. The version matters for look-ahead, not for tidiness: fold k of
+    another version's run may have been trained on bars that are validation rows of fold k here."""
+    if (not isinstance(ids, list) or not 2 <= len(ids) <= ENSEMBLE_MAX or len(set(map(str, ids))) != len(ids)
+            or not all(isinstance(i, str) and _PLAIN_ID.fullmatch(i) and ".." not in i for i in ids)):
+        raise ValueError(f"ensemble must be a list of 2 to {ENSEMBLE_MAX} different run ids")
+    out = []
+    for i in ids:
+        path = repo / "results" / f"{i}.json"
+        rec = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        if not isinstance(rec, dict) or rec.get("status") != "ok" or rec.get("eval_version", 1) != eval_version:
+            raise ValueError(f"ensemble member {i} is not a finished run of evaluation version {eval_version} "
+                             "in results/: its folds cannot be taken to be this job's folds")
+        folder = artifact_dir(i, repo)
+        if folder is None:
+            raise FileNotFoundError(f"ensemble member artifacts for {i} not on this machine")
+        out.append((i, folder, rec))
+    return out
+
+
+def _same_rows(members: list[tuple[str, Path, dict]], dhash: str, n_folds: int) -> None:
+    """Refuse a member that was trained on other bars or another number of folds than this job scores
+    on (its result says which bars; its folder says how many fold models)."""
+    for i, folder, rec in members:
+        if rec.get("data_hash") != dhash:
+            raise ValueError(f"ensemble member {i} was trained on other bars (data_hash {rec.get('data_hash')}, "
+                             f"this job {dhash})")
+        if len(rec.get("folds") or []) != n_folds or not all((folder / f"fold{k}.pt").is_file() for k in range(n_folds)):
+            raise ValueError(f"ensemble member {i} does not have one model per fold ({n_folds})")
+
+
+def _ensemble_record(members: list[tuple[str, Path, dict]], lm: np.ndarray, each: list[np.ndarray],
+                     best_base: np.ndarray, t: np.ndarray, lag: int, params: list[int]) -> dict:
+    """The ``ensemble`` block of a measured result. The result's own ``score`` / ``skill_*`` / ``pinball``
+    / ``dm`` are the ensemble's. ``members`` = every member's fold models scored HERE, alone, on the same
+    rows against the same baselines (``recorded_score`` is what its own run reported; the two differ in
+    the last digits because checkpoints are stored as float16). ``mean_member`` is what one run of the
+    recipe is expected to score, ``best_member`` the luckiest of them. ``change`` = ensemble minus the
+    mean member (``*_loss``: relative change of the pinball loss, negative = the ensemble is better)
+    and ``vs_best`` = ensemble minus the best member's score, with DM tests of the ensemble's losses
+    against the best member's (negative statistic = the ensemble has the lower loss).
+
+    The pinball loss is convex in the forecast, so on every row the averaged forecast loses no more
+    than the members do on average: ``change.score`` >= 0 always (to rounding). Its sign is arithmetic,
+    not a finding; its size, and ``vs_best``, are what there is to read."""
+    def skills(a: np.ndarray) -> tuple[float, float]:
+        return (float(1 - a[..., 0].mean() / best_base[..., 0].mean()), float(1 - a[..., 1].mean() / best_base[..., 1].mean()))
+    sr, sv = skills(lm)
+    rows = []
+    for (i, _, rec), a, n in zip(members, each, params, strict=True):
+        r_, v_ = skills(a)
+        rows.append({"id": i, "score": 0.5 * r_ + 0.5 * v_, "skill_ret": r_, "skill_vol": v_,
+                     "ret_model": float(a[..., 0].mean()), "vol_model": float(a[..., 1].mean()), "params": int(n),
+                     "recorded_score": rec.get("score"), "seed": (rec.get("job") or {}).get("seed")})
+    mean = {k: float(np.mean([m[k] for m in rows])) for k in ("score", "skill_ret", "skill_vol", "ret_model", "vol_model")}
+    b = max(range(len(rows)), key=lambda j: rows[j]["score"])
+    return {"n": len(rows), "members": rows, "mean_member": mean, "best_member": rows[b]["id"],
+            "change": {"score": 0.5 * sr + 0.5 * sv - mean["score"],
+                       "ret_loss": float(lm[..., 0].mean() / mean["ret_model"] - 1),
+                       "vol_loss": float(lm[..., 1].mean() / mean["vol_model"] - 1)},
+            "vs_best": {"score": 0.5 * sr + 0.5 * sv - rows[b]["score"],
+                        "dm_ret": M.diebold_mariano(lm[..., 0].mean(1), each[b][..., 0].mean(1), t, lag=lag),
+                        "dm_vol": M.diebold_mariano(lm[..., 1].mean(1), each[b][..., 1].mean(1), t, lag=lag)}}
 
 
 CALIBRATION_ROWS = 2048

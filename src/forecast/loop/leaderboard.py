@@ -284,6 +284,47 @@ def measurements(results: list[dict], eval_version: int | str | None = None) -> 
     return [rows[k] for k in sorted(rows)]
 
 
+# How far an ensemble's score must be above its MEAN member's, on the same validation rows, to count as
+# "helps" (ensemble jobs, run_job). Written into loop/PLANNER.md on 2026-12-01 09:10, BEFORE the first real
+# measurement: the tiers' seed sd on version 3, rounded, the same sizes as INT8_HOLDS. The change is never
+# negative (the pinball loss is convex), so only its size is read. Not to be moved after looking.
+ENSEMBLE_HELPS = {"nano": 0.002, "mid": 0.002, "large": 0.001}
+
+
+def ensembles(results: list[dict], eval_version: int | str | None = None) -> list[dict]:
+    """Ensemble measurements (``status: measured`` with an ``ensemble`` block) of this version, in tier
+    order, then by time. Display only. Results are worker-written data: a row is taken only if every
+    member is a plain name of an ``ok`` run of the same version and every number is a finite number.
+    ``helps`` = the score is above the mean member's by at least ``ENSEMBLE_HELPS`` of the tier AND not
+    below the best member's; ``fits`` = the whole ensemble (summed sizes and times) fits the tier."""
+    def num(v: object) -> float | None:
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+    ok = {r.get("id") for r in results if r.get("status") == "ok" and isinstance(r.get("id"), str)
+          and (eval_version is None or r.get("eval_version", 1) == eval_version)}
+    rows = []
+    for r in sorted((r for r in results if r.get("status") == "measured"), key=lambda r: str(r.get("finished", ""))):
+        e = r.get("ensemble") if isinstance(r.get("ensemble"), dict) else {}
+        mem = e.get("members") if isinstance(e.get("members"), list) else []
+        mean, chg, vb = (e.get(k) if isinstance(e.get(k), dict) else {} for k in ("mean_member", "change", "vs_best"))
+        tier, rid = r.get("tier"), r.get("id")
+        if eval_version is not None and r.get("eval_version", 1) != eval_version:
+            continue
+        ids = [m.get("id") for m in mem if isinstance(m, dict)]
+        if (len(ids) < 2 or len(ids) != len(mem) or tier not in ENSEMBLE_HELPS
+                or not isinstance(rid, str) or not _PLAIN_ID.fullmatch(rid)
+                or not all(isinstance(i, str) and _PLAIN_ID.fullmatch(i) and i in ok for i in ids)):
+            continue
+        v = {"score": num(r.get("score")), "skill_ret": num(r.get("skill_ret")), "skill_vol": num(r.get("skill_vol")),
+             "mean": num(mean.get("score")), "change": num(chg.get("score")), "vs_best": num(vb.get("score")),
+             "params": num(r.get("params")), "ms": num(r.get("cpu_ms_per_forecast"))}
+        if any(x is None for x in v.values()):
+            continue
+        rows.append((TIERS.index(tier), {
+            **v, "id": rid, "tier": tier, "n": len(ids), "members": ids, "limit": ENSEMBLE_HELPS[tier],
+            "helps": v["change"] >= ENSEMBLE_HELPS[tier] and v["vs_best"] >= 0, "fits": r.get("fits_tier") is True}))
+    return [m for _, m in sorted(rows, key=lambda x: x[0])]
+
+
 def render(results: list[dict], eval_version: int | None = None, min_seeds: int = 3,
            z: float = PROMOTE_Z) -> str:
     ok = [r for r in results if r.get("status") == "ok"
@@ -291,15 +332,18 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
     ch = champions(results, eval_version)
     # ``measured`` = a quantize job (run_job): the int8 version of another run, scored on the same rows.
     # A measurement, not a trained run: it is counted here and competes nowhere.
-    measured = sum(1 for r in results if r.get("status") == "measured")
+    n_ens = sum(1 for r in results if r.get("status") == "measured" and isinstance(r.get("ensemble"), dict))
+    measured = sum(1 for r in results if r.get("status") == "measured") - n_ens
     failed = sum(1 for r in results if r.get("status") not in ("ok", "measured"))
-    other = len(results) - len(ok) - failed - measured   # finished under another eval.version: not comparable
+    other = len(results) - len(ok) - failed - measured - n_ens   # finished under another eval.version: not comparable
     head = f"{len(results)} runs recorded, {len(ok)} finished, {failed} failed."
     if eval_version is not None:
         head = (f"Evaluation version {eval_version}: {len(ok)} finished runs. All versions: {len(results)} runs "
                 f"recorded, {failed} failed, {other} finished under other versions (not comparable, not shown).")
     if measured:
         head += f" {measured} int8 measurements of finished runs (quantize jobs) are not runs and are not ranked."
+    if n_ens:
+        head += f" {n_ens} ensemble measurements (ensemble jobs) are not runs and are not ranked."
     lines = ["# Leaderboard", "", head,
              "Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.",
              "Positive means better than the baseline. The final holdout is not used here.",
@@ -334,6 +378,23 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
                   f"| {m['float_bytes'] / 1024:.0f} -> {m['bytes'] / 1024:.0f} ({m['bytes'] / m['float_bytes'] - 1:+.0%}) "
                   f"| {m['float_ms']:.3f} -> {m['ms']:.3f} ({m['ms'] / m['float_ms'] - 1:+.0%}) "
                   f"| {', '.join(m['buys']) or 'nothing'} |" for m in int8]
+    ens = ensembles(results, eval_version)
+    if ens:
+        lines += ["", "## Ensembles of finished runs (measured, not ranked)", "",
+                  "An ensemble job trains nothing: fold by fold it averages the quantile forecasts of several",
+                  "finished runs of this version and scores the average on the same validation rows, against the",
+                  "same baselines. 'Mean member' is the members' own fold models scored alone on those rows: what",
+                  "one run is expected to score. The gain over it is never negative (the pinball loss is convex),",
+                  "so its sign says nothing. 'Helps' = the gain is at least the tier's limit, fixed before the",
+                  "first measurement (nano and mid 0.002, large 0.001), and the ensemble is not below its best",
+                  "member. Parameters and forecast time are sums over the members; 'Fits tier' is asked of the",
+                  "sum. None of these is a run: no champion, holder, parent or teacher is ever an ensemble.", "",
+                  "| Tier | Measurement | Members | Score | Return skill | Vol skill | Mean member | Gain | Against best member "
+                  "| Helps | Params | CPU ms | Fits tier |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        lines += [f"| {m['tier']} | {m['id']} | {m['n']} | {m['score']:+.4f} | {m['skill_ret']:+.4f} | {m['skill_vol']:+.4f} "
+                  f"| {m['mean']:+.4f} | {m['change']:+.4f} | {m['vs_best']:+.4f} | {'yes' if m['helps'] else 'no'} "
+                  f"| {m['params']:,.0f} | {m['ms']:.3f} | {'yes' if m['fits'] else 'NO'} |" for m in ens]
     for t in TIERS:
         top = sorted((r for r in ok if r["tier"] == t), key=lambda r: -r["score"])[:10]
         if top:

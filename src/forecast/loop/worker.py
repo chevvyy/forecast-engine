@@ -380,6 +380,8 @@ def runnable(job: dict, cfg: dict, tiers: list[str], vram_free: float, repo: Pat
         return False
     if float(job.get("min_vram_gb", cfg["tiers"][job["tier"]]["min_vram_gb"])) > vram_free + 1e-9:
         return False
+    if isinstance(job.get("ensemble"), list) and not all(isinstance(i, str) and artifact_dir(i, repo) for i in job["ensemble"]):
+        return False   # an ensemble job waits for a machine that holds every member's checkpoints
     return all(artifact_dir(job[k], repo) for k in ("teacher", "init_from") if job.get(k))
 
 

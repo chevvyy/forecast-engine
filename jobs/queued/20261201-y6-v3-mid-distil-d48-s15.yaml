@@ -1,0 +1,20 @@
+id: 20261201-y6-v3-mid-distil-d48-s15
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  d_model: 48
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 15
+note: seed 4 / 5 of the mid recipe at d_model 48 (+0.0027 over 3 seeds, sd 0.0009; holder at 64 +0.0021
+  over 6, sd 0.0019; inside the margin 0.0016)
+origin: planner

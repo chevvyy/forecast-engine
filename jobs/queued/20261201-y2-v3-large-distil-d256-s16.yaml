@@ -1,0 +1,21 @@
+id: 20261201-y2-v3-large-distil-d256-s16
+tier: large
+kind: distill
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+model:
+  d_model: 256
+  dropout: 0.3
+  ffn: 2
+  kernel: 15
+  lookback: 256
+  n_blocks: 4
+  patch: 8
+  stride: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 16
+note: 'seed 4 / 5 of the large recipe at d_model 256 (+0.0055 over 3 seeds, sd 0.0003, 45% of the parameters;
+  holder at 384 +0.0044 over 4; difference 0.0011 against a margin of 0.0011: not shown to be better).
+  More seeds on both sides narrow the margin'
+origin: planner

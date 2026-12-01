@@ -118,6 +118,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    the minute nano and mid champions and holders; 2ee6, the pruned parent of the minute mid champion
    f1b7 and its runner-up a8d7, and j6, 2ee6's parent): a second worker could not re-run or
    mutate that champion without it.
+   Parents of the jobs queued 2026-12-01 01:10 (y1 to y7): y5's parent x8 exists only in `artifacts/`
+   on pc-5070ti; the teachers are n1 (in `models/`) and n3 (only on pc-5070ti).
    Parents of the jobs queued 2026-11-30 21:15 (x1, x2): w2 and w7 exist only in `artifacts/` on
    pc-5070ti; the teachers of x3 to x8 are n1 (in `models/`) and n3 (only on pc-5070ti). n4 was removed
    from `models/` on 2026-11-30 21:15 (w7 has run; it is in the branch history and on the worker).
@@ -1066,7 +1068,7 @@ version, so the chains were re-run (n1 to n8).
   the procedure a second training round. (c) A third round on nano adds nothing (bd2c +0.0075 ->
   +0.0072, u5). (d) Nano taught by the twice-trained large: +0.0015 (u6; +0.0007 from 1180): large
   to nano distillation is closed as a null result, the mid teacher n1 stays.
-- [ ] Result cards (`experiments/cards/`) for each champion; ADRs for design changes.
+- [x] Result cards (`experiments/cards/`) for each champion; ADRs for design changes. (Closed 2026-12-01.)
       (1) [x] cards (done 2026-11-30 21:15): `forecast/loop/cards.py` writes `experiments/cards/<run
       id>.md` from the result file: what the run is, git / data hash / version / seed, both targets'
       loss against the baseline it was scored against with skill and DM p, score, rank IC, coverage per
@@ -1081,11 +1083,14 @@ version, so the chains were re-run (n1 to n8).
       results only; nothing reads a card; no clock, so the same results give the same file. Evaluation
       untouched, no version bump, no new dependency, no job path changed. 4 new tests; 127 pass (23
       leakage). Cards written for the six champions of 3 and minute-3. The closed versions have none.
-      (2) [ ] ADRs for the design changes made in the loop that `docs/adr/` does not cover (0001 to
-      0005 are the scaffold's): baselines as the best of several candidates incl. LightGBM (version
-      3), tier holders by seed noise and lineage values, the data pin and evaluation versions, the
-      minute track's session rules. Documents only (no `src/` change, no restart). If per-fold
-      validation losses are wanted on the cards, `run_job` must record them: additive, no version
-      bump, but check a CPU dry run stays bit-identical in every existing number.
+      (2) [x] ADRs for the design changes made in the loop (done 2026-12-01 01:10): `docs/adr/0006`
+      (a score is skill against the best of several fitted baselines, LightGBM among them), `0007`
+      (a tier is held by a configuration confirmed across seeds; lineage values), `0008` (the data
+      pin and evaluation versions) and `0009` (the minute track's session rules). They record what
+      was decided and what it costs, from this runbook and the code; they decide nothing new.
+      Documents only: no `src/` change, no restart, no version bump. A later design change gets its
+      ADR in the commit that makes it (next number 0010). Not done, nobody asked: per-fold
+      validation losses on the cards (`run_job` would have to record them: additive, no version
+      bump, but check a CPU dry run stays bit-identical in every existing number).
 - [ ] Model variants behind the same interface: attention (PatchTST-style) block, ensembles of fold
       models, then TiRex/Kronos challengers on the 5070 Ti (Phase 4 of docs/ROADMAP.md).

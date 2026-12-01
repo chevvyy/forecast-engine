@@ -9,6 +9,9 @@ train:
   max_epochs: 15
   batch_size: 2048
 seed: 12
-note: 'second round on the d_model 256 large (x8 +0.0057, the best of its 3 seeds): same job as r4 on
-  the 384 holder (1180 +0.0053 -> +0.0066). One draw with the luck of x8 in it (+0.0002 over its configuration)'
+note: 'second round on the d_model 256 large (x8 +0.0057, the best of its 3 seeds):
+  same job as r4 on the 384 holder (1180 +0.0053 -> +0.0066). One draw with the luck
+  of x8 in it (+0.0002 over its configuration)'
 origin: planner
+worker: pc-5070ti
+attempts: 1

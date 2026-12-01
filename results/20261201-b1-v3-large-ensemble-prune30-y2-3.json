@@ -1,0 +1,252 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7966,
+      0.7937
+    ],
+    [
+      0.7885,
+      0.7843
+    ],
+    [
+      0.7964,
+      0.7959
+    ]
+  ],
+  "cpu_ms_per_forecast": 2.592,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -2.632867936705665,
+      0.008466726156017738
+    ],
+    "ret": [
+      -0.9791694713727926,
+      0.327496250187097
+    ],
+    "vol": [
+      -3.776456404709618,
+      0.0001590753869328709
+    ]
+  },
+  "ensemble": {
+    "best_member": "20261201-a5-v3-large-prune30-y2-s13",
+    "change": {
+      "ret_loss": -0.00021958351135253906,
+      "score": 0.00035321712493896484,
+      "vol_loss": -0.0004932880401611328
+    },
+    "mean_member": {
+      "ret_model": 0.2999235192934672,
+      "score": 0.007162928581237793,
+      "skill_ret": 0.002339045206705729,
+      "skill_vol": 0.011986811955769857,
+      "vol_model": 0.17756919066111246
+    },
+    "members": [
+      {
+        "id": "20261201-z7-v3-large-prune30-y2-s12",
+        "params": 1109534,
+        "recorded_score": 0.007005155086517334,
+        "ret_model": 0.299896240234375,
+        "score": 0.007006019353866577,
+        "seed": 12,
+        "skill_ret": 0.002429783344268799,
+        "skill_vol": 0.011582255363464355,
+        "vol_model": 0.17764189839363098
+      },
+      {
+        "id": "20261201-a5-v3-large-prune30-y2-s13",
+        "params": 1109534,
+        "recorded_score": 0.007698804140090942,
+        "ret_model": 0.29984086751937866,
+        "score": 0.0076975226402282715,
+        "seed": 13,
+        "skill_ret": 0.002613961696624756,
+        "skill_vol": 0.012781083583831787,
+        "vol_model": 0.17742644250392914
+      },
+      {
+        "id": "20261201-a6-v3-large-prune30-y2-s14",
+        "params": 1109534,
+        "recorded_score": 0.0067920684814453125,
+        "ret_model": 0.30003345012664795,
+        "score": 0.00678524374961853,
+        "seed": 14,
+        "skill_ret": 0.001973390579223633,
+        "skill_vol": 0.011597096920013428,
+        "vol_model": 0.17763923108577728
+      }
+    ],
+    "n": 3,
+    "vs_best": {
+      "dm_ret": [
+        0.108007981715198,
+        0.9139893607588956
+      ],
+      "dm_vol": [
+        0.4412577206034728,
+        0.6590264305617846
+      ],
+      "score": -0.00018137693405151367
+    }
+  },
+  "eval_version": 3,
+  "finished": "2026-12-01T20:43:41+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 1.759,
+      "seconds": 4.8,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.3003174960613251,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.17417043447494507
+      }
+    },
+    {
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 1.759,
+      "seconds": 4.7,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.31307169795036316,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.18093730509281158
+      }
+    },
+    {
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 1.759,
+      "seconds": 4.7,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.28632429242134094,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17732396721839905
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.9791694713727926,
+      0.327496250187097
+    ],
+    "dm_vol": [
+      -3.776456404709618,
+      0.0001590753869328709
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": 0.0025581717491149902,
+    "skill_vol": 0.012474119663238525,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "ba5ba87c",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261201-b1-v3-large-ensemble-prune30-y2-3",
+  "job": {
+    "attempts": 1,
+    "ensemble": [
+      "20261201-z7-v3-large-prune30-y2-s12",
+      "20261201-a5-v3-large-prune30-y2-s13",
+      "20261201-a6-v3-large-prune30-y2-s14"
+    ],
+    "id": "20261201-b1-v3-large-ensemble-prune30-y2-3",
+    "kind": "ensemble",
+    "note": "all 3 seeds of the 30% prune of y2 (+0.0072 over 3, sd 0.0005). a3 (5 independent seeds of the 256 recipe) helped: +0.0071 against a mean member of +0.0055. These three share one parent's weights, so they should differ less and gain less; the question is whether averaging adds anything on top of the prune round. Reading rule (ADR-0011, fixed before the first measurement): it helps if its score is above the mean member's by at least 0.001 and not below the best member's; the gain itself can never be negative. A measurement: on no board, takes no tier. Needs every member in artifacts/ or models/ on the worker.",
+    "origin": "planner",
+    "tier": "large",
+    "worker": "pc-5070ti"
+  },
+  "kind": "ensemble",
+  "minutes": 0.3,
+  "minutes_by_phase": {
+    "data": 0.03,
+    "export": 0.01,
+    "score": 0.25,
+    "teacher": 0.0,
+    "train": 0.0
+  },
+  "model": {
+    "d_model": 256,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 15,
+    "lookback": 256,
+    "n_blocks": 4,
+    "patch": 8,
+    "stride": 4
+  },
+  "nonzero_params": 2336025,
+  "onnx_bytes": 13374102,
+  "onnx_max_abs_diff": 2.384185791015625e-07,
+  "params": 3328602,
+  "peak_vram_gb": 1.759,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.29985764622688293,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.17748160660266876,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.006252273706576797,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -3.7158741837093863,
+      0.00020250233642208352
+    ],
+    "skill": 0.011875569820404053
+  },
+  "score": 0.007516145706176758,
+  "skill_ret": 0.0025581717491149902,
+  "skill_vol": 0.012474119663238525,
+  "status": "measured",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "large",
+  "train": {},
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

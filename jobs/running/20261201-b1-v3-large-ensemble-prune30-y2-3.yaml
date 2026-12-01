@@ -1,0 +1,18 @@
+id: 20261201-b1-v3-large-ensemble-prune30-y2-3
+tier: large
+kind: ensemble
+ensemble:
+- 20261201-z7-v3-large-prune30-y2-s12
+- 20261201-a5-v3-large-prune30-y2-s13
+- 20261201-a6-v3-large-prune30-y2-s14
+note: 'all 3 seeds of the 30% prune of y2 (+0.0072 over 3, sd 0.0005). a3 (5 independent
+  seeds of the 256 recipe) helped: +0.0071 against a mean member of +0.0055. These
+  three share one parent''s weights, so they should differ less and gain less; the
+  question is whether averaging adds anything on top of the prune round. Reading rule
+  (ADR-0011, fixed before the first measurement): it helps if its score is above the
+  mean member''s by at least 0.001 and not below the best member''s; the gain itself
+  can never be negative. A measurement: on no board, takes no tier. Needs every member
+  in artifacts/ or models/ on the worker.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

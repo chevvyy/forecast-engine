@@ -35,7 +35,7 @@ from forecast.models.baselines import HarScaledReturn, HarTodScaledReturn, Uncon
 from forecast.models.patchnet import PatchNet, n_params
 from forecast.serving import quantize as Q8
 from forecast.serving.export import export_onnx
-from forecast.training.compress import magnitude_masks, nonzero_params
+from forecast.training.compress import magnitude_masks, narrow, nonzero_params
 from forecast.training.trainer import fit, predict, predict_batch
 from forecast.utils.common import DAY, REPO, device_info, git_sha, interval_seconds, seed_everything
 from forecast.utils.gpuload import GpuLoad
@@ -171,6 +171,18 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             parent = load_model(init_dir / "fold0.pt").cfg
             mcfg = {k: parent.get(k, v) for k, v in mcfg.items()}
             lookback = max(lookback, int(mcfg["lookback"])) if teacher_dir else int(mcfg["lookback"])
+        # ``width`` = structured pruning (``compress.narrow``): each fold model of the parent is cut down to
+        # ``d_model = width`` by removing whole channels, then finetuned like any prune job. The run is
+        # an ordinary dense model of that width, and that is the shape it reports.
+        width = job.get("width")
+        if width is not None:
+            if init_dir is None or job.get("sparsity") or job.get("quantize"):
+                raise ValueError("width needs init_from and takes no sparsity or quantize: it removes whole "
+                                 "channels of a finished run, then finetunes")
+            if isinstance(width, bool) or not isinstance(width, int) or not 1 <= width < int(mcfg["d_model"]):
+                raise ValueError(f"width must be a whole number below the parent's d_model "
+                                 f"({mcfg['d_model']}), not {width!r}")
+            mcfg["d_model"] = width
         # A ``quantize`` job trains nothing: it measures the int8 version of a finished run's fold models
         # on the same validation rows, against the same baselines (``_int8_fold``). Its result has
         # ``status: measured``, so it is never a champion, a holder, a parent or a teacher.
@@ -218,6 +230,8 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             clock.end("score")
             if init_dir is not None:
                 model = _same_inputs(load_model(init_dir / f"fold{k}.pt"), n_tab, job["init_from"])
+                if width is not None:
+                    model = narrow(model, width)
             else:
                 model = PatchNet(len(CHANNELS), n_tab, len(ds.horizons), len(Q), **mcfg)
             teacher_pred = None

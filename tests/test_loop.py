@@ -559,6 +559,48 @@ def test_prune_job_uses_its_parents_shape_and_lookback(tmp_path, monkeypatch):
     assert res["params"] == parent["params"]
 
 
+def test_width_job_narrows_the_parent_and_reports_the_smaller_model(tmp_path):
+    """Structured pruning as a job (``width`` with ``init_from``): every fold model of the parent loses
+    whole channels and is finetuned; the result, its checkpoints and its ONNX file are those of an
+    ordinary model of that width, so serving, quantize jobs and the tier limits read it like any run."""
+    from forecast.loop import run_job as rj
+    from forecast.loop.leaderboard import _made_by, config_key
+    from forecast.loop.worker import rerun, signature
+
+    a, _ = _setup(tmp_path)
+    cfg = rj.load_cfg(a)
+    parent = rj.run_job({"id": "t1", "tier": "nano", "model": {"lookback": 64, "d_model": 12}}, cfg, a, "cpu")
+    assert parent["status"] == "ok", parent.get("error")
+    job = {"id": "w1", "tier": "nano", "kind": "prune", "init_from": "t1", "width": 8, "teacher": "t1",
+           "train": {"lr": 0.0003}}
+    res = rj.run_job(job, cfg, a, "cpu")
+    assert res["status"] == "ok", res.get("error")
+    assert res["model"]["d_model"] == 8 and res["model"]["lookback"] == 64 and parent["model"]["d_model"] == 12
+    control = rj.run_job({"id": "c1", "tier": "nano", "model": {"lookback": 64, "d_model": 8}}, cfg, a, "cpu")
+    assert res["params"] == res["nonzero_params"] == control["params"] < parent["params"]
+    assert res["onnx_bytes"] < parent["onnx_bytes"] and res["fits_tier"]
+    for k in range(len(res["folds"])):
+        assert rj.load_model(a / "artifacts" / "w1" / f"fold{k}.pt").cfg["d_model"] == 8
+        assert rj.load_model(a / "artifacts" / "t1" / f"fold{k}.pt").cfg["d_model"] == 12   # parent untouched
+    # a narrowed run can itself be measured as int8 and narrowed again
+    again = rj.run_job({"id": "w2", "tier": "nano", "init_from": "w1", "width": 6}, cfg, a, "cpu")
+    assert again["status"] == "ok" and again["model"]["d_model"] == 6, again.get("error")
+    # boards and the worker tell it from a finetune or a magnitude prune of the same parent
+    plain = {**res, "job": {k: v for k, v in job.items() if k != "width"}, "model": parent["model"]}
+    assert config_key(res) != config_key(plain) and _made_by(res) == "narrowed to d_model 8 from t1"
+    assert signature(job, cfg) != signature({k: v for k, v in job.items() if k != "width"}, cfg)
+    assert rerun(res, [parent, res], cfg, a) == {"tier": "nano", "kind": "prune", "init_from": "t1", "width": 8,
+                                                 "teacher": "t1", "train": {"lr": 0.0003}}
+    assert rerun({**res, "job": {**job, "width": "8"}}, [parent, res], cfg, a) is None
+    # what cannot be run says so before any data is loaded
+    for bad in ({"width": 12}, {"width": 0}, {"width": 8.5}, {"width": "8"}, {"width": True},
+                {"width": 8, "sparsity": 0.3}, {"width": 8, "quantize": "static"}):
+        out = rj.run_job({"id": "bad", "tier": "nano", "init_from": "t1", **bad}, cfg, a, "cpu")
+        assert out["status"] == "error" and "width" in out["error"], (bad, out.get("error"))
+    out = rj.run_job({"id": "bad", "tier": "nano", "width": 8}, cfg, a, "cpu")
+    assert out["status"] == "error" and "init_from" in out["error"]
+
+
 def _minute_cfg() -> dict:
     cfg = yaml.safe_load((ROOT / "configs" / "loop_minute.yaml").read_text())
     cfg["data"] = {"source": "synthetic", "interval": "1m", "symbols": ["SPY", "AAA", "BBB"],

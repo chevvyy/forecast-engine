@@ -222,6 +222,8 @@ def promotion_settings(cfg: dict) -> tuple[int, float]:
 def _made_by(r: dict) -> str:
     job = r.get("job") if isinstance(r.get("job"), dict) else {}
     if job.get("init_from"):
+        if job.get("width") is not None:   # structured pruning: whole channels removed (compress.narrow)
+            return f"narrowed to d_model {job['width']} from {job['init_from']}"
         return f"prune {job.get('sparsity')} of {job['init_from']}"
     return f"distilled from {job['teacher']}" if job.get("teacher") else "trained directly"
 

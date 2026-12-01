@@ -7,7 +7,7 @@ from forecast.evaluation.metrics import diebold_mariano, pinball_rows
 from forecast.models.baselines import HarRV, HarScaledReturn, Unconditional
 from forecast.models.patchnet import PatchNet
 from forecast.serving.export import export_onnx
-from forecast.training.compress import magnitude_masks, nonzero_params
+from forecast.training.compress import magnitude_masks, narrow, nonzero_params
 from forecast.training.trainer import fit, predict
 
 Q = [0.1, 0.25, 0.5, 0.75, 0.9]
@@ -250,3 +250,48 @@ def test_scaled_return_baseline_survives_a_wild_extrapolation():
     s.fit(tr)
     va["tab"][0] = 1e4                                  # far outside anything seen in training
     assert np.isfinite(s.predict(va["X"], va["tab"])).all()
+
+
+def test_narrow_removes_the_weakest_channels_and_leaves_an_ordinary_smaller_model(tmp_path):
+    """Structured pruning (backlog 'Phone tier', part 3): unlike zeroed weights, removed channels make
+    the dense file smaller. The narrowed model must be exactly a PatchNet of that width, built from the
+    parent's strongest channels, and still trainable and exportable."""
+    torch.manual_seed(0)
+    m = PatchNet(6, 2, 3, 5, lookback=32, d_model=16, n_blocks=2, ffn=2, dropout=0.0)
+    weak, weak_hidden, weak_side = [1, 6, 7, 12], [0, 5, 9, 13, 14, 22, 30, 31], [2, 3, 8, 15]
+    with torch.no_grad():
+        for b in m.blocks:
+            b.norm.weight.copy_(torch.rand(16) + 0.5)        # channels must be told apart after slicing
+            b.pw1.weight[:, weak] *= 1e-3
+            b.pw2.weight[weak] *= 1e-3
+            b.pw1.weight[weak_hidden] *= 1e-3
+        m.embed.weight[weak] *= 1e-3
+        m.head.weight[:, weak] *= 1e-3
+        m.head.weight[:, [16 + c for c in weak]] *= 1e-3
+        m.side.weight[weak_side] *= 1e-3
+    small = narrow(m, 12)
+    fresh = PatchNet(6, 2, 3, 5, lookback=32, d_model=12, n_blocks=2, ffn=2, dropout=0.0)
+    assert small.cfg == fresh.cfg and small.cfg["d_model"] == 12 and m.cfg["d_model"] == 16
+    assert {k: v.shape for k, v in small.state_dict().items()} == {k: v.shape for k, v in fresh.state_dict().items()}
+    keep = [c for c in range(16) if c not in weak]
+    hid = [h for h in range(32) if h not in weak_hidden]
+    side = [c for c in range(16) if c not in weak_side]
+    assert torch.equal(small.embed.weight, m.embed.weight[keep])
+    assert torch.equal(small.side.weight, m.side.weight[side]) and torch.equal(small.head.bias, m.head.bias)
+    assert torch.equal(small.head.weight, m.head.weight[:, keep + [16 + c for c in keep] + [32 + c for c in side]])
+    for bs, bm in zip(small.blocks, m.blocks, strict=True):
+        assert torch.equal(bs.dw.weight, bm.dw.weight[keep]) and torch.equal(bs.norm.weight, bm.norm.weight[keep])
+        assert torch.equal(bs.pw1.weight, bm.pw1.weight[hid][:, keep]) and torch.equal(bs.pw1.bias, bm.pw1.bias[hid])
+        assert torch.equal(bs.pw2.weight, bm.pw2.weight[keep][:, hid]) and torch.equal(bs.pw2.bias, bm.pw2.bias[keep])
+    assert torch.equal(narrow(m, 12).head.weight, small.head.weight)          # no randomness
+    x, tab = torch.randn(5, 6, 40), torch.randn(5, 2)
+    out = small(x, tab)
+    assert out.shape == (5, 3, 2, 5) and bool(torch.isfinite(out).all()) and bool((out.diff(dim=-1) >= 0).all())
+    big, little = export_onnx(m, tmp_path / "m.onnx", 2), export_onnx(small, tmp_path / "s.onnx", 2)
+    assert little["onnx_bytes"] < big["onnx_bytes"] and little["onnx_max_abs_diff"] < 1e-4
+    tr = _data(300, 3)
+    st = fit(small, tr, _data(100, 4), {"max_epochs": 1, "batch_size": 64}, Q, "cpu")
+    assert st["steps"] > 0 and small.embed.weight.shape[0] == 12
+    for bad in (16, 17, 0, -1, 8.0, True, "8", None):
+        with pytest.raises(ValueError, match="width"):
+            narrow(m, bad)

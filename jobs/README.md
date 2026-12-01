@@ -18,6 +18,9 @@ teacher: <run id>               # distil from this run's fold models (needs its 
 init_from: <run id>             # start from this run's weights (prune / finetune); the job then has
                                 # the parent's model shape and lookback, whatever `model:` says
 sparsity: 0.5                   # with init_from: magnitude-prune this share, then finetune
+width: 16                       # with init_from, instead of sparsity: structured pruning. Whole channels are
+                                # removed until d_model = width (below the parent's), then finetuned. The run is
+                                # an ordinary dense model of that width: smaller file, faster forecast
 quantize: static | dynamic      # with init_from, and nothing else: no training. Scores the int8 version of
                                 # the parent's fold models on the same validation rows (CPU, onnxruntime)
                                 # next to the float ones. Result has `status: measured`, a `quantize`

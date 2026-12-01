@@ -102,6 +102,8 @@ def signature(job: dict, cfg: dict, seed: bool = True) -> str:
            "model": {**tier["model"], **(job.get("model") or {})},
            "train": {**cfg["train"], **(job.get("train") or {})},
            "teacher": job.get("teacher"), "init_from": job.get("init_from"), "sparsity": job.get("sparsity")}
+    if job.get("width") is not None:   # structured pruning; absent otherwise, so older signatures stay as they were
+        sig["width"] = job["width"]
     if seed:
         sig["seed"] = int(job.get("seed", 1337))
     return json.dumps(sig, sort_keys=True, default=str)
@@ -212,6 +214,10 @@ def rerun(champ: dict, results: list[dict], cfg: dict, repo: Path = REPO) -> dic
         if not _number(job["sparsity"]) or not 0.0 < job["sparsity"] < 1.0:
             return None
         out["sparsity"] = float(job["sparsity"])
+    if job.get("width") is not None:   # a narrowed champion is re-run as the same narrowing of the same parent
+        if isinstance(job["width"], bool) or not isinstance(job["width"], int) or job["width"] < 1 or "init_from" not in out:
+            return None
+        out["width"] = job["width"]
     return out
 
 

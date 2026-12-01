@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 123 tests, none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 127 tests, none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -77,6 +77,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    The "Baselines" column (since 2026-11-29 13:10) names what each run was scored against; in the log,
    say which baseline won per track when it changes. A closed version's board is rewritten with
    `--version <n>` (only needed if a late result of that version arrives).
+   Result cards (since 2026-11-30 21:15): `python -m forecast.loop.cards` and `--config loop_minute`
+   rewrite `experiments/cards/<run id>.md` for the current champions of each track; commit them with
+   the boards. A card of a run that is no longer champion stays as it was written (it is the record of
+   a result that was reported). `--run <id>` writes one for any finished run of the current version.
 4. **Decide the next experiments** from the results, and write 3-8 job files into `jobs/queued/`:
    - re-run each new champion with 2 more seeds before trusting it (noise estimate). Since 2026-11-27
      13:10 the worker does this itself before it mutates a champion (`search.confirm_seeds`), so queue
@@ -102,7 +106,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    4c4b, mid `20261128-j6-minute2-mid-patch16-k25-lb60-s12`, large 34b6. Versions 3 / minute-3: holders by 2026-11-30 01:10 are
    daily nano n5's configuration, mid n2's, large 1180's (teachers n1, n1, n3; unchanged 2026-11-30 09:10, champions bd2c, r1, 113e with parents n5, n2, 1180; n4 is the parent of queued u2); minute nano c02c's, mid
    70d1's, large 3a81's (teacher n6). Keep those runs and teachers, and n5 as the parent of the nano
-   champion bd2c. The closed versions' folders stay as the record of
+   champion bd2c. Minute nano champion since 2026-12-01 02:22 UTC: 704a, a 50% prune of c02c with
+   teacher n6 (keep c02c as its parent and the holder's best run). The closed versions' folders stay as the record of
    their boards; serving (2026-11-29 21:15) loads the CURRENT version's champions only, so a tier
    whose champion folder is missing is simply not served: never remove a current champion's folder).
    "Runner-up" is the second-best single run of the tier whether or not its checkpoints were ever
@@ -113,8 +118,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    the minute nano and mid champions and holders; 2ee6, the pruned parent of the minute mid champion
    f1b7 and its runner-up a8d7, and j6, 2ee6's parent): a second worker could not re-run or
    mutate that champion without it.
-   Parents of the jobs queued 2026-11-30 17:10 (w1, w2, w5, w7): n4 is in `models/` (keep it until w7 has
-   run); r7 and d60d exist only in `artifacts/` on pc-5070ti.
+   Parents of the jobs queued 2026-11-30 21:15 (x1, x2): w2 and w7 exist only in `artifacts/` on
+   pc-5070ti; the teachers of x3 to x8 are n1 (in `models/`) and n3 (only on pc-5070ti). n4 was removed
+   from `models/` on 2026-11-30 21:15 (w7 has run; it is in the branch history and on the worker).
    Parents of the jobs queued 2026-11-30 13:10 (v4 to v8): 1180 and n2 are in `models/` anyway; q4, r6
    and q1 exist only in `artifacts/` on pc-5070ti.
    Keep `jobs/done/` and `results/` (they are the experiment record).
@@ -870,7 +876,9 @@ version, so the chains were re-run (n1 to n8).
   fourth large parent; u2 to u4 are the control nobody ran on version 3: the same second round without
   the pruning. If they score like their pruned twins, call the procedure "a second training round" and
   stop calling it a prune; u5 is a third round on nano.
-- [ ] Phone tier: int8 quantisation and structured (channel) pruning, each kept only if skill holds.
+- [x] Phone tier: int8 quantisation and structured (channel) pruning, each kept only if skill holds.
+      Closed 2026-11-30 21:15: static int8 holds in every tier and serving loads it; structured pruning
+      holds but is no better than training at the smaller width (3b below).
       (1) [x] the int8 measurement as a job (done 2026-11-30 05:15). A job file with `quantize: static`
       or `dynamic` and `init_from: <run>` trains nothing (`run_job._int8_fold`): per fold it exports
       the parent's fold model, quantises it (`serving/quantize.py`, onnxruntime's own tools at their
@@ -994,7 +1002,7 @@ version, so the chains were re-run (n1 to n8).
       123 pass (23 leakage). CPU dry run on synthetic data, both tracks, real LightGBM: parent,
       width 24 with teacher, width 16, a 30% prune, static int8 of the narrowed run, distil at 24.
       Never run on the real machine.
-      (3b) [ ] read w1 to w8 (queued 2026-11-30 17:10) and decide. Pairs, same teacher and seed 12,
+      (3b) [x] read w1 to w8 (queued 2026-11-30 17:10) and decide. Pairs, same teacher and seed 12,
       narrowed / trained at that width from scratch: nano 24 (w1 / w3) and 16 (w2 / w4) from r7, mid 48
       (w5 / w6) from d60d, large 256 (w7 / w8) from n4. The parents are typical seeds of their holder's
       configuration on purpose (r7 +0.0047 of +0.0040, d60d +0.0016 of +0.0021, n4 +0.0046 of +0.0044):
@@ -1010,6 +1018,29 @@ version, so the chains were re-run (n1 to n8).
       one is still queued, its parent's checkpoints are not in `artifacts/` on the worker: re-queue it
       from a parent that is in `models/` (n5, n2, 1180) and say that the parent is then a lucky seed.
       If the narrowed side holds anywhere, queue the static int8 of it (both savings together).
+      **Read 2026-11-30 21:15 on the real machine, by the rule above: narrowing holds in all four
+      pairs and beats training at that width in none.** The worker restarted on the commit, all 8 ran,
+      none failed; `d_model` 24 / 16 / 48 / 256, `params` equal to the controls' (12,294 / 6,670 /
+      38,382 / 1,109,534), files 64 / 42 / 166 / 4354 KB against 92 / 92 / 264 / 9593. Narrowed (change
+      against its parent run, limit) / trained at that width (narrowed minus control, twice the seed sd):
+      nano 24: +0.0039 (-0.0008, 0.002: holds) / +0.0025 (+0.0014, 0.0034: not shown to differ);
+      nano 16: +0.0032 (-0.0015: holds) / +0.0045 (-0.0013: not shown to differ);
+      mid 48: +0.0016 (0.0000: holds) / +0.0031 (-0.0014, 0.0038: not shown to differ);
+      large 256: +0.0039 (-0.0007, 0.001: holds) / +0.0056 (-0.0017, 0.0016: the CONTROL is ahead by a
+      hair more than twice the seed sd; one pair).
+      **Decision:** distilling at the smaller width from scratch stays the way to a smaller model (it
+      needs no parent and was level or ahead in three of four pairs). `compress.narrow` and `width`
+      jobs stay as they are, used by nothing unless a job asks; the worker does not invent them. One
+      seed per side, so 'narrowing is worse' is not shown either, except marginally on large.
+      Seen with it, not a result yet: the controls scored like the full-width holders on one seed (nano
+      16 +0.0045 against the holder's +0.0040 over 5 seeds, but the same configuration's other seed is
+      +0.0013; mid 48 +0.0031 against +0.0021 over 6; large 256 +0.0056 against +0.0044 over 4, with
+      return skill +0.0028). x3 to x8 are two more seeds each; with 3 seeds `leaderboard.promoted`
+      decides by its margin whether a narrower configuration takes a tier. x1 / x2 are the static
+      int8 of narrowed w2 and w7 (the rule's last line; two of the four that hold, the smallest nano
+      and the large one where the file matters). **Next cycle:** read x1 / x2 against
+      `leaderboard.INT8_HOLDS` (they show on the board only if the parent is an `ok` run of the tier,
+      which w2 and w7 are), and x3 to x8 from the board's seed-mean and holder sections.
   Read 2026-11-30 17:10: v1 to v8 all ran. (a) The int8 files: v1 / v2 / v3 repeat s1 / s3 / s4
   (-0.0008, -0.0003, -0.0006), the worker committed `model.int8.onnx` + note beside bd2c, r1 and 113e
   (72,259 / 124,068 / 2,626,398 bytes) and `Forecaster(config="loop", int8=True)` here says
@@ -1036,5 +1067,25 @@ version, so the chains were re-run (n1 to n8).
   +0.0072, u5). (d) Nano taught by the twice-trained large: +0.0015 (u6; +0.0007 from 1180): large
   to nano distillation is closed as a null result, the mid teacher n1 stays.
 - [ ] Result cards (`experiments/cards/`) for each champion; ADRs for design changes.
+      (1) [x] cards (done 2026-11-30 21:15): `forecast/loop/cards.py` writes `experiments/cards/<run
+      id>.md` from the result file: what the run is, git / data hash / version / seed, both targets'
+      loss against the baseline it was scored against with skill and DM p, score, rank IC, coverage per
+      horizon, every baseline candidate's loss, the folds' training record, the seed mean of its
+      configuration, an int8 measurement if there is one, and a `Reading` sentence that is mechanical
+      (rule 4 above: ahead on both targets, or on one with DM p < 0.05, else 'No edge'; one seed is
+      'unconfirmed'; seeds of a prune are 'one draw'). No backtest line beyond 'none' (no trading code).
+      Differences from the scaffold's template in `experiments/README.md`, on purpose: the file is
+      named after the run id; pinball loss, not CRPS / QLIKE (what the loop scores); no hit rate (not
+      recorded); per-fold validation losses are not in a result, so the fold table is the training
+      record. Results are worker-written data: only finite numbers and plain names reach a card. Reads
+      results only; nothing reads a card; no clock, so the same results give the same file. Evaluation
+      untouched, no version bump, no new dependency, no job path changed. 4 new tests; 127 pass (23
+      leakage). Cards written for the six champions of 3 and minute-3. The closed versions have none.
+      (2) [ ] ADRs for the design changes made in the loop that `docs/adr/` does not cover (0001 to
+      0005 are the scaffold's): baselines as the best of several candidates incl. LightGBM (version
+      3), tier holders by seed noise and lineage values, the data pin and evaluation versions, the
+      minute track's session rules. Documents only (no `src/` change, no restart). If per-fold
+      validation losses are wanted on the cards, `run_job` must record them: additive, no version
+      bump, but check a CPU dry run stays bit-identical in every existing number.
 - [ ] Model variants behind the same interface: attention (PatchTST-style) block, ensembles of fold
       models, then TiRex/Kronos challengers on the 5070 Ti (Phase 4 of docs/ROADMAP.md).

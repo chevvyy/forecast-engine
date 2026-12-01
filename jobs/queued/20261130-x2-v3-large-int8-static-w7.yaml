@@ -1,0 +1,10 @@
+id: 20261130-x2-v3-large-int8-static-w7
+tier: large
+kind: quantize
+init_from: 20261130-w7-v3-large-narrow256-n4-s12
+quantize: static
+min_vram_gb: 0
+seed: 11
+note: as x1 for the narrowed d_model 256 large w7 (+0.0039, 4354 KB float; it held within 0.001 of its
+  parent n4)
+origin: planner

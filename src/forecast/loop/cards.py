@@ -139,13 +139,33 @@ def card(r: dict, results: list[dict], eval_cfg: dict | None = None) -> str:
         cands = [f"{b} {pin[f'{k}_{b}']:.5f}" for b in BASELINES[k] if _num(pin.get(f"{k}_{b}")) is not None]
         out.append(f"- {label}: {', '.join(cands) or '?'}")
     if folds:
-        out += ["", "Per fold (training; a fold's own validation losses are not recorded separately):", "",
-                "| Fold | Training rows | Validation rows | Epochs | Best epoch | Early-stopping loss | Seconds |",
-                "|---|---|---|---|---|---|---|"]
+        vals = [_fold_val(f) for f in folds]
+        if all(vals):
+            # Since 2026-12-01 13:10 a result carries each fold's own validation losses (``folds[k].val``).
+            out += ["", "Per fold (validation losses on that fold's own rows, against the baseline the run is "
+                        "scored against; the score above is over all rows together, not the mean of these):", "",
+                    "| Fold | Training rows | Validation rows | Epochs | Best epoch | Return loss (model / baseline) "
+                    "| Return skill | Volatility loss (model / baseline) | Volatility skill | Seconds |",
+                    "|---|---|---|---|---|---|---|---|---|---|"]
+        else:
+            out += ["", "Per fold (training; a fold's own validation losses are not recorded separately):", "",
+                    "| Fold | Training rows | Validation rows | Epochs | Best epoch | Early-stopping loss | Seconds |",
+                    "|---|---|---|---|---|---|---|"]
         for i, f in enumerate(folds):
-            out.append(f"| {i} | {_fmt(f.get('n_train'), ',.0f')} | {_fmt(f.get('n_val'), ',.0f')} | "
-                       f"{_fmt(f.get('epochs'), '.0f')} | {_fmt(f.get('best_epoch'), 'g')} | "
-                       f"{_fmt(f.get('es_pinball'), '.5f')} | {_fmt(f.get('seconds'), '.0f')} |")
+            head = (f"| {i} | {_fmt(f.get('n_train'), ',.0f')} | {_fmt(f.get('n_val'), ',.0f')} | "
+                    f"{_fmt(f.get('epochs'), '.0f')} | {_fmt(f.get('best_epoch'), 'g')} | ")
+            if all(vals):
+                v = vals[i]
+                mid = " | ".join(f"{v[k + '_model']:.5f} / {v[k + '_baseline']:.5f} | "
+                                 f"{1 - v[k + '_model'] / v[k + '_baseline']:+.4f}" for k, _ in TARGETS)
+            else:
+                mid = _fmt(f.get("es_pinball"), ".5f")
+            out.append(f"{head}{mid} | {_fmt(f.get('seconds'), '.0f')} |")
+        if all(vals):
+            ahead = [sum(v[k + "_model"] < v[k + "_baseline"] for v in vals) for k, _ in TARGETS]
+            out += ["", f"Folds in which the model's loss is below the baseline's: returns {ahead[0]} of "
+                        f"{len(vals)}, volatility {ahead[1]} of {len(vals)}. Three folds are three periods, "
+                        "not a test: read it as where the edge sits, not as evidence for it."]
     if conf is not None and conf["n"] >= 2:
         out += ["", f"Seeds of this configuration: {conf['n']}, mean {conf['mean']:+.4f}, sd {conf['sd']:.4f}, "
                     f"range {conf['min']:+.4f} to {conf['max']:+.4f}."]
@@ -159,6 +179,16 @@ def card(r: dict, results: list[dict], eval_cfg: dict | None = None) -> str:
                 "version, so the score is biased upward; only the final holdout settles it. "
                 "Research, not investment advice.", ""]
     return "\n".join(out)
+
+
+def _fold_val(f: dict) -> dict | None:
+    """A fold's recorded validation losses if all four are finite and the baselines positive, else None
+    (results from before 2026-12-01 13:10 have none; a result is worker-written data)."""
+    v = _dict(f.get("val"))
+    out = {k: _num(v.get(k)) for k in ("ret_model", "ret_baseline", "vol_model", "vol_baseline")}
+    if any(x is None for x in out.values()) or out["ret_baseline"] <= 0 or out["vol_baseline"] <= 0:
+        return None
+    return out
 
 
 def _made_by_plain(r: dict) -> str:

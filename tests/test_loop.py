@@ -537,6 +537,35 @@ def test_non_finite_score_is_a_failed_run_and_never_a_champion(tmp_path, monkeyp
     assert not champions([bad])
 
 
+def test_a_result_carries_each_folds_own_validation_losses_and_they_add_up_to_the_score(tmp_path):
+    """Per-fold losses are a record beside the score, not another score: the row-weighted mean of the
+    folds is the recorded loss, for the model and for the baseline the run is scored against."""
+    import numpy as np
+
+    from forecast.loop import run_job as rj
+
+    a, _ = _setup(tmp_path)
+    cfg = rj.load_cfg(a)
+    res = rj.run_job({"id": "f1", "tier": "nano"}, cfg, a, "cpu")
+    assert res["status"] == "ok", res.get("error")
+    n = np.array([f["n_val"] for f in res["folds"]], dtype=float)
+    assert len(n) == cfg["eval"]["n_folds"]
+    for key in ("ret_model", "ret_baseline", "vol_model", "vol_baseline"):
+        per_fold = np.array([f["val"][key] for f in res["folds"]])
+        assert np.isfinite(per_fold).all() and len(set(per_fold)) > 1          # the folds differ
+        assert abs((per_fold * n).sum() / n.sum() - res["pinball"][key]) < 1e-6
+    # a prune (another job path) records them too, and a mismatch of rows is refused, not papered over
+    pr = rj.run_job({"id": "f2", "tier": "nano", "init_from": "f1", "sparsity": 0.5}, cfg, a, "cpu")
+    assert pr["status"] == "ok" and all("val" in f for f in pr["folds"])
+    lm = np.ones((5, 3, 2), dtype=np.float32)
+    try:
+        rj._fold_losses([{"n_val": 2}, {"n_val": 2}], lm, lm)
+    except AssertionError as e:
+        assert "do not add up" in str(e)
+    else:
+        raise AssertionError("a fold table that does not cover the scored rows was accepted")
+
+
 def test_prune_job_uses_its_parents_shape_and_lookback(tmp_path, monkeypatch):
     """2026-11-26: prune jobs built their windows at the tier preset's lookback (64 for nano) although the
     parent they finetune had lookback 256, so the pruned model never saw the bars it was trained on, and

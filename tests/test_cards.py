@@ -78,3 +78,28 @@ def test_cards_are_written_for_the_champions_of_the_current_version_only(tmp_pat
     assert [p.name for p in paths] == ["r3.md"] and {p.name for p in tmp_path.iterdir()} == {"r3.md"}
     assert [p.name for p in write_cards(res[:5], EVAL, tmp_path)] == ["r1.md", "r3.md"]
     assert [p.name for p in write_cards(res, EVAL, tmp_path, ["r2", "r9", "nope"])] == ["r2.md"]
+
+
+def test_a_card_shows_each_folds_own_validation_losses_when_the_result_has_them():
+    r = _run(1, 0.0075, 11)
+    r["folds"] = [{"n_train": 1000, "n_val": 100, "epochs": 6, "best_epoch": 1.0, "es_pinball": 0.23, "seconds": 60.0,
+                   "val": {"ret_model": rm, "ret_baseline": 0.3, "vol_model": vm, "vol_baseline": 0.18}}
+                  for rm, vm in ((0.297, 0.171), (0.303, 0.1782), (0.2994, 0.1791))]
+    text = card(r, [r], EVAL)
+    assert "| 0 | 1,000 | 100 | 6 | 1 | 0.29700 / 0.30000 | +0.0100 | 0.17100 / 0.18000 | +0.0500 | 60 |" in text
+    assert "| 1 | 1,000 | 100 | 6 | 1 | 0.30300 / 0.30000 | -0.0100 | 0.17820 / 0.18000 | +0.0100 | 60 |" in text
+    assert "below the baseline's: returns 2 of 3, volatility 3 of 3" in text
+    assert "not the mean of these" in text and "Early-stopping loss" not in text
+    # a result from before the losses were recorded keeps the training table, word for word
+    old = card(_run(1, 0.0075, 11), [], EVAL)
+    assert "a fold's own validation losses are not recorded separately" in old and "Return skill" not in old
+    assert "| 0 | 1,000 | 100 | 6 | 1 | 0.23000 | 60 |" in old
+    # worker-written data: one fold with a missing, non-finite or non-positive number and the card
+    # falls back to the training table rather than print or divide by it
+    for bad in ({"ret_model": "0.3"}, {"vol_baseline": math.nan}, {"ret_baseline": 0.0}, {"vol_model": None}):
+        b = _run(1, 0.0075, 11)
+        b["folds"] = [dict(f, val=dict(f["val"])) for f in r["folds"]]
+        b["folds"][1]["val"].update(bad)
+        assert "Early-stopping loss" in card(b, [b], EVAL) and "Return skill" not in card(b, [b], EVAL)
+    b["folds"][1]["val"] = "| injected |"
+    assert "injected" not in card(b, [b], EVAL)

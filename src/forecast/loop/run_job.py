@@ -340,6 +340,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             # A diverged model is a failed run, not a score (a NaN score could never be beaten or ranked).
             raise FloatingPointError(f"non-finite loss (ret {ret_m}, vol {vol_m}): the model diverged")
         best_base = np.stack([ret_bases[ret_best], vol_bases[vol_best]], axis=-1)
+        _fold_losses(stats, lm, best_base)
         # Newey-West lag in forecast timestamps: labels overlap for max(horizons) - 1 bars. A config may
         # ask for more (minute bars: a whole session, since losses within one day move together).
         hmax = int(cfg["eval"].get("dm_lag", max(ds.horizons)))
@@ -408,6 +409,23 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         res["traceback"] = traceback.format_exc()[-2000:]
     res["minutes"] = round((time.time() - t0) / 60, 2)
     return res
+
+
+def _fold_losses(stats: list[dict], lm: np.ndarray, best_base: np.ndarray) -> None:
+    """Each fold's own validation losses, written into its entry of ``folds`` as ``val``: the model and
+    the baseline the whole run is scored against (chosen once, over all folds, not per fold), on that
+    fold's validation rows. A record only: the score is still computed over all rows together, and the
+    row-weighted mean of these is exactly ``pinball.*_model`` / ``*_baseline``. It shows whether an edge
+    is there in every fold or comes from one of them. Validation folds only; the holdout has no rows here."""
+    start = 0
+    for st in stats:
+        rows = slice(start, start + st["n_val"])
+        start = rows.stop
+        m, b = lm[rows], best_base[rows]
+        st["val"] = {"ret_model": float(m[..., 0].mean()), "ret_baseline": float(b[..., 0].mean()),
+                     "vol_model": float(m[..., 1].mean()), "vol_baseline": float(b[..., 1].mean())}
+    if start != len(lm):
+        raise AssertionError(f"fold rows {start} do not add up to the scored rows {len(lm)}")
 
 
 ENSEMBLE_MAX = 8

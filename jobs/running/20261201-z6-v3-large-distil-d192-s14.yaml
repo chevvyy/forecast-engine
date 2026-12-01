@@ -17,3 +17,5 @@ train:
 seed: 14
 note: seed 3 / 3 of the large recipe at d_model 192
 origin: planner
+worker: pc-5070ti
+attempts: 1

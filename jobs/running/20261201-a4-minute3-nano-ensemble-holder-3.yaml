@@ -1,0 +1,16 @@
+id: 20261201-a4-minute3-nano-ensemble-holder-3
+tier: nano
+config: loop_minute
+kind: ensemble
+ensemble:
+- 20261129-n8-minute3-nano-patch16-drop03-s11
+- 20261129-235948-pc-5070ti-c02c
+- 20261130-000450-pc-5070ti-8e6b
+note: 'minute track: all 3 seeds of the nano holder recipe (+0.0039 over 3, sd 0.0016).
+  Reading rule (ADR-0011, fixed before it runs): it helps if its score is above the
+  mean member''s by at least 0.002 and not below the best member''s; the gain itself
+  can never be negative. A measurement: on no board, takes no tier. Needs every member
+  in artifacts/ or models/ on the worker.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

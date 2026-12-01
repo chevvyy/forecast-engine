@@ -14,7 +14,9 @@ model:
 train:
   batch_size: 2048
   lr: 0.0003
-note: seed of w8's configuration (large holder's recipe at d_model 256 from scratch, +0.0056 at seed 12,
-  45% of the parameters; the holder at 384 is +0.0044 over 4 seeds)
+note: seed of w8's configuration (large holder's recipe at d_model 256 from scratch,
+  +0.0056 at seed 12, 45% of the parameters; the holder at 384 is +0.0044 over 4 seeds)
 seed: 13
 origin: planner
+worker: pc-5070ti
+attempts: 1

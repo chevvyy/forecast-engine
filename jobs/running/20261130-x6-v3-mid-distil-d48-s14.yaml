@@ -14,7 +14,9 @@ model:
 train:
   batch_size: 2048
   lr: 0.0003
-note: seed of w6's configuration (mid holder's recipe at d_model 48 from scratch, +0.0031 at seed 12;
-  the holder at 64 is +0.0021 over 6 seeds)
+note: seed of w6's configuration (mid holder's recipe at d_model 48 from scratch,
+  +0.0031 at seed 12; the holder at 64 is +0.0021 over 6 seeds)
 seed: 14
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -15,6 +15,8 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 12
-note: 'control of z2: the mid holder recipe (n2) at patch 8 / stride 4 with its convolutions, same teacher
-  and seed, so z2 against z3 differs in the blocks only'
+note: 'control of z2: the mid holder recipe (n2) at patch 8 / stride 4 with its convolutions,
+  same teacher and seed, so z2 against z3 differs in the blocks only'
 origin: planner
+worker: pc-5070ti
+attempts: 1

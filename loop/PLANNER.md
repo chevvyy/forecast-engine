@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 127 tests, none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 130 tests (since 2026-12-01 05:15), none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -52,6 +52,13 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      worker after a static quantize job on a tier's current champion that holds, removed by one that
      does not (`worker.keep_int8`). Not a run and not a folder of its own; it goes when the folder goes.
      The note must name a `measured` result that is in `results/`; serving checks that itself.
+   - `heads` in a result's `model` (since 2026-12-01 05:15, ADR-0010): an attention run, queued by the
+     planner only (z1, z2, z4 are the first on the real machine). An ordinary run on every board. Check
+     on its first results: `peak_vram_gb` against `patchnet.train_vram_gb` (the attention part of the
+     estimate is a guess meant to err high: estimates 2.6 / 3.4 / 8.6 GB for z1 / z2 / z4; refit it from
+     the peaks), `fits_tier`, `onnx_max_abs_diff`, and `minutes` against the convolution run of the same
+     recipe. A failure of every attention job the same way is a fault of that code path only: fix or
+     stop queueing them; convolution jobs do not pass through it.
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
@@ -118,6 +125,14 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    the minute nano and mid champions and holders; 2ee6, the pruned parent of the minute mid champion
    f1b7 and its runner-up a8d7, and j6, 2ee6's parent): a second worker could not re-run or
    mutate that champion without it.
+   Since 2026-12-01 05:15 the large holder (daily, version 3) is the d_model 256 recipe (+0.0055 over 5
+   seeds against 384's +0.0042 over 5, margin 0.0010); its best run y2 and the runner-up y5 were never
+   committed (only champions are) and exist in `artifacts/` on pc-5070ti, like their teacher n3. Minute
+   mid champion since 12:04 UTC: 7c34, a 30% prune of 70d1 (keep 70d1: parent, runner-up and the
+   holder's best run). Removed 2026-12-01 05:15: r4 (large, third now), cda8 (minute large, fourth) and
+   n7 (minute mid, third); all three are in the branch history.
+   Parents of the jobs queued 2026-12-01 05:15 (z1 to z8): z7's parent y2 only on pc-5070ti; teachers n1
+   and n2 (in `models/`) and n3 (only on pc-5070ti).
    Parents of the jobs queued 2026-12-01 01:10 (y1 to y7): y5's parent x8 exists only in `artifacts/`
    on pc-5070ti; the teachers are n1 (in `models/`) and n3 (only on pc-5070ti).
    Parents of the jobs queued 2026-11-30 21:15 (x1, x2): w2 and w7 exist only in `artifacts/` on
@@ -1094,3 +1109,24 @@ version, so the chains were re-run (n1 to n8).
       bump, but check a CPU dry run stays bit-identical in every existing number).
 - [ ] Model variants behind the same interface: attention (PatchTST-style) block, ensembles of fold
       models, then TiRex/Kronos challengers on the 5070 Ti (Phase 4 of docs/ROADMAP.md).
+      (1) [x] the attention block (done 2026-12-01 05:15, ADR-0010): `PatchNet(heads=n)`, job
+      `model: {heads: n}`: self-attention over the patch tokens instead of the depthwise convolutions,
+      everything else shared. Not in any preset or grid, so convolution runs are untouched (dry run
+      identical before and after, 12 jobs on both tracks) and workers never invent one; a run that has it
+      keeps it through prunes, re-runs and mutations (`worker.OPTIONAL_MODEL_KEY`). `width` refuses an
+      attention parent. No version bump (rows, folds, inputs, baselines unchanged). Only ever run on
+      CPU on synthetic data. **Next cycle must read z1 (nano), z2 against z3 (mid, patch 8) and z4
+      (large)** by the rule in their notes: one seed says only whether seeds are worth it (at or above
+      the holder's seed mean minus one seed sd: queue two more; below: a null, written down as one),
+      and check the health bullet on `heads`. If attention is a null in all three tiers, say so and do
+      not spend more than one further round on it (e.g. more blocks or heads) without a reason from
+      the numbers.
+      (2) [ ] ensembles of fold models: each run already trains 3 fold models and serves the last. An
+      ensemble may only average models whose training rows all lie before the row it forecasts, so on
+      the validation folds it has to be built per fold from seeds (several runs of one configuration),
+      not across folds: a fold-k model has trained on the validation rows of fold k-1. Decide and write
+      down the reading rule before building; scored as a measurement (`status: measured`, like int8)
+      it needs no version bump, as a competitor on the board it does.
+      (3) [ ] TiRex / Kronos challengers: new dependencies and pretrained weights downloaded onto
+      Dev's machine. The dependency is the loop's to add (pyproject + note); pulling third-party
+      weights onto his computer is his call: put it under Needs Dev when (2) is done.

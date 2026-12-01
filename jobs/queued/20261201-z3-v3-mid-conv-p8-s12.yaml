@@ -1,0 +1,20 @@
+id: 20261201-z3-v3-mid-conv-p8-s12
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 8
+  stride: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 12
+note: 'control of z2: the mid holder recipe (n2) at patch 8 / stride 4 with its convolutions, same teacher
+  and seed, so z2 against z3 differs in the blocks only'
+origin: planner

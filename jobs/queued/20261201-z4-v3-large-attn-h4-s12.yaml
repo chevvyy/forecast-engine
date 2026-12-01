@@ -1,0 +1,24 @@
+id: 20261201-z4-v3-large-attn-h4-s12
+tier: large
+kind: distill
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+model:
+  d_model: 256
+  dropout: 0.3
+  ffn: 2
+  kernel: 15
+  lookback: 256
+  n_blocks: 4
+  patch: 8
+  stride: 4
+  heads: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 12
+note: 'attention at large: the new holder recipe (d_model 256, +0.0055 over 5 seeds, sd 0.0005) with heads
+  4 instead of the kernel-15 convolutions; 63 tokens. Reading rule, written before it runs: one seed only
+  says whether seeds are worth it. Two more seeds are queued if it is at or above the holder configuration''s
+  seed mean minus one seed sd; below that it is logged as a null. It takes a tier only by the board''s
+  margin rule (3 seeds).'
+origin: planner

@@ -1,0 +1,21 @@
+id: 20261201-z1-v3-nano-attn-h4-s12
+tier: nano
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  d_model: 32
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+  heads: 4
+seed: 12
+note: 'first attention run (backlog model variants): the nano holder recipe (n5: +0.0040 over 5 seeds,
+  sd 0.0017) with heads 4 instead of the kernel-25 convolutions; 127 tokens. Reading rule, written before
+  it runs: one seed only says whether seeds are worth it. Two more seeds are queued if it is at or above
+  the holder configuration''s seed mean minus one seed sd; below that it is logged as a null. It takes
+  a tier only by the board''s margin rule (3 seeds).'
+origin: planner

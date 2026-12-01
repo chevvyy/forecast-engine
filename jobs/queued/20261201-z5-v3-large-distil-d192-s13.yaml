@@ -1,0 +1,20 @@
+id: 20261201-z5-v3-large-distil-d192-s13
+tier: large
+kind: distill
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+model:
+  d_model: 192
+  dropout: 0.3
+  ffn: 2
+  kernel: 15
+  lookback: 256
+  n_blocks: 4
+  patch: 8
+  stride: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 13
+note: 'seed 2 / 3 of the large recipe at d_model 192 (y4 +0.0048 on one seed, 20 minutes; holder at 256
+  +0.0055 over 5): how small the large recipe goes'
+origin: planner

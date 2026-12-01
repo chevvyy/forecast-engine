@@ -1,0 +1,17 @@
+id: 20261201-b3-minute3-mid-ensemble-holder-3
+tier: mid
+config: loop_minute
+kind: ensemble
+ensemble:
+- 20261129-n7-minute3-mid-patch16-k25-lb60-s12
+- 20261129-232941-pc-5070ti-8e00
+- 20261129-233116-pc-5070ti-70d1
+note: 'minute track: all 3 seeds of the mid holder recipe (+0.0028 over 3, sd 0.0025,
+  the largest seed spread of any holder: -0.0000 to +0.0044). The one place where
+  seeds differ most. Reading rule (ADR-0011, fixed before the first measurement):
+  it helps if its score is above the mean member''s by at least 0.002 and not below
+  the best member''s; the gain itself can never be negative. A measurement: on no
+  board, takes no tier. Needs every member in artifacts/ or models/ on the worker.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

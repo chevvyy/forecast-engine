@@ -8,8 +8,10 @@ train:
   lr: 0.0003
   max_epochs: 15
   batch_size: 2048
-note: 'structured pruning on large: n4 (+0.0046, a typical seed of the large holder''s configuration,
-  mean +0.0044) cut from d_model 384 to 256 (about 45% of the parameters), finetuned with its teacher.
-  Control: w8'
+note: 'structured pruning on large: n4 (+0.0046, a typical seed of the large holder''s
+  configuration, mean +0.0044) cut from d_model 384 to 256 (about 45% of the parameters),
+  finetuned with its teacher. Control: w8'
 seed: 12
 origin: planner
+worker: pc-5070ti
+attempts: 1

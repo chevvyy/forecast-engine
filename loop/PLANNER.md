@@ -23,7 +23,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 135 tests (since 2026-12-01 09:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 137 tests (since 2026-12-01 13:10), none skipped.
+   `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
+   libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
+   first and read results meanwhile; a foreground install runs into the 10-minute command limit.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -69,6 +72,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      checkpoints are not on that machine (`worker.runnable`): say which and drop or re-make the job.
      An `ok` result under an ensemble job's id means a worker ran it on code from before 09:10 as a
      plain training job: say so, it is not an ensemble (see the push order in step 5).
+   - `val` in each entry of a result's `folds` (since 2026-12-01 13:10): that fold's own validation
+     losses, model and scored-against baseline (`run_job._fold_losses`). A record, not a score; nothing
+     ranks or selects on it. Check on the first real results that the row-weighted mean of the folds
+     equals `pinball.*_model` / `*_baseline` (to 1e-6), then read the champions' new cards: is the
+     volatility edge in all three folds or in one? Results from before have no `val`; that is not a fault.
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
@@ -169,6 +177,12 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    from `models/` on 2026-11-30 21:15 (w7 has run; it is in the branch history and on the worker).
    Parents of the jobs queued 2026-11-30 13:10 (v4 to v8): 1180 and n2 are in `models/` anyway; q4, r6
    and q1 exist only in `artifacts/` on pc-5070ti.
+   Minute mid champion since 2026-12-01 18:22 UTC: 489a, the third seed of the 30% prune of 70d1 (the
+   worker's own confirmation; +0.0048 over 3, one draw worth +0.0033); runner-up 8c3a. Removed 2026-12-01
+   13:10: 7c34 (minute mid, third now; in the branch history and in `artifacts/` on pc-5070ti). Keep 70d1.
+   Members and parents of the jobs queued 2026-12-01 13:10 (b1 to b8): ensemble members z7, a5, a6, r4,
+   9f95, n7, 8e00 exist only in `artifacts/` on pc-5070ti (113e and 70d1 are in `models/`); parents a7,
+   y2, y6 only there too; teachers n1, n2 in `models/`, n3 only on pc-5070ti.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
 8. **Tell Dev only when it matters:** a worker down > 6 h, the loop blocked on something only he can
@@ -1193,3 +1207,33 @@ version, so the chains were re-run (n1 to n8).
       Until then the next code items are, in order: (a) per-fold validation losses on the result
       cards (additive, no version bump; see 'Result cards' above); (b) if an ensemble helps, the
       several-teachers distil job.
+      **Ensembles read 2026-12-01 13:10 (a1 to a4, all ran; members' scores agree with their records
+      to 0.0001, sizes are the members' sums, all fit their tier): one helps, three do not.** Large
+      (5 seeds of the d_model 256 recipe): +0.0071 against a mean member of +0.0055 (gain +0.0016,
+      limit 0.001) and +0.0009 above its best member: helps, by the rule. nano (5): +0.0055, gain
+      +0.0016 under the limit 0.002 and 0.0001 below its best member: no. mid (6): +0.0033, gain
+      +0.0012, 0.0016 below its best member: no. minute nano (3): +0.0050, gain +0.0011, below its
+      best member: no. What the large one costs: five models (5.5 M parameters, 4.8 ms a forecast
+      against 1.0) for +0.0071, which ONE model already reaches after a prune round (30% prune of y2:
+      +0.0072 over 3 seeds, 0.78 M nonzero weights). So the ensemble is not a way to a better large
+      model than the loop has; its use would be as a teacher. One measurement on one recipe.
+      (a) [x] per-fold validation losses (done 2026-12-01 13:10): `run_job._fold_losses` writes
+      `val: {ret_model, ret_baseline, vol_model, vol_baseline}` into every entry of a result's `folds`
+      (the model and the baseline the run is scored against, chosen once over all folds, on that
+      fold's validation rows; every job path, measured ones too). `cards.card` shows them with a
+      skill per fold and a count of folds ahead, and keeps the training table for a result without
+      them or with one unusable number. Nothing ranks, selects or early-stops on it; the holdout has
+      no rows in it. 2 new tests; 137 pass (24 leakage), ruff clean; CPU dry run on synthetic data
+      with real LightGBM on both tracks: 22 jobs (train, distil, prune, narrow, attention, int8
+      static and dynamic, ensemble, evals_per_epoch) identical before and after in every existing
+      number. No version bump, no dependency. Only ever run on synthetic data: see the health bullet
+      on `val`. The existing cards did not change (their results have no `val`); a champion made
+      from now on gets the new table. To see the folds of a current champion, queue a seed re-run.
+      (b) [ ] **next code item:** a distil job with several teachers (`teacher: [run ids]`, the
+      student learns from the mean of the teachers' fold-k forecasts on fold k's training rows; all
+      teachers finished runs of this version and data hash, a leakage test as for ensembles). Fix
+      the reading rule before the first real run: the student must beat the same recipe taught by
+      one of those teachers (seed means, 3 seeds each, the tier's margin), not merely the baseline.
+      First use: a large 256 student taught by the five 256 seeds, and a mid student taught by them.
+      If b1 / b2 (ensembles of prune seeds that share a parent) do not help, say so and do not use
+      prune seeds as a teacher set.

@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 43 finished runs. All versions: 2451 runs recorded, 1065 failed, 1334 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked.
+Evaluation version minute-3: 52 finished runs. All versions: 2479 runs recorded, 1065 failed, 1349 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 4 ensemble measurements (ensemble jobs) are not runs and are not ranked.
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -14,8 +14,23 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | 20261201-022148-pc-5070ti-704a | +0.0062 | +0.0019 | +0.0105 | har_tod_scaled / gbdt | 0.063 | 10,984 | 56 | 0.065 | 0.097 |
-| mid | 20261201-150843-pc-5070ti-8c3a | +0.0048 | -0.0015 | +0.0111 | har_tod_scaled / gbdt | 0.552 | 70,120 | 290 | 0.127 | 0.123 |
+| mid | 20261201-182123-pc-5070ti-489a | +0.0051 | -0.0011 | +0.0113 | har_tod_scaled / gbdt | 0.420 | 70,120 | 290 | 0.093 | 0.124 |
 | large | 20261130-025549-pc-5070ti-3a81 | -0.0046 | -0.0026 | -0.0066 | har_tod_scaled / gbdt | 0.278 | 2,199,080 | 8610 | 2.428 | 1.523 |
+
+## Ensembles of finished runs (measured, not ranked)
+
+An ensemble job trains nothing: fold by fold it averages the quantile forecasts of several
+finished runs of this version and scores the average on the same validation rows, against the
+same baselines. 'Mean member' is the members' own fold models scored alone on those rows: what
+one run is expected to score. The gain over it is never negative (the pinball loss is convex),
+so its sign says nothing. 'Helps' = the gain is at least the tier's limit, fixed before the
+first measurement (nano and mid 0.002, large 0.001), and the ensemble is not below its best
+member. Parameters and forecast time are sums over the members; 'Fits tier' is asked of the
+sum. None of these is a run: no champion, holder, parent or teacher is ever an ensemble.
+
+| Tier | Measurement | Members | Score | Return skill | Vol skill | Mean member | Gain | Against best member | Helps | Params | CPU ms | Fits tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| nano | 20261201-a4-minute3-nano-ensemble-holder-3 | 3 | +0.0050 | +0.0012 | +0.0088 | +0.0039 | +0.0011 | -0.0005 | no | 32,952 | 0.173 | yes |
 
 ## Top nano runs
 
@@ -26,16 +41,17 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | nano | 20261201-033731-pc-5070ti-539a | +0.0057 | +0.0017 | +0.0097 | har_tod_scaled / gbdt | 0.092 | 10,984 | 56 | 0.062 | 0.097 |
 | nano | 20261129-235948-pc-5070ti-c02c | +0.0055 | +0.0012 | +0.0099 | har_tod_scaled / gbdt | 0.116 | 10,984 | 56 | 0.062 | 0.097 |
 | nano | 20261130-041233-pc-5070ti-0328 | +0.0054 | +0.0013 | +0.0096 | har_tod_scaled / gbdt | 0.119 | 8,320 | 42 | 0.075 | 0.095 |
+| nano | 20261201-191030-pc-5070ti-76c9 | +0.0052 | +0.0001 | +0.0103 | har_tod_scaled / gbdt | 0.248 | 16,680 | 78 | 0.066 | 0.103 |
 | nano | 20261130-061913-pc-5070ti-d2c7 | +0.0047 | +0.0006 | +0.0088 | har_tod_scaled / gbdt | 0.275 | 31,144 | 135 | 0.066 | 0.113 |
 | nano | 20261130-074526-pc-5070ti-bcdf | +0.0042 | +0.0011 | +0.0074 | har_tod_scaled / gbdt | 0.228 | 13,000 | 64 | 0.062 | 0.097 |
 | nano | 20261201-081323-pc-5070ti-8025 | +0.0038 | +0.0006 | +0.0069 | har_tod_scaled / gbdt | 0.324 | 10,984 | 56 | 0.047 | 0.097 |
 | nano | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | +0.0006 | +0.0069 | har_tod_scaled / gbdt | 0.315 | 10,984 | 56 | 0.055 | 0.097 |
-| nano | 20261130-092608-pc-5070ti-4e57 | +0.0035 | -0.0016 | +0.0085 | har_tod_scaled / gbdt | 0.754 | 10,984 | 56 | 0.062 | 0.096 |
 
 ## Top mid runs
 
 | Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|---|
+| mid | 20261201-182123-pc-5070ti-489a | +0.0051 | -0.0011 | +0.0113 | har_tod_scaled / gbdt | 0.420 | 70,120 | 290 | 0.093 | 0.124 |
 | mid | 20261201-150843-pc-5070ti-8c3a | +0.0048 | -0.0015 | +0.0111 | har_tod_scaled / gbdt | 0.552 | 70,120 | 290 | 0.127 | 0.123 |
 | mid | 20261201-120358-pc-5070ti-7c34 | +0.0047 | -0.0015 | +0.0108 | har_tod_scaled / gbdt | 0.542 | 70,120 | 290 | 0.126 | 0.124 |
 | mid | 20261129-233116-pc-5070ti-70d1 | +0.0044 | -0.0016 | +0.0104 | har_tod_scaled / gbdt | 0.585 | 70,120 | 290 | 0.108 | 0.124 |
@@ -43,9 +59,8 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | mid | 20261130-095922-pc-5070ti-9552 | +0.0027 | -0.0008 | +0.0063 | har_tod_scaled / gbdt | 0.707 | 70,120 | 290 | 0.127 | 0.123 |
 | mid | 20261201-015559-pc-5070ti-2665 | +0.0026 | +0.0010 | +0.0042 | har_tod_scaled / gbdt | 0.447 | 67,048 | 278 | 0.08 | 0.124 |
 | mid | 20261130-155901-pc-5070ti-5bac | +0.0023 | +0.0007 | +0.0038 | har_tod_scaled / gbdt | 0.439 | 70,120 | 290 | 0.124 | 0.188 |
+| mid | 20261201-193416-pc-5070ti-f31b | +0.0019 | +0.0006 | +0.0033 | har_tod_scaled / gbdt | 0.547 | 68,200 | 283 | 0.116 | 0.123 |
 | mid | 20261129-232941-pc-5070ti-8e00 | -0.0000 | -0.0017 | +0.0016 | har_tod_scaled / gbdt | 0.725 | 70,120 | 290 | 0.106 | 0.124 |
-| mid | 20261130-182259-pc-5070ti-c9e2 | -0.0003 | -0.0032 | +0.0026 | har_tod_scaled / gbdt | 0.451 | 70,120 | 290 | 0.092 | 0.124 |
-| mid | 20261130-001311-pc-5070ti-140c | -0.0007 | +0.0015 | -0.0030 | har_tod_scaled / gbdt | 0.840 | 55,464 | 236 | 0.141 | 0.112 |
 
 ## Top large runs
 
@@ -57,10 +72,10 @@ biased upward by the number of runs tried; only the final holdout settles it.
 | large | 20261130-020059-pc-5070ti-cda8 | -0.0072 | -0.0036 | -0.0108 | har_tod_scaled / gbdt | 0.086 | 2,199,080 | 8610 | 2.613 | 1.523 |
 | large | 20261130-162555-pc-5070ti-d100 | -0.0076 | -0.0054 | -0.0099 | har_tod_scaled / gbdt | 0.063 | 2,199,080 | 8610 | 2.081 | 1.529 |
 | large | 20261130-o7-minute3-large-distil-n6-s11 | -0.0079 | +0.0001 | -0.0160 | har_tod_scaled / gbdt | 0.308 | 2,199,080 | 8610 | 2.465 | 1.523 |
+| large | 20261201-194412-pc-5070ti-910e | -0.0088 | -0.0026 | -0.0151 | har_tod_scaled / gbdt | 0.129 | 2,199,080 | 8610 | 2.198 | 1.524 |
 | large | 20261130-225729-pc-5070ti-5dc1 | -0.0107 | -0.0104 | -0.0110 | har_tod_scaled / gbdt | 0.004 | 2,199,080 | 8610 | 2.229 | 1.53 |
+| large | 20261201-190541-pc-5070ti-2bc1 | -0.0127 | -0.0088 | -0.0165 | har_tod_scaled / gbdt | 0.010 | 2,199,080 | 8610 | 2.079 | 1.532 |
 | large | 20261130-155956-pc-5070ti-5697 | -0.0217 | -0.0025 | -0.0408 | har_tod_scaled / gbdt | 0.015 | 2,199,080 | 8610 | 2.096 | 1.521 |
-| large | 20261129-233237-pc-5070ti-ff33 | -0.0252 | -0.0116 | -0.0387 | har_tod_scaled / gbdt | 0.001 | 2,199,080 | 8610 | 2.06 | 1.502 |
-| large | 20261129-215929-pc-5070ti-cc93 | -0.0271 | -0.0204 | -0.0338 | har_tod_scaled / gbdt | 0.000 | 2,199,080 | 8610 | 2.053 | 1.502 |
 
 ## Configurations by seed mean
 
@@ -80,7 +95,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 
 | Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
 |---|---|---|---|---|---|---|---|---|
-| +0.0047 | 0.0001 | 2 | +0.0047 | +0.0048 | -0.0015 | +0.0110 | 20261201-150843-pc-5070ti-8c3a | prune 0.3 of 20261129-233116-pc-5070ti-70d1 |
+| +0.0048 | 0.0002 | 3 | +0.0047 | +0.0051 | -0.0014 | +0.0111 | 20261201-182123-pc-5070ti-489a | prune 0.3 of 20261129-233116-pc-5070ti-70d1 |
 | +0.0028 | 0.0025 | 3 | -0.0000 | +0.0044 | -0.0014 | +0.0070 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 |
 
 ### large
@@ -88,6 +103,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
 |---|---|---|---|---|---|---|---|---|
 | -0.0066 | 0.0017 | 3 | -0.0079 | -0.0046 | -0.0020 | -0.0111 | 20261130-025549-pc-5070ti-3a81 | distilled from 20261129-n6-minute3-mid-s11 |
+| -0.0101 | 0.0035 | 2 | -0.0127 | -0.0076 | -0.0071 | -0.0132 | 20261130-162555-pc-5070ti-d100 | prune 0.5 of 20261130-025549-pc-5070ti-3a81 |
 | -0.0282 | 0.0038 | 3 | -0.0324 | -0.0252 | -0.0150 | -0.0415 | 20261129-233237-pc-5070ti-ff33 | trained directly |
 
 ## Tier holders after seed noise
@@ -104,5 +120,5 @@ not shown to be worse.
 | Tier | Value | Mean score | sd | Seeds | Draws | Best run | How it was made | Noise | Margin | Inside the margin |
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | +0.0039 | +0.0039 | 0.0016 | 3 | 3 | 20261129-235948-pc-5070ti-c02c | distilled from 20261129-n6-minute3-mid-s11 | 0.0016 | 0.0026 | 20261201-022148-pc-5070ti-704a (+0.0043; mean +0.0060 over 3) |
-| mid | +0.0028 | +0.0028 | 0.0025 | 3 | 3 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 | 0.0025 | 0.0040 | - |
+| mid | +0.0028 | +0.0028 | 0.0025 | 3 | 3 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 | 0.0025 | 0.0040 | 20261201-182123-pc-5070ti-489a (+0.0033; mean +0.0048 over 3) |
 | large | -0.0066 | -0.0066 | 0.0017 | 3 | 3 | 20261130-025549-pc-5070ti-3a81 | distilled from 20261129-n6-minute3-mid-s11 | 0.0027 | 0.0045 | - |

@@ -1,0 +1,16 @@
+id: 20261201-b5-v3-nano-distil-n2-s16
+tier: nano
+kind: distill
+teacher: 20261129-n2-v3-mid-born-again-k25-s11
+model:
+  d_model: 32
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+seed: 16
+note: seed 16 of the nano holder shape taught by n2, see b4.
+origin: planner

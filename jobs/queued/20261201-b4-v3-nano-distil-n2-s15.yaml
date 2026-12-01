@@ -1,0 +1,18 @@
+id: 20261201-b4-v3-nano-distil-n2-s15
+tier: nano
+kind: distill
+teacher: 20261129-n2-v3-mid-born-again-k25-s11
+model:
+  d_model: 32
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+seed: 15
+note: 'seed 15 of the nano holder shape taught by n2: +0.0048 over 4 (sd 0.0008) against the
+  holder''s +0.0040 over 5 (sd 0.0017), inside the margin 0.0020. Not shown to be better; more
+  seeds narrow the margin.'
+origin: planner

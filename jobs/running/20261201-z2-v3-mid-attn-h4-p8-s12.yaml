@@ -1,0 +1,29 @@
+id: 20261201-z2-v3-mid-attn-h4-p8-s12
+tier: mid
+kind: distill
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 8
+  stride: 4
+  heads: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 12
+note: 'attention at mid: the holder recipe (n2) with heads 4, at patch 8 / stride
+  4 (63 tokens) so the attention matrices at batch 2048 stay well inside the tier''s
+  7 GB; its convolution control at the same patch is z3. Reading rule, written before
+  it runs: one seed only says whether seeds are worth it. Two more seeds are queued
+  if it is at or above the holder configuration''s seed mean minus one seed sd; below
+  that it is logged as a null. It takes a tier only by the board''s margin rule (3
+  seeds). Here the comparison is z3, same seed, and the holder''s +0.0021 over 6 (sd
+  0.0019).'
+origin: planner
+worker: pc-5070ti
+attempts: 1

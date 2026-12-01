@@ -11,7 +11,9 @@ model:
   n_blocks: 3
   patch: 4
   stride: 2
-note: 'control for w2: d_model 16 from scratch, same seed (a second seed of the worker''s 2cb5 configuration,
-  +0.0013)'
+note: 'control for w2: d_model 16 from scratch, same seed (a second seed of the worker''s
+  2cb5 configuration, +0.0013)'
 seed: 12
 origin: planner
+worker: pc-5070ti
+attempts: 1

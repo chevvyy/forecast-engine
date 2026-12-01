@@ -14,7 +14,9 @@ model:
 train:
   batch_size: 2048
   lr: 0.0003
-note: 'control for w7: the large holder''s shape and recipe at d_model 256 from scratch, same seed (the
-  worker''s c345 at batch 1024 scored +0.0036)'
+note: 'control for w7: the large holder''s shape and recipe at d_model 256 from scratch,
+  same seed (the worker''s c345 at batch 1024 scored +0.0036)'
 seed: 12
 origin: planner
+worker: pc-5070ti
+attempts: 1

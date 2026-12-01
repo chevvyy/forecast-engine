@@ -1,0 +1,17 @@
+id: 20261130-w5-v3-mid-narrow48-d60d-s12
+tier: mid
+kind: prune
+init_from: 20261129-233641-pc-5070ti-d60d
+width: 48
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+note: 'structured pruning on mid: d60d (+0.0016, a typical seed of the mid holder''s
+  configuration, mean +0.0021) cut from d_model 64 to 48, finetuned with its teacher.
+  Control: w6. Needs d60d''s checkpoints in artifacts/ on the worker'
+seed: 12
+origin: planner
+worker: pc-5070ti
+attempts: 1

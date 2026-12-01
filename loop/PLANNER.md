@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 130 tests (since 2026-12-01 05:15), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 135 tests (since 2026-12-01 09:10), none skipped.
 2. **Health.**
    - `loop/workers/*.json`: a worker whose `seen` is older than 6 h is down. Note it for the summary.
    - `results/*.json` with `status: error`: read `error`/`traceback`, fix the cause in code (with a test),
@@ -59,6 +59,16 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      the peaks), `fits_tier`, `onnx_max_abs_diff`, and `minutes` against the convolution run of the same
      recipe. A failure of every attention job the same way is a fault of that code path only: fix or
      stop queueing them; convolution jobs do not pass through it.
+   - `ensemble` in a result with `status: measured` (since 2026-12-01 09:10, ADR-0011): an ensemble job,
+     the mean forecast of several finished runs per fold, queued by the planner only (a1 to a4 are the
+     first on the real machine). Not a run, on no ranking; the board lists it under 'Ensembles of
+     finished runs'. Check on its first results: each member's `score` in the block against its
+     `recorded_score` (they should agree to about 0.0001: the checkpoints are float16; a larger gap
+     means the folder is not that run), `change.score` not negative, `params` = the members' sum. An
+     ensemble job that stays in `jobs/queued/` while other jobs run is waiting for a member whose
+     checkpoints are not on that machine (`worker.runnable`): say which and drop or re-make the job.
+     An `ok` result under an ensemble job's id means a worker ran it on code from before 09:10 as a
+     plain training job: say so, it is not an ensemble (see the push order in step 5).
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
@@ -84,6 +94,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    The "Baselines" column (since 2026-11-29 13:10) names what each run was scored against; in the log,
    say which baseline won per track when it changes. A closed version's board is rewritten with
    `--version <n>` (only needed if a late result of that version arrives).
+   Ensemble measurements (since 2026-12-01 09:10) have their own table on the board. Read one by the
+   rule fixed before the first of them (`leaderboard.ENSEMBLE_HELPS`, ADR-0011): 'helps' = above the
+   mean member by at least 0.002 (nano, mid) / 0.001 (large) and not below the best member. The gain
+   over the mean member is never negative, so never report its sign as a finding.
    Result cards (since 2026-11-30 21:15): `python -m forecast.loop.cards` and `--config loop_minute`
    rewrite `experiments/cards/<run id>.md` for the current champions of each track; commit them with
    the boards. A card of a run that is no longer champion stays as it was written (it is the record of
@@ -102,6 +116,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    writing it; the cycle's version was thrown away). Workers restart themselves when
    `src/` or `pyproject.toml` changes, so a broken push stops all training: run the full test suite and
    a CPU dry run (`data.source: synthetic`) of any changed job path before pushing.
+   **Push order when queued jobs need the new code** (a new job field, like `ensemble`): push the code
+   commit alone, wait for a worker commit on top of it (the worker checks for new code right after
+   every job and restarts), and only then push the jobs. A worker still on the old code would read
+   such a job without the field it does not know and train an ordinary model under its id.
 6. **Housekeeping.** Remove `models/<id>/` folders that are no longer champion or runner-up of a tier
    and are not the `teacher` / `init_from` of a job still in `jobs/queued/`.
    Champion and runner-up are per track and version (daily, minute, and the closed version 1). Also keep
@@ -131,6 +149,17 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    mid champion since 12:04 UTC: 7c34, a 30% prune of 70d1 (keep 70d1: parent, runner-up and the
    holder's best run). Removed 2026-12-01 05:15: r4 (large, third now), cda8 (minute large, fourth) and
    n7 (minute mid, third); all three are in the branch history.
+   Since 2026-12-01 09:10 the large holder is again the 30% prune of 1180 (113e's lineage, one draw worth
+   +0.0057; in `models/` with its parent 1180), not the d_model 256 recipe (+0.0055 over 5): the tier's
+   noise estimate fell from 0.0008 to 0.0007 when d_model 192 became a confirmed configuration, and
+   the prune then cleared the old 384 holder's margin by 0.0001 before the 256 recipe is compared. No
+   run of either moved; the numbers do not separate the two. Minute mid champion since 15:10 UTC: 8c3a,
+   a second seed of the 30% prune of 70d1 (runner-up 7c34, the first seed; keep both and 70d1).
+   Nothing removed 2026-12-01 09:10: every folder is a champion, runner-up, holder's best run, parent
+   or teacher of one, a member of a queued ensemble (n5, n2), or the record of a closed version.
+   Members and parents of the jobs queued 2026-12-01 09:10 (a1 to a8): the ensemble members are all
+   seeds of four holders' recipes and, except n5, n2 and c02c, exist only in `artifacts/` on pc-5070ti;
+   a5 / a6 need y2 there; a7 / a8 the teacher n2 (in `models/`).
    Parents of the jobs queued 2026-12-01 05:15 (z1 to z8): z7's parent y2 only on pc-5070ti; teachers n1
    and n2 (in `models/`) and n3 (only on pc-5070ti).
    Parents of the jobs queued 2026-12-01 01:10 (y1 to y7): y5's parent x8 exists only in `artifacts/`
@@ -1121,7 +1150,37 @@ version, so the chains were re-run (n1 to n8).
       and check the health bullet on `heads`. If attention is a null in all three tiers, say so and do
       not spend more than one further round on it (e.g. more blocks or heads) without a reason from
       the numbers.
-      (2) [ ] ensembles of fold models: each run already trains 3 fold models and serves the last. An
+      **Read 2026-12-01 09:10 (z1 to z4, all ran, one seed each): a null in all three tiers.** nano
+      -0.0023 (holder +0.0040 over 5, sd 0.0017: the line for more seeds was +0.0023); mid at patch 8
+      -0.0019 against its convolution control z3 +0.0024 on the same seed; large -0.0060 (256 recipe
+      +0.0055 over 5, sd 0.0005). Attention is worse on both targets in every tier (return skill
+      -0.0037 / -0.0045 / -0.0083, volatility -0.0009 / +0.0007 / -0.0037; the convolution control has
+      volatility +0.0075), with 1.7 to 2 times the parameters and about twice the minutes at nano and
+      mid (11 against 6, 10 against 5; large 28, the same). Health: all fit their tier, ONNX matches,
+      peaks 1.36 / 1.74 / 6.32 GB against estimates 2.6 / 3.4 / 8.6 (the guess errs high by a third to
+      a half, as meant; not refitted from three points). No seeds queued, and no further round: the
+      numbers give no reason (it is not a near miss in any tier). The option stays in the code.
+      (2) [x] ensembles, as a measurement (done 2026-12-01 09:10, ADR-0011): a job with
+      `ensemble: [run ids]` trains nothing; fold by fold it averages the quantile forecasts of the
+      members' fold-k models and scores the average on fold k's validation rows, against the same
+      baselines (`run_job._members`, `_ensemble_record`). Members must be `ok` runs of the same
+      evaluation version and `data_hash` with their result in `results/` (leakage test: another
+      version's folds are other folds). `status: measured`, an `ensemble` block (every member alone
+      on the same rows, mean member, best member, gain, DM against the best member), sizes summed, no
+      checkpoint, own table on the board, never proposed from. 5 tests (1 leakage), 135 pass; CPU dry
+      run on synthetic data with real LightGBM on both tracks: 18 existing jobs (train, distil, prune,
+      narrow, attention, int8) identical before and after, 4 ensemble jobs ok. No version bump.
+      The rule for reading it was fixed first (`leaderboard.ENSEMBLE_HELPS`): helps = at least 0.002
+      (nano, mid) / 0.001 (large) above the mean member and not below the best member; members are
+      all seeds of one configuration, named beforehand. Only ever run on synthetic data.
+      **Next cycle must read a1 (nano, 5 seeds), a2 (mid, 6), a3 (large d256, 5), a4 (minute nano, 3)**
+      by that rule and the health bullet on `ensemble`. If none helps: a null, written down, and
+      nothing more is built on ensembles. If one helps: say what it costs (n models) and whether the
+      sum still fits the tier (5 nano models do); the next step would be distilling one model from
+      several teachers (a `teacher:` list, not built) and it is a new backlog item, not a tier change.
+      Not built, on purpose: averaging one run's own fold models for serving (clean for a live
+      forecast, but it cannot be scored on the validation folds: only the holdout could judge it).
+      (2, as first written) ensembles of fold models: each run already trains 3 fold models and serves the last. An
       ensemble may only average models whose training rows all lie before the row it forecasts, so on
       the validation folds it has to be built per fold from seeds (several runs of one configuration),
       not across folds: a fold-k model has trained on the validation rows of fold k-1. Decide and write
@@ -1130,3 +1189,7 @@ version, so the chains were re-run (n1 to n8).
       (3) [ ] TiRex / Kronos challengers: new dependencies and pretrained weights downloaded onto
       Dev's machine. The dependency is the loop's to add (pyproject + note); pulling third-party
       weights onto his computer is his call: put it under Needs Dev when (2) is done.
+      Under Needs Dev since 2026-12-01 05:15 (repeated 09:10): nothing is downloaded until he says so.
+      Until then the next code items are, in order: (a) per-fold validation losses on the result
+      cards (additive, no version bump; see 'Result cards' above); (b) if an ensemble helps, the
+      several-teachers distil job.

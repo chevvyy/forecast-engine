@@ -1,0 +1,248 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7961,
+      0.7934
+    ],
+    [
+      0.7879,
+      0.7777
+    ],
+    [
+      0.791,
+      0.7738
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.287,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -0.5364883694580231,
+      0.5916210719052906
+    ],
+    "ret": [
+      -0.3792919928705508,
+      0.7044710449984501
+    ],
+    "vol": [
+      -0.5966053455818665,
+      0.5507709014382408
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-02T00:59:29+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 12.0,
+      "best_step": 4428,
+      "epochs": 17,
+      "es_pinball": 0.23352736234664917,
+      "es_seconds": 13.6,
+      "gpu_util_mean": 96.6,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 30,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 1.24,
+      "seconds": 155.5,
+      "steps": 6273,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.29840919375419617,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.1751597821712494
+      }
+    },
+    {
+      "best_epoch": 6.0,
+      "best_step": 2460,
+      "epochs": 11,
+      "es_pinball": 0.24134503304958344,
+      "es_seconds": 9.4,
+      "gpu_util_mean": 88.0,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 21,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 1.254,
+      "seconds": 110.6,
+      "steps": 4510,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.3145345151424408,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.18322035670280457
+      }
+    },
+    {
+      "best_epoch": 3.0,
+      "best_step": 1353,
+      "epochs": 8,
+      "es_pinball": 0.24479487538337708,
+      "es_seconds": 7.4,
+      "gpu_util_mean": 97.9,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 17,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 1.267,
+      "seconds": 88.3,
+      "steps": 3608,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.2879802882671356,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17966429889202118
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.3792919928705508,
+      0.7044710449984501
+    ],
+    "dm_vol": [
+      -0.5966053455818665,
+      0.5507709014382408
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": 0.0011904239654541016,
+    "skill_vol": 0.0020480751991271973,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "a3ca5bab",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 94.3,
+    "peak": 98.0,
+    "samples": 68,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261201-c3-v3-mid-distil-5xd256-s13",
+  "job": {
+    "attempts": 1,
+    "id": "20261201-c3-v3-mid-distil-5xd256-s13",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "first real several-teachers jobs: the mid holder's recipe (n2's; +0.0021 over 6 taught by the mid run n1) taught by the mean of the five seeds of the large d_model 256 recipe (their ensemble a3 +0.0071, 'helps'). Seed 3 of 3. Reading rule (ADR-0012, fixed before any run): several teachers are 'better' only if the seed mean over 3 seeds is above the same student taught by ONE of them (w8, the median member by recorded score, named beforehand) by more than the tier's margin. Needs all five in artifacts/ on the worker.",
+    "origin": "planner",
+    "seed": 13,
+    "teacher": [
+      "20261130-w8-v3-large-distil-d256-s12",
+      "20261130-x7-v3-large-distil-d256-s13",
+      "20261130-x8-v3-large-distil-d256-s14",
+      "20261201-y1-v3-large-distil-d256-s15",
+      "20261201-y2-v3-large-distil-d256-s16"
+    ],
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 9.42,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.06,
+    "teacher": 3.42,
+    "train": 5.91
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 63454,
+  "onnx_bytes": 270333,
+  "onnx_max_abs_diff": 4.76837158203125e-07,
+  "params": 63454,
+  "peak_vram_gb": 1.267,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30026882886886597,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1793554127216339,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.009148140650286513,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -2.6733654911927567,
+      0.007509438453384018
+    ],
+    "skill": 0.010520637035369873
+  },
+  "score": 0.0016192495822906494,
+  "skill_ret": 0.0011904239654541016,
+  "skill_vol": 0.0020480751991271973,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

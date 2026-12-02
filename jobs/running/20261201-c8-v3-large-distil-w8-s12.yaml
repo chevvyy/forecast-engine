@@ -15,6 +15,9 @@ train:
   batch_size: 2048
   lr: 0.0003
 seed: 12
-note: 'control for c7: the same large student and seed taught by one of the five (w8, the median member).
-  A second generation of one teacher; c7 against c8 is the comparison, not either against the baseline.'
+note: 'control for c7: the same large student and seed taught by one of the five (w8,
+  the median member). A second generation of one teacher; c7 against c8 is the comparison,
+  not either against the baseline.'
 origin: planner
+worker: pc-5070ti
+attempts: 1

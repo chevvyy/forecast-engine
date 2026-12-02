@@ -125,6 +125,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    2026-12-01 21:10 (above 2 standard errors; `ROUND_HELPS_Z`, not to be moved after looking). A recipe
    appears once two of its seeds were pruned the same way; "finetune only" rows are the control.
    Quote that table, not single prunes. It ranks and promotes nothing.
+   Under it, "Recipes after the second round" (`leaderboard.round_recipes`, since 2026-12-02 09:10)
+   has one row per recipe and round: mean after over parents, sd between parents, those parents
+   before, the recipe as trained. Compare 'Mean after' with 'Those parents before' (the round alone);
+   with 'Recipe as trained' only where every seed was pruned. It decides no holder.
    Take "its configuration scores X over n seeds" from the board's "Configurations by seed mean"
    section, not from the single-run tables: a tier's champion run is the luckiest seed tried.
    The board's last section, "Tier holders after seed noise" (`leaderboard.promoted`, since 2026-11-27
@@ -240,6 +244,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    and on the worker). Keep 70d1 (holder's best run) and n6 (teacher). Parents of the jobs queued
    then (f1 to f6, minute controls): c02c and 70d1 in `models/`; n8, 8e6b, n7, 8e00 only on
    pc-5070ti; teacher n6 in `models/`.
+   Nothing removed 2026-12-02 09:10 (no champion or holder changed; the minute mid runner-up is now
+   f4, the finetune-only control of 70d1, never committed). Parents of the jobs queued then (g1 to
+   g7): y1, x8, w8 and teacher n3 only in `artifacts/` on pc-5070ti; c02c, 70d1 and n6 in `models/`.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
 8. **Tell Dev only when it matters:** a worker down > 6 h, the loop blocked on something only he can
@@ -1352,8 +1359,26 @@ version, so the chains were re-run (n1 to n8).
       ruff clean; dry run through `worker.main`. No job path, evaluation, version or dependency change.
       Not covered, on purpose: a worker whose `main` dies outright (the run_worker script restarts
       it) and a machine that cannot push.
-      (f) [ ] **next code item, the loop's own suggestion** (2026-12-02 05:10; nothing else is open
-      that the loop can do alone): the holder table counts each pruned parent as its own
+      (g) [ ] **next code item, the loop's own suggestion** (2026-12-02 09:10; nothing else is open
+      that the loop can do alone): the two round tables name a recipe by its teacher only ("distilled
+      from n3"), so the large d_model 256 and 384 recipes read as one line twice. Add the parts of the
+      shape and training settings in which a tier's recipes on the table differ (here "d_model 256" /
+      "d_model 384") to the recipe label of both tables. Display only; values from results are
+      worker-written data, so only plain numbers and short plain names reach the label. No evaluation
+      change, no version bump.
+      (f) [x] the recipe after a round as one row (done 2026-12-02 09:10): `leaderboard.round_recipes`
+      and the board section "Recipes after the second round", under "Second round by parent": per
+      recipe and round the mean after the round over its parents (a parent's runs averaged first, n
+      draws = n parents, sd between parents), those parents' own mean before, and the recipe as
+      trained over all its seeds. Display only: `promoted`, `lineage_values`, `champions` and the
+      worker's proposals do not read it. The existing leaderboard test was extended (155 tests still,
+      25 leakage), ruff clean; CPU dry run of the worker on synthetic data (it imports this module): 3
+      jobs. No job path, evaluation, version or dependency change. **Not decided, on purpose:**
+      whether a recipe-after-round row may take a tier. That is a change of the promotion rule; write
+      the rule and its threshold down BEFORE reading this table for that purpose (the table has now
+      been looked at for the log, so a rule written later must say so and is best tested on rounds
+      run after it was written).
+      (f, as first written) the holder table counts each pruned parent as its own
       configuration worth one draw, so a prune round that was run on 5 parents of one recipe (large
       d_model 256: +0.0011, se 0.0002) can never clear a margin, however many parents agree. Show,
       on the board only, a row per recipe + round with the mean score AFTER the round over its

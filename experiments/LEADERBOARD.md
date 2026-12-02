@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 238 finished runs in 167 configurations. All versions: 2563 runs recorded, 1065 failed, 1244 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-02T08:10+00:00: 20 finished, 0 measured, 0 failed (version 3).
+Evaluation version 3: 249 finished runs in 176 configurations. All versions: 2584 runs recorded, 1065 failed, 1254 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-02T12:10+00:00: 14 finished, 0 measured, 0 failed (version 3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -82,7 +82,7 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | mid | 20261130-t4-v3-mid-prune30-r6-s12 | +0.0043 | +0.0010 | +0.0076 | gbdt / gbdt | 0.031 | 63,454 | 264 | 0.233 | 1.267 |
 | mid | 20261130-201234-pc-5070ti-5661 | +0.0043 | +0.0007 | +0.0079 | gbdt / gbdt | 0.124 | 118,558 | 489 | 0.518 | 2.159 |
 | mid | 20261202-121649-pc-5070ti-23d7 | +0.0043 | +0.0012 | +0.0073 | gbdt / gbdt | 0.053 | 63,454 | 264 | 0.209 | 1.088 |
-| mid | 20261130-r2-v3-mid-prune30-q2-s12 | +0.0041 | +0.0001 | +0.0082 | gbdt / gbdt | 0.069 | 63,454 | 264 | 0.21 | 1.27 |
+| mid | 20261202-150412-pc-5070ti-4097 | +0.0043 | +0.0013 | +0.0072 | gbdt / gbdt | 0.046 | 63,454 | 264 | 0.232 | 1.087 |
 
 ## Top large runs
 
@@ -96,8 +96,8 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | large | 20261201-144659-pc-5070ti-653d | +0.0068 | +0.0019 | +0.0118 | gbdt / gbdt | 0.011 | 2,450,718 | 9593 | 1.695 | 2.011 |
 | large | 20261202-d5-v3-large-prune30-y1-s12 | +0.0068 | +0.0032 | +0.0105 | gbdt / gbdt | 0.009 | 1,109,534 | 4354 | 0.825 | 3.784 |
 | large | 20261201-a6-v3-large-prune30-y2-s14 | +0.0068 | +0.0020 | +0.0116 | gbdt / gbdt | 0.020 | 1,109,534 | 4354 | 0.979 | 3.783 |
+| large | 20261202-143736-pc-5070ti-20c0 | +0.0067 | +0.0028 | +0.0106 | gbdt / gbdt | 0.019 | 2,450,718 | 9593 | 1.938 | 2.011 |
 | large | 20261202-d7-v3-large-prune30-w8-s12 | +0.0066 | +0.0034 | +0.0099 | gbdt / gbdt | 0.007 | 1,109,534 | 4354 | 0.846 | 3.784 |
-| large | 20261130-r4-v3-large-prune30-1180-s12 | +0.0066 | +0.0020 | +0.0112 | gbdt / gbdt | 0.033 | 2,450,718 | 9593 | 1.687 | 6.348 |
 
 ## Configurations by seed mean
 
@@ -126,7 +126,8 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
 |---|---|---|---|---|---|---|---|---|
 | +0.0049 | 0.0004 | 3 | +0.0045 | +0.0054 | +0.0012 | +0.0086 | 20261130-r1-v3-mid-prune30-n2-s12 | prune 0.3 of 20261129-n2-v3-mid-born-again-k25-s11 |
-| +0.0036 | 0.0010 | 2 | +0.0029 | +0.0043 | +0.0009 | +0.0063 | 20261202-121649-pc-5070ti-23d7 | prune 0.5 of 20261129-n2-v3-mid-born-again-k25-s11 |
+| +0.0041 | 0.0004 | 2 | +0.0039 | +0.0044 | +0.0009 | +0.0074 | 20261201-221338-pc-5070ti-3255 | prune 0.3 of 20261129-n2-v3-mid-born-again-k25-s11 |
+| +0.0038 | 0.0008 | 3 | +0.0029 | +0.0043 | +0.0010 | +0.0066 | 20261202-121649-pc-5070ti-23d7 | prune 0.5 of 20261129-n2-v3-mid-born-again-k25-s11 |
 | +0.0028 | 0.0010 | 5 | +0.0017 | +0.0040 | -0.0014 | +0.0069 | 20261201-y6-v3-mid-distil-d48-s15 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0022 | 0.0018 | 2 | +0.0009 | +0.0034 | -0.0008 | +0.0051 | 20261130-214438-pc-5070ti-b06d | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0021 | 0.0019 | 6 | +0.0000 | +0.0049 | -0.0018 | +0.0059 | 20261129-n2-v3-mid-born-again-k25-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
@@ -200,6 +201,26 @@ A measurement of the round; nothing is ranked or promoted from it.
 | large | distilled from 20261129-n3-v3-mid-born-again-k15-s11 | finetune only | 20261129-n4-v3-large-distil-n3-s11 | +0.0046 | 1 | +0.0042 | -0.0005 |
 | large | distilled from 20261129-n3-v3-mid-born-again-k15-s11 | finetune only | 20261130-q4-v3-large-holder-s12 | +0.0042 | 1 | +0.0036 | -0.0005 |
 | large | distilled from 20261129-n3-v3-mid-born-again-k15-s11 | finetune only | **all 3 parents** | | | | **-0.0004** (se 0.0001; helps: no) |
+
+## Recipes after the second round
+
+The same rounds, one row each: the recipe after the round over its parents (a parent's
+runs are averaged first and count as one draw; sd is between parents) next to the recipe
+as trained, over all its seeds. Where fewer parents than seeds were pruned they are a
+chosen subset (the best seed first): compare 'Mean after' with 'Those parents before'
+for the round alone, with 'Recipe as trained' only when every seed was pruned. Nothing
+is ranked or promoted from this table, and no holder is decided on it.
+
+| Tier | Recipe | Round | Parents | Mean after | sd | Those parents before | Recipe as trained | sd | Seeds |
+|---|---|---|---|---|---|---|---|---|---|
+| nano | distilled from 20261129-n2-v3-mid-born-again-k25-s11 | prune 0.3 | 5 | +0.0051 | 0.0017 | +0.0045 | +0.0046 | 0.0007 | 6 |
+| nano | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | prune 0.3 | 4 | +0.0049 | 0.0017 | +0.0038 | +0.0040 | 0.0017 | 5 |
+| nano | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | finetune only | 2 | +0.0046 | 0.0007 | +0.0039 | +0.0040 | 0.0017 | 5 |
+| mid | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | prune 0.3 | 4 | +0.0038 | 0.0015 | +0.0027 | +0.0021 | 0.0019 | 6 |
+| mid | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | finetune only | 3 | +0.0030 | 0.0006 | +0.0033 | +0.0021 | 0.0019 | 6 |
+| large | distilled from 20261129-n3-v3-mid-born-again-k15-s11 | prune 0.3 | 5 | +0.0067 | 0.0006 | +0.0055 | +0.0055 | 0.0005 | 5 |
+| large | distilled from 20261129-n3-v3-mid-born-again-k15-s11 | prune 0.3 | 4 | +0.0060 | 0.0010 | +0.0044 | +0.0042 | 0.0008 | 5 |
+| large | distilled from 20261129-n3-v3-mid-born-again-k15-s11 | finetune only | 3 | +0.0043 | 0.0007 | +0.0047 | +0.0042 | 0.0008 | 5 |
 
 ## Tier holders after seed noise
 

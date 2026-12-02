@@ -1,0 +1,22 @@
+id: 20261202-g1-v3-large-finetune-y1-s12
+tier: large
+kind: prune
+init_from: 20261201-y1-v3-large-distil-d256-s15
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'control the large d_model 256 recipe never had: the same job as its 30% prune round (finetune
+  with the teacher n3, lr 0.0003, 15 epochs, batch 2048, seed 12) WITHOUT the pruning, on parent
+  y1 (+0.0050; its 30% prune scored +0.0068). The round helps this recipe by the rule over 5
+  parents (+0.0011, se 0.0002); on the d_model 384 recipe the control lost (-0.0004, se 0.0001
+  over 3), on the minute track it gained as much as the prune (2026-12-02 09:10). Read by the
+  rule already on the board (''Second round by parent'', ''finetune only'' rows; fixed 2026-12-01
+  21:10, written here before any of g1 to g3 ran): gain = this run''s score minus its OWN parent''s
+  score; the control ''helps'' only if the mean gain over the three parents is above 2 standard
+  errors. If it does not, the round''s gain on this recipe comes with the pruning; if it does,
+  it is extra epochs with the teacher. One seed; a control is no champion candidate and none
+  is claimed from it. Parent and teacher n3: only in artifacts/ on pc-5070ti.'
+origin: planner

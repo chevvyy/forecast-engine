@@ -1,0 +1,22 @@
+id: 20261202-g4-minute3-nano-finetune-c02c-s13
+tier: nano
+kind: prune
+config: loop_minute
+init_from: 20261129-235948-pc-5070ti-c02c
+teacher: 20261129-n6-minute3-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 13
+note: 'seed 13 of the finetune-only control on c02c, the minute nano holder''s best run (+0.0055).
+  f1 to f6 (one seed, three parents) showed the control gaining as much as the prune round on
+  the minute track (control +0.0010, se 0.0004; 50% prune +0.0012, se 0.0004). The prune round
+  has 3 seeds on this parent (+0.0060 over 3), the control one (+0.0058); this makes it 3 a
+  side. Reading rule, written here before any of g4 to g7 ran: on this parent, prune mean minus
+  control mean over 3 seeds each, against the sd of those seeds; the prune ''adds something''
+  only if the difference is above 2 standard errors of the difference of the two 3-seed means.
+  Otherwise the minute track''s second-round gain is the extra epochs with the teacher and the
+  pruning adds nothing shown. A control is no champion candidate; if one tops the board it is
+  a finetune of the holder''s luckiest seed and is read as one draw, like a prune. Parent and
+  teacher n6 are in models/.'
+origin: planner

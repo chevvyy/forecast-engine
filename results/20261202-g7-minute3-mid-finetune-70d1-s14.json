@@ -1,0 +1,243 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7958,
+      0.8029
+    ],
+    [
+      0.7807,
+      0.793
+    ],
+    [
+      0.7885,
+      0.7833
+    ],
+    [
+      0.7707,
+      0.7903
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.131,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -0.891589365757637,
+      0.37261307216527306
+    ],
+    "ret": [
+      0.6487111978447198,
+      0.5165250651244004
+    ],
+    "vol": [
+      -1.8458371132620575,
+      0.06491585999603351
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-02T17:18:38+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 3.0,
+      "best_step": 957,
+      "epochs": 8,
+      "es_pinball": 0.1909627616405487,
+      "es_seconds": 0.4,
+      "gpu_util_mean": 40.0,
+      "gpu_util_peak": 40.0,
+      "gpu_util_samples": 2,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.116,
+      "seconds": 10.8,
+      "steps": 2552,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.2965872585773468,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.08674085140228271
+      }
+    },
+    {
+      "best_epoch": 4.0,
+      "best_step": 1412,
+      "epochs": 9,
+      "es_pinball": 0.18201519548892975,
+      "es_seconds": 0.5,
+      "gpu_util_mean": 39.5,
+      "gpu_util_peak": 40.0,
+      "gpu_util_samples": 2,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.12,
+      "seconds": 13.9,
+      "steps": 3177,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.27543631196022034,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08535905927419662
+      }
+    },
+    {
+      "best_epoch": 2.0,
+      "best_step": 776,
+      "epochs": 7,
+      "es_pinball": 0.1815648376941681,
+      "es_seconds": 0.4,
+      "gpu_util_mean": 39.0,
+      "gpu_util_peak": 39.0,
+      "gpu_util_samples": 2,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.123,
+      "seconds": 11.5,
+      "steps": 2716,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.3037201464176178,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.0793462023139
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.10078400633410368,
+      0.9197219232852644
+    ],
+    "dm_vol": [
+      -1.8458371132620575,
+      0.06491585999603351
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.00016075372695922852,
+    "skill_vol": 0.012065708637237549,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "11efb883",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 39.5,
+    "peak": 40.0,
+    "samples": 6,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261202-g7-minute3-mid-finetune-70d1-s14",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261202-g7-minute3-mid-finetune-70d1-s14",
+    "init_from": "20261129-233116-pc-5070ti-70d1",
+    "kind": "prune",
+    "note": "seed 14 of the finetune-only control on 70d1, the minute mid holder's best run (+0.0044). f1 to f6 (one seed, three parents) showed the control gaining as much as the prune round on the minute track (control +0.0009, se 0.0001; 30% prune +0.0010, se 0.0003). The prune round has 3 seeds on this parent (+0.0048 over 3), the control one (+0.0055); this makes it 3 a side. Reading rule, written here before any of g4 to g7 ran: on this parent, prune mean minus control mean over 3 seeds each, against the sd of those seeds; the prune 'adds something' only if the difference is above 2 standard errors of the difference of the two 3-seed means. Otherwise the minute track's second-round gain is the extra epochs with the teacher and the pruning adds nothing shown. A control is no champion candidate; if one tops the board it is a finetune of the holder's luckiest seed and is read as one draw, like a prune. Parent and teacher n6 are in models/.",
+    "origin": "planner",
+    "seed": 14,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "mid",
+    "train": {
+      "lr": 0.0003,
+      "max_epochs": 15
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "prune",
+  "minutes": 0.67,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 0.6
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 60,
+    "n_blocks": 3,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 70120,
+  "onnx_bytes": 296999,
+  "onnx_max_abs_diff": 1.430511474609375e-06,
+  "params": 70120,
+  "peak_vram_gb": 0.123,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.29191458225250244,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.08381537348031998,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.007436549940413928,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      0.6487111978447198,
+      0.5165250651244004
+    ],
+    "skill": -0.0011515617370605469
+  },
+  "score": 0.005457073450088501,
+  "skill_ret": -0.0011515617370605469,
+  "skill_vol": 0.012065708637237549,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 15,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

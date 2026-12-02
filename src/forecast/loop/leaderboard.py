@@ -225,6 +225,8 @@ def _made_by(r: dict) -> str:
         if job.get("width") is not None:   # structured pruning: whole channels removed (compress.narrow)
             return f"narrowed to d_model {job['width']} from {job['init_from']}"
         return f"prune {job.get('sparsity')} of {job['init_from']}"
+    if isinstance(job.get("teacher"), list):   # several teachers: the student learned from their mean (ADR-0012)
+        return f"distilled from the mean of {len(job['teacher'])} teachers ({', '.join(map(str, job['teacher']))})"
     return f"distilled from {job['teacher']}" if job.get("teacher") else "trained directly"
 
 

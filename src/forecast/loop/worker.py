@@ -23,7 +23,7 @@ import yaml
 
 from forecast.data import alpaca
 from forecast.loop.leaderboard import INT8_HOLDS, champions, load_results, promoted, promotion_settings
-from forecast.loop.run_job import artifact_dir, job_cfg, load_cfg, run_job
+from forecast.loop.run_job import ENSEMBLE_MAX, artifact_dir, job_cfg, load_cfg, run_job
 from forecast.models.patchnet import train_vram_gb
 from forecast.serving import quantize as q8
 from forecast.utils.common import REPO, device_info, release_vram, write_json
@@ -166,10 +166,23 @@ def recipe(champ: dict, results: list[dict], cfg: dict, repo: Path = REPO) -> di
         if (isinstance(v, int | float) and not isinstance(v, bool) and isinstance(grid, list) and v in grid
                 and v != cfg["train"].get(key)):
             out["train"][key] = grid[grid.index(v)]
-    teacher = job.get("teacher")
-    if isinstance(teacher, str) and teacher in by_id and artifact_dir(teacher, repo):
+    teacher = _teachers(job.get("teacher"), set(by_id), repo)
+    if teacher:
         out["teacher"] = teacher
     return out
+
+
+def _teachers(ref: object, ok: set[str], repo: Path) -> str | list[str] | None:
+    """A job's ``teacher`` as read from a result (worker-written data): one run id, or a list of 2 to
+    ``ENSEMBLE_MAX`` different ones (a distil job with several teachers, ADR-0012). Each must be a
+    finished run of this version whose checkpoints are on this machine; anything else gives None."""
+    ids = ref if isinstance(ref, list) else [ref]
+    if isinstance(ref, list) and not (2 <= len(ids) <= ENSEMBLE_MAX and all(isinstance(i, str) for i in ids)
+                                      and len(set(ids)) == len(ids)):
+        return None
+    if not all(isinstance(i, str) and i in ok and artifact_dir(i, repo) for i in ids):
+        return None
+    return list(ids) if isinstance(ref, list) else ref
 
 
 # A tier's champion is the best single run, so it is also the luckiest seed of everything tried. Before
@@ -212,7 +225,11 @@ def rerun(champ: dict, results: list[dict], cfg: dict, repo: Path = REPO) -> dic
         ref = job.get(key)
         if ref is None:
             continue
-        if not isinstance(ref, str) or ref not in ok or not artifact_dir(ref, repo):
+        if key == "teacher":   # one run id or a list of them
+            ref = _teachers(ref, ok, repo)
+            if ref is None:
+                return None
+        elif not isinstance(ref, str) or ref not in ok or not artifact_dir(ref, repo):
             return None
         out[key] = ref
     if job.get("sparsity") is not None:
@@ -382,7 +399,14 @@ def runnable(job: dict, cfg: dict, tiers: list[str], vram_free: float, repo: Pat
         return False
     if isinstance(job.get("ensemble"), list) and not all(isinstance(i, str) and artifact_dir(i, repo) for i in job["ensemble"]):
         return False   # an ensemble job waits for a machine that holds every member's checkpoints
-    return all(artifact_dir(job[k], repo) for k in ("teacher", "init_from") if job.get(k))
+    for k in ("teacher", "init_from"):   # a job waits for a machine that holds its parent and every teacher
+        ref = job.get(k)
+        if ref is None or ref == "":
+            continue
+        ids = ref if isinstance(ref, list) and k == "teacher" else [ref]
+        if not ids or not all(isinstance(i, str) and artifact_dir(i, repo) for i in ids):
+            return False
+    return True
 
 
 def shared_gpu(cfg: dict, info: dict, read=None) -> str | None:

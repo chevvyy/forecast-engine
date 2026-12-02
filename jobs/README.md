@@ -18,6 +18,11 @@ train: {lr: 0.003}                 # overrides on top of configs/loop.yaml -> tr
                                    # evals_per_epoch: 4 scores the early-stopping slice 4 times per epoch
                                    # (default: once, at its end); patience stays a number of epochs
 teacher: <run id>               # distil from this run's fold models (needs its artifacts)
+                                # teacher: [<run id>, <run id>] = several teachers (ADR-0012): the student
+                                # learns from the mean of their fold-k quantile forecasts on fold k's
+                                # training rows. 2 to 8 finished runs of THIS evaluation version and the
+                                # same bars, checkpoints on the machine. An ordinary run on every board;
+                                # its configuration is the list as written, so keep the order across seeds
 init_from: <run id>             # start from this run's weights (prune / finetune); the job then has
                                 # the parent's model shape and lookback, whatever `model:` says
 sparsity: 0.5                   # with init_from: magnitude-prune this share, then finetune

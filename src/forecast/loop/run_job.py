@@ -154,13 +154,22 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         mcfg = {**tier["model"], **(job.get("model") or {})}
         tcfg = {**cfg["train"], **(job.get("train") or {})}
         Q = list(cfg["task"]["quantiles"])
-        teacher_dir = init_dir = None
+        init_dir = None
+        # ``teacher`` is one run id, or a list of them (ADR-0012): the student then learns from the mean
+        # of the teachers' fold-k forecasts. ``teacher_dirs`` holds (id, checkpoint folder) for either.
+        teacher_dirs: list[tuple[str, Path]] = []
+        teacher_set = None
         lookback = int(mcfg["lookback"])
-        if job.get("teacher"):
-            teacher_dir = artifact_dir(job["teacher"], repo)
-            if teacher_dir is None:
+        if isinstance(job.get("teacher"), list):
+            teacher_set = _members(job["teacher"], res["eval_version"], repo, what="teacher")
+            teacher_dirs = [(i, d) for i, d, _ in teacher_set]
+        elif job.get("teacher"):
+            one = artifact_dir(job["teacher"], repo)
+            if one is None:
                 raise FileNotFoundError(f"teacher artifacts for {job['teacher']} not on this machine")
-            lookback = max(lookback, load_model(teacher_dir / "fold0.pt").lookback)
+            teacher_dirs = [(job["teacher"], one)]
+        for _, d in teacher_dirs:
+            lookback = max(lookback, load_model(d / "fold0.pt").lookback)
         if job.get("init_from"):
             init_dir = artifact_dir(job["init_from"], repo)
             if init_dir is None:
@@ -173,7 +182,7 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             mcfg = {k: parent.get(k, v) for k, v in mcfg.items() if k != "heads"}
             if parent.get("heads"):   # an attention parent stays one, whatever the job's ``model`` says
                 mcfg["heads"] = parent["heads"]
-            lookback = max(lookback, int(mcfg["lookback"])) if teacher_dir else int(mcfg["lookback"])
+            lookback = max(lookback, int(mcfg["lookback"])) if teacher_dirs else int(mcfg["lookback"])
         # ``width`` = structured pruning (``compress.narrow``): each fold model of the parent is cut down to
         # ``d_model = width`` by removing whole channels, then finetuned like any prune job. The run is
         # an ordinary dense model of that width, and that is the shape it reports.
@@ -222,6 +231,8 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
         n_tab = ds.tab.shape[1]
         if members:
             _same_rows(members, dhash, len(folds))
+        if teacher_set:
+            _same_rows(teacher_set, dhash, len(folds), what="teacher")
         # Intraday tracks have a clock: one more volatility baseline, HAR with a time-of-day level.
         tod_col = ds.tab_names.index(TAB_TOD[0]) if TAB_TOD[0] in ds.tab_names else None
         out_dir = repo / "artifacts" / job["id"]
@@ -263,10 +274,16 @@ def run_job(job: dict, cfg: dict | None = None, repo: Path = REPO, device: str |
             else:
                 model = PatchNet(len(CHANNELS), n_tab, len(ds.horizons), len(Q), **mcfg)
             teacher_pred = None
-            if teacher_dir is not None:
-                teacher = _same_inputs(load_model(teacher_dir / f"fold{k}.pt"), n_tab, job["teacher"]).to(device)
-                teacher_pred = predict(teacher, tr["X"], tr["tab"], device)
+            for tid, tdir in teacher_dirs:
+                teacher = _same_inputs(load_model(tdir / f"fold{k}.pt"), n_tab, tid).to(device)
+                p = predict(teacher, tr["X"], tr["tab"], device)
                 del teacher
+                if len(teacher_dirs) == 1:
+                    teacher_pred = p           # one teacher: its forecasts as they are (as before 2026-12-01)
+                else:                          # several: the mean of their quantiles, summed in float64
+                    teacher_pred = p.astype(np.float64) if teacher_pred is None else teacher_pred + p
+            if len(teacher_dirs) > 1:
+                teacher_pred = (teacher_pred / len(teacher_dirs)).astype(np.float32)
             clock.end("teacher")
             if members:
                 t_fold = time.time()
@@ -432,37 +449,41 @@ ENSEMBLE_MAX = 8
 _PLAIN_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")
 
 
-def _members(ids: object, eval_version: object, repo: Path) -> list[tuple[str, Path, dict]]:
-    """The runs an ``ensemble`` job averages, as (id, checkpoint folder, recorded result). Each must be
-    a finished (``ok``) run of THIS evaluation version whose result is in ``results/`` and whose fold
-    checkpoints are on this machine. The version matters for look-ahead, not for tidiness: fold k of
+def _members(ids: object, eval_version: object, repo: Path, what: str = "ensemble") -> list[tuple[str, Path, dict]]:
+    """The runs an ``ensemble`` job averages, or the runs a distil job with a ``teacher`` list learns
+    from (``what`` names which, for the error text), as (id, checkpoint folder, recorded result). Each
+    must be a finished (``ok``) run of THIS evaluation version whose result is in ``results/`` and whose
+    fold checkpoints are on this machine. The version matters for look-ahead, not for tidiness: fold k of
     another version's run may have been trained on bars that are validation rows of fold k here."""
+    one = "ensemble member" if what == "ensemble" else what
     if (not isinstance(ids, list) or not 2 <= len(ids) <= ENSEMBLE_MAX or len(set(map(str, ids))) != len(ids)
             or not all(isinstance(i, str) and _PLAIN_ID.fullmatch(i) and ".." not in i for i in ids)):
-        raise ValueError(f"ensemble must be a list of 2 to {ENSEMBLE_MAX} different run ids")
+        raise ValueError(f"{what} must be a list of 2 to {ENSEMBLE_MAX} different run ids"
+                         + ("" if what == "ensemble" else " (or one run id, not in a list)"))
     out = []
     for i in ids:
         path = repo / "results" / f"{i}.json"
         rec = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
         if not isinstance(rec, dict) or rec.get("status") != "ok" or rec.get("eval_version", 1) != eval_version:
-            raise ValueError(f"ensemble member {i} is not a finished run of evaluation version {eval_version} "
+            raise ValueError(f"{one} {i} is not a finished run of evaluation version {eval_version} "
                              "in results/: its folds cannot be taken to be this job's folds")
         folder = artifact_dir(i, repo)
         if folder is None:
-            raise FileNotFoundError(f"ensemble member artifacts for {i} not on this machine")
+            raise FileNotFoundError(f"{one} artifacts for {i} not on this machine")
         out.append((i, folder, rec))
     return out
 
 
-def _same_rows(members: list[tuple[str, Path, dict]], dhash: str, n_folds: int) -> None:
-    """Refuse a member that was trained on other bars or another number of folds than this job scores
-    on (its result says which bars; its folder says how many fold models)."""
+def _same_rows(members: list[tuple[str, Path, dict]], dhash: str, n_folds: int, what: str = "ensemble") -> None:
+    """Refuse a member (or one of several teachers) that was trained on other bars or another number of
+    folds than this job has (its result says which bars; its folder says how many fold models)."""
+    one = "ensemble member" if what == "ensemble" else what
     for i, folder, rec in members:
         if rec.get("data_hash") != dhash:
-            raise ValueError(f"ensemble member {i} was trained on other bars (data_hash {rec.get('data_hash')}, "
+            raise ValueError(f"{one} {i} was trained on other bars (data_hash {rec.get('data_hash')}, "
                              f"this job {dhash})")
         if len(rec.get("folds") or []) != n_folds or not all((folder / f"fold{k}.pt").is_file() for k in range(n_folds)):
-            raise ValueError(f"ensemble member {i} does not have one model per fold ({n_folds})")
+            raise ValueError(f"{one} {i} does not have one model per fold ({n_folds})")
 
 
 def _ensemble_record(members: list[tuple[str, Path, dict]], lm: np.ndarray, each: list[np.ndarray],

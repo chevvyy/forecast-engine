@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 155 tests (since 2026-12-02 05:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 156 tests (since 2026-12-02 13:10), none skipped.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -247,6 +247,15 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-02 09:10 (no champion or holder changed; the minute mid runner-up is now
    f4, the finetune-only control of 70d1, never committed). Parents of the jobs queued then (g1 to
    g7): y1, x8, w8 and teacher n3 only in `artifacts/` on pc-5070ti; c02c, 70d1 and n6 in `models/`.
+   Minute nano champion since 2026-12-02 17:16 UTC: g5, a finetune-only control of c02c (+0.0063; one
+   draw worth +0.0043, inside the holder's margin; a second training round on the holder's luckiest
+   seed, not a new result). Runner-up 704a (the champion before; keep), parent c02c and teacher n6 in
+   `models/`. Nothing removed 2026-12-02 13:10. Parents of the jobs queued then (h7, h8): e5ee and
+   d60d, only in `artifacts/` on pc-5070ti; teachers n1 and n6 (h1 to h6) in `models/`.
+   A dry run in the planner's sandbox needs the small synthetic configuration of
+   `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
+   `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
+   folder per dry run (the sandbox refuses to delete inside one).
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
 8. **Tell Dev only when it matters:** a worker down > 6 h, the loop blocked on something only he can
@@ -1359,13 +1368,23 @@ version, so the chains were re-run (n1 to n8).
       ruff clean; dry run through `worker.main`. No job path, evaluation, version or dependency change.
       Not covered, on purpose: a worker whose `main` dies outright (the run_worker script restarts
       it) and a machine that cannot push.
-      (g) [ ] **next code item, the loop's own suggestion** (2026-12-02 09:10; nothing else is open
-      that the loop can do alone): the two round tables name a recipe by its teacher only ("distilled
-      from n3"), so the large d_model 256 and 384 recipes read as one line twice. Add the parts of the
-      shape and training settings in which a tier's recipes on the table differ (here "d_model 256" /
-      "d_model 384") to the recipe label of both tables. Display only; values from results are
-      worker-written data, so only plain numbers and short plain names reach the label. No evaluation
-      change, no version bump.
+      (g) [x] two recipes with one label are told apart on the round tables (done 2026-12-02 13:10):
+      `leaderboard._recipe_differences`, called at the end of `second_rounds` (so `round_recipes`
+      has it too). Where different recipes of one tier carry the same `_made_by` label, the fields
+      of `model` / `train` in which those recipes differ are added: "distilled from n3; d_model 256"
+      / "...; d_model 384". A label that is already unique is left alone. Values come from results
+      (worker-written): a finite number or a short plain name is shown, '?' otherwise, and a field
+      with an odd name not at all. Display only. 1 new test (156, 25 leakage), ruff clean; CPU dry
+      run of the worker on synthetic data (it imports this module): 3 jobs. No job path, evaluation,
+      version or dependency change.
+      (h) [ ] **next code item, the loop's own suggestion** (2026-12-02 13:10; nothing else is open
+      that the loop can do alone): the minute controls were read by hand twice (prune mean minus
+      control mean on ONE parent, 3 seeds a side, against 2 standard errors of the difference). Put
+      that comparison on the board next to "Second round by parent": per parent with at least 2
+      seeds of both a prune round and its finetune-only control, the two means, the difference and
+      its standard error, 'adds something' by the rule written in g4's note (above 2 standard
+      errors). Display only; no evaluation change, no version bump. Also read h1 to h6 by the
+      paired rule in their notes (a table for them only if the pattern is queued again).
       (f) [x] the recipe after a round as one row (done 2026-12-02 09:10): `leaderboard.round_recipes`
       and the board section "Recipes after the second round", under "Second round by parent": per
       recipe and round the mean after the round over its parents (a parent's runs averaged first, n

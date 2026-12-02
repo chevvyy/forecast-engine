@@ -1,0 +1,31 @@
+id: 20261202-h1-minute3-nano-epochs80-s11
+tier: nano
+kind: distill
+config: loop_minute
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+train:
+  max_epochs: 80
+teacher: 20261129-n6-minute3-mid-s11
+seed: 11
+note: 'the minute nano holder''s recipe as trained, same seed as n8 (+0.0037), with max_epochs
+  80 instead of 40 (patience 5 unchanged). Why: on the minute track the finetune-only control
+  gains as much as the prune round (2026-12-02 09:10 and 13:10), and the untested guess was
+  that the first training is cut short. In the three runs of this recipe some folds were still
+  improving near the cap (best epoch 31 and 33 of 40), so the cap, not the patience, is the
+  candidate here. Reading rule, written here before any of h1 to h6 ran: PAIRED by seed, this
+  run''s score minus the score of the same seed of the recipe as trained (n8 +0.0037, c02c
+  +0.0055, 8e6b +0.0024); the longer first training ''explains the round'' only if the mean
+  of the three paired differences is above 2 standard errors of those differences, and it
+  is compared with the control''s gain on the same three parents (+0.0011, se 0.0004). If
+  it is not above 2 standard errors the guess is not supported and the row says so. An ordinary
+  run of a new configuration on every board: it takes nothing unless the usual promotion rule
+  gives it (3 seeds, the tier''s margin). Teacher n6 is in models/.'
+origin: planner

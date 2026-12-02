@@ -1,0 +1,25 @@
+id: 20261202-f3-minute3-nano-finetune-8e6b-s12
+tier: nano
+kind: prune
+config: loop_minute
+init_from: 20261130-000450-pc-5070ti-8e6b
+teacher: 20261129-n6-minute3-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 12
+note: 'control for the minute nano prune round, which helps by the rule over 3 parents
+  (+0.0012, se 0.0004): the same job as the 50% prune of 8e6b (finetune with its teacher,
+  the worker''s own settings, seed 12) WITHOUT the pruning. Parent 8e6b scored +0.0024;
+  its 50% prune e2 +0.0041. The daily track''s controls helped nowhere; the minute
+  track has none yet. Read by the rule already on the board (''Second round by parent'',
+  ''finetune only'' rows; fixed 2026-12-01 21:10 and written here before any of f1
+  to f6 ran): gain = this run''s score minus its OWN parent''s score; the control
+  ''helps'' only if the mean gain over its parents is above 2 standard errors. If
+  it does not, the prune round''s gain on this recipe comes with the pruning; if it
+  does, the round''s gain is extra epochs with the teacher and the prune adds nothing
+  shown. One seed; a control is no champion candidate and none is claimed from it.
+  Parent: needs 8e6b in artifacts/ on the worker.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

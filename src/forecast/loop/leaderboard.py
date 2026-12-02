@@ -383,11 +383,39 @@ def second_rounds(results: list[dict], eval_version: int | str | None = None) ->
         first = next(iter(by_parent.values()))["runs"][0]
         job = first.get("job") if isinstance(first.get("job"), dict) else {}
         out.append({"tier": rows[0]["parent"]["tier"], "recipe": _made_by(rows[0]["parent"]),
-                    "sparsity": job.get("sparsity"),
+                    "recipe_key": config_key(rows[0]["parent"]), "sparsity": job.get("sparsity"),
                     "parents": rows, "mean_gain": statistics.fmean(gains), "se": se,
                     "helps": statistics.fmean(gains) > ROUND_HELPS_Z * se})
     return sorted(out, key=lambda g: (TIERS.index(g["tier"]) if g["tier"] in TIERS else len(TIERS),
                                       -len(g["parents"]), g["parents"][0]["parent"]["id"]))
+
+
+def round_recipes(results: list[dict], eval_version: int | str | None = None) -> list[dict]:
+    """Each recipe AFTER a second round, next to the recipe as it was trained. Display only: nothing is
+    ranked, promoted or proposed from it (whether ``promoted`` should use it is a change of the promotion
+    rule, to be written down with its threshold before this table is read for that purpose).
+
+    The holder table counts every pruned parent as a configuration of its own, worth one draw, so a
+    round run on five parents of one recipe never shows as ONE thing with five draws. Here it does: one
+    entry per group of ``second_rounds`` (same filters, same order). ``mean_after`` is the mean over
+    parents of each parent's mean after the round (a parent with three prunes counts once: its prunes
+    share its weights), ``sd`` the sample sd between parents, ``n`` the parents. ``recipe_mean`` /
+    ``recipe_sd`` / ``recipe_n`` are the unpruned recipe over ALL its seeds, ``parents_mean`` the pruned
+    parents' own scores: where not every seed was pruned the parents are a chosen subset (the best seed
+    is pruned first), so ``mean_after - recipe_mean`` holds that choice as well as the round, and
+    ``mean_after - parents_mean`` is the round alone (the ``mean_gain`` of ``second_rounds``)."""
+    recipes = {config_key(c["runs"][0]): c for c in configurations(results, eval_version, min_seeds=1)}
+    out = []
+    for g in second_rounds(results, eval_version):
+        rec = recipes.get(g["recipe_key"])
+        if rec is None:
+            continue
+        after = [x["mean"] for x in g["parents"]]
+        out.append({"tier": g["tier"], "recipe": g["recipe"], "sparsity": g["sparsity"], "n": len(after),
+                    "mean_after": statistics.fmean(after), "sd": statistics.stdev(after),
+                    "parents_mean": statistics.fmean(x["parent"]["score"] for x in g["parents"]),
+                    "recipe_mean": rec["mean"], "recipe_sd": rec["sd"], "recipe_n": rec["n"]})
+    return out
 
 
 def parse_since(text: str) -> datetime:
@@ -533,6 +561,19 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
                       f"| {x['n']} | {x['mean']:+.4f} | {x['gain']:+.4f} |" for x in g["parents"]]
             lines.append(f"| {g['tier']} | {g['recipe']} | {sp} | **all {len(g['parents'])} parents** | | | "
                          f"| **{g['mean_gain']:+.4f}** (se {g['se']:.4f}; helps: {'yes' if g['helps'] else 'no'}) |")
+        lines += ["", "## Recipes after the second round", "",
+                  "The same rounds, one row each: the recipe after the round over its parents (a parent's",
+                  "runs are averaged first and count as one draw; sd is between parents) next to the recipe",
+                  "as trained, over all its seeds. Where fewer parents than seeds were pruned they are a",
+                  "chosen subset (the best seed first): compare 'Mean after' with 'Those parents before'",
+                  "for the round alone, with 'Recipe as trained' only when every seed was pruned. Nothing",
+                  "is ranked or promoted from this table, and no holder is decided on it.", "",
+                  "| Tier | Recipe | Round | Parents | Mean after | sd | Those parents before | Recipe as trained | sd | Seeds |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
+        for q in round_recipes(results, eval_version):
+            sp = "finetune only" if q["sparsity"] is None else f"prune {q['sparsity']:g}"
+            lines.append(f"| {q['tier']} | {q['recipe']} | {sp} | {q['n']} | {q['mean_after']:+.4f} | {q['sd']:.4f} "
+                         f"| {q['parents_mean']:+.4f} | {q['recipe_mean']:+.4f} | {q['recipe_sd']:.4f} | {q['recipe_n']} |")
     held = promoted(results, eval_version, min_seeds, z)
     if held:
         lines += ["", "## Tier holders after seed noise", "",

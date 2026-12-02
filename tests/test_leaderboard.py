@@ -11,6 +11,7 @@ from forecast.loop.leaderboard import (
     promoted,
     promotion_settings,
     render,
+    round_recipes,
     second_rounds,
     since_counts,
 )
@@ -178,6 +179,18 @@ def test_the_second_round_is_read_parent_by_parent():
     text = render(base + prunes, 3)
     assert "## Second round by parent" in text and "| prune 0.3 | **all 3 parents** | | | | **+0.0012** (se 0.0001; helps: yes) |" in text
     assert "| nano | trained directly | prune 0.3 | r2 | +0.0320 | 1 | +0.0334 | +0.0014 |" in text
+    # The same round as one row: the recipe after it, n draws = n parents (r3's three prunes count once).
+    (q,) = round_recipes(base + prunes, 3)
+    assert q["n"] == 3 and q["recipe_n"] == 3 and q["sparsity"] == 0.3 and q["tier"] == "nano"
+    assert math.isclose(q["mean_after"], (0.0382 + 0.0334 + 0.0310) / 3) and math.isclose(q["recipe_mean"], 0.033)
+    assert math.isclose(q["parents_mean"], 0.033) and math.isclose(q["mean_after"] - q["parents_mean"], g["mean_gain"])
+    assert math.isclose(q["sd"], statistics.stdev([0.0382, 0.0334, 0.0310])) and math.isclose(q["recipe_sd"], statistics.stdev([0.030, 0.032, 0.037]))
+    assert "## Recipes after the second round" in text
+    assert "| nano | trained directly | prune 0.3 | 3 | +0.0342 | 0.0037 | +0.0330 | +0.0330 | 0.0036 | 3 |" in text
+    # Two of three seeds pruned: the parents are a chosen subset, shown beside the whole recipe.
+    (q2,) = round_recipes(base + prunes[:4], 3)
+    assert q2["n"] == 2 and q2["recipe_n"] == 3 and math.isclose(q2["parents_mean"], 0.0345) and math.isclose(q2["recipe_mean"], 0.033)
+    assert round_recipes(base + prunes[:3], 3) == [] and "## Recipes after the second round" not in render(base + prunes[:3], 3)
     # Gains that scatter around zero do not help, whatever the luckiest parent's prune scored.
     noisy = [_run(21, 0.0400, 12, ver=3, init_from="r3", sparsity=0.5), _run(22, 0.0300, 12, ver=3, init_from="r2", sparsity=0.5),
              _run(23, 0.0310, 12, ver=3, init_from="r1", sparsity=0.5)]

@@ -1,0 +1,32 @@
+id: 20261202-h5-minute3-mid-patience10-s616794
+tier: mid
+kind: distill
+config: loop_minute
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 60
+  n_blocks: 3
+  patch: 16
+  stride: 8
+train:
+  patience: 10
+teacher: 20261129-n6-minute3-mid-s11
+seed: 616794
+note: 'the minute mid holder''s recipe as trained, same seed as 8e00 (-0.0000), with
+  patience 10 instead of 5 (max_epochs 40 unchanged). Why: as h1 to h3; in this recipe''s
+  three runs no fold came near the 40-epoch cap (they stopped on patience after 12
+  to 25 epochs), so here the patience is the candidate. Reading rule, written here
+  before any of h1 to h6 ran: PAIRED by seed, this run''s score minus the score of
+  the same seed of the recipe as trained (n7 +0.0041, 8e00 -0.0000, 70d1 +0.0044);
+  the longer first training ''explains the round'' only if the mean of the three paired
+  differences is above 2 standard errors of those differences, and it is compared
+  with the control''s gain on the same three parents (+0.0008, se 0.0001). If it is
+  not above 2 standard errors the guess is not supported and the row says so. An ordinary
+  run of a new configuration on every board: it takes nothing unless the usual promotion
+  rule gives it (3 seeds, the tier''s margin). Teacher n6 is in models/.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

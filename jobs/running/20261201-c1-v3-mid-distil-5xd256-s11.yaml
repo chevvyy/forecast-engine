@@ -1,0 +1,32 @@
+id: 20261201-c1-v3-mid-distil-5xd256-s11
+tier: mid
+kind: distill
+teacher:
+- 20261130-w8-v3-large-distil-d256-s12
+- 20261130-x7-v3-large-distil-d256-s13
+- 20261130-x8-v3-large-distil-d256-s14
+- 20261201-y1-v3-large-distil-d256-s15
+- 20261201-y2-v3-large-distil-d256-s16
+model:
+  lookback: 256
+  patch: 4
+  stride: 2
+  d_model: 64
+  n_blocks: 3
+  ffn: 2
+  dropout: 0.2
+  kernel: 25
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 11
+note: 'first real several-teachers jobs: the mid holder''s recipe (n2''s; +0.0021
+  over 6 taught by the mid run n1) taught by the mean of the five seeds of the large
+  d_model 256 recipe (their ensemble a3 +0.0071, ''helps''). Seed 1 of 3. Reading
+  rule (ADR-0012, fixed before any run): several teachers are ''better'' only if the
+  seed mean over 3 seeds is above the same student taught by ONE of them (w8, the
+  median member by recorded score, named beforehand) by more than the tier''s margin.
+  Needs all five in artifacts/ on the worker.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

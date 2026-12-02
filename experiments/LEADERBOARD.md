@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 205 finished runs. All versions: 2516 runs recorded, 1065 failed, 1230 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked.
+Evaluation version 3: 218 finished runs. All versions: 2533 runs recorded, 1065 failed, 1234 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked.
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -130,6 +130,8 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0021 | 0.0019 | 6 | +0.0000 | +0.0049 | -0.0018 | +0.0059 | 20261129-n2-v3-mid-born-again-k25-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0018 | 0.0000 | 2 | +0.0018 | +0.0019 | +0.0002 | +0.0034 | 20261130-224440-pc-5070ti-b374 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0015 | 0.0021 | 2 | +0.0000 | +0.0029 | -0.0005 | +0.0035 | 20261130-141917-pc-5070ti-52a7 | distilled from 20261129-220744-pc-5070ti-1180 |
+| +0.0010 | 0.0020 | 3 | -0.0008 | +0.0031 | +0.0000 | +0.0020 | 20261201-c6-v3-mid-distil-w8-s13 | distilled from 20261130-w8-v3-large-distil-d256-s12 |
+| +0.0005 | 0.0032 | 3 | -0.0031 | +0.0030 | +0.0008 | +0.0003 | 20261201-c1-v3-mid-distil-5xd256-s11 | distilled from the mean of 5 teachers (20261130-w8-v3-large-distil-d256-s12, 20261130-x7-v3-large-distil-d256-s13, 20261130-x8-v3-large-distil-d256-s14, 20261201-y1-v3-large-distil-d256-s15, 20261201-y2-v3-large-distil-d256-s16) |
 
 ### large
 
@@ -142,9 +144,9 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0054 | 0.0003 | 2 | +0.0052 | +0.0056 | +0.0004 | +0.0104 | 20261201-074839-pc-5070ti-4314 | prune 0.5 of 20261129-220744-pc-5070ti-1180 |
 | +0.0047 | 0.0009 | 3 | +0.0037 | +0.0056 | -0.0011 | +0.0106 | 20261201-022250-pc-5070ti-a79f | distilled from 20261129-n3-v3-mid-born-again-k15-s11 |
 | +0.0046 | 0.0004 | 3 | +0.0042 | +0.0049 | +0.0010 | +0.0083 | 20261201-z6-v3-large-distil-d192-s14 | distilled from 20261129-n3-v3-mid-born-again-k15-s11 |
+| +0.0044 | 0.0014 | 2 | +0.0035 | +0.0054 | -0.0004 | +0.0092 | 20261202-025930-pc-5070ti-dc8e | distilled from 20261129-n3-v3-mid-born-again-k15-s11 |
 | +0.0042 | 0.0008 | 5 | +0.0033 | +0.0053 | -0.0010 | +0.0094 | 20261129-220744-pc-5070ti-1180 | distilled from 20261129-n3-v3-mid-born-again-k15-s11 |
 | +0.0034 | 0.0007 | 2 | +0.0028 | +0.0039 | -0.0003 | +0.0071 | 20261201-035651-pc-5070ti-d910 | distilled from 20261129-n3-v3-mid-born-again-k15-s11 |
-| +0.0015 | 0.0005 | 3 | +0.0011 | +0.0021 | +0.0023 | +0.0008 | 20261130-231137-pc-5070ti-e9cb | prune 0.7 of 20261129-220744-pc-5070ti-1180 |
 
 ## Tier holders after seed noise
 
@@ -160,5 +162,5 @@ not shown to be worse.
 | Tier | Value | Mean score | sd | Seeds | Draws | Best run | How it was made | Noise | Margin | Inside the margin |
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | +0.0040 | +0.0040 | 0.0017 | 5 | 5 | 20261129-n5-v3-nano-distil-n1-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | 0.0016 | 0.0021 | 20261130-000127-pc-5070ti-bd2c (+0.0056; mean +0.0073 over 3), 20261201-a7-v3-nano-distil-n2-s13 (+0.0046 over 6), 20261201-b6-v3-nano-prune30-a7-s12 (+0.0064; mean +0.0072 over 3) |
-| mid | +0.0021 | +0.0021 | 0.0019 | 6 | 6 | 20261129-n2-v3-mid-born-again-k25-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | 0.0015 | 0.0017 | 20261130-r1-v3-mid-prune30-n2-s12 (+0.0021; mean +0.0049 over 3), 20261201-y6-v3-mid-distil-d48-s15 (+0.0028 over 5) |
+| mid | +0.0021 | +0.0021 | 0.0019 | 6 | 6 | 20261129-n2-v3-mid-born-again-k25-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | 0.0020 | 0.0023 | 20261130-r1-v3-mid-prune30-n2-s12 (+0.0021; mean +0.0049 over 3), 20261201-y6-v3-mid-distil-d48-s15 (+0.0028 over 5) |
 | large | +0.0057 | +0.0069 | 0.0008 | 3 | 1 | 20261130-093157-pc-5070ti-113e | prune 0.3 of 20261129-220744-pc-5070ti-1180 | 0.0007 | 0.0019 | 20261201-a5-v3-large-prune30-y2-s13 (+0.0065; mean +0.0072 over 3) |

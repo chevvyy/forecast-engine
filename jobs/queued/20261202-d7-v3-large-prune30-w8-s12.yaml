@@ -1,0 +1,20 @@
+id: 20261202-d7-v3-large-prune30-w8-s12
+tier: large
+kind: prune
+init_from: 20261130-w8-v3-large-distil-d256-s12
+sparsity: 0.3
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'is the prune round''s gain the recipe''s or the lucky parent''s? the large d_model 256 recipe (+0.0055
+  over 5) has been pruned from its two best seeds only (x8 +0.0057 -> +0.0072, y2 +0.0062 -> +0.0072 over
+  3); this is the same round (30% prune + finetune with its teacher) on another seed of the recipe, w8
+  (+0.0056). Read by the rule fixed 2026-12-01 21:10 before any of d1 to d7 ran: gain = this run''s score
+  minus its OWN parent''s score; the round ''helps the recipe'' only if the mean gain over all pruned
+  parents of the recipe (the earlier ones at their seed mean, these at seed 12) is above 2 standard errors
+  of those gains. One seed each; no champion is claimed from a single one. Needs w8 in artifacts/ on the
+  worker.'
+origin: planner

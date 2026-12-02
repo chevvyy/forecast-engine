@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 63 finished runs. All versions: 2516 runs recorded, 1065 failed, 1372 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked.
+Evaluation version minute-3: 67 finished runs. All versions: 2533 runs recorded, 1065 failed, 1385 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked.
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -72,11 +72,11 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | large | 20261201-234044-pc-5070ti-3da9 | -0.0054 | -0.0016 | -0.0092 | har_tod_scaled / gbdt | 0.266 | 2,217,512 | 8682 | 1.017 | 0.786 |
 | large | 20261201-233639-pc-5070ti-3de4 | -0.0064 | -0.0024 | -0.0104 | har_tod_scaled / gbdt | 0.202 | 2,199,080 | 8610 | 1.904 | 1.525 |
 | large | 20261130-150622-pc-5070ti-9c67 | -0.0066 | -0.0047 | -0.0086 | har_tod_scaled / gbdt | 0.071 | 2,156,072 | 8442 | 1.469 | 1.521 |
+| large | 20261202-002627-pc-5070ti-66ab | -0.0069 | -0.0005 | -0.0133 | har_tod_scaled / gbdt | 0.169 | 2,199,080 | 8610 | 1.48 | 1.362 |
 | large | 20261130-020059-pc-5070ti-cda8 | -0.0072 | -0.0036 | -0.0108 | har_tod_scaled / gbdt | 0.086 | 2,199,080 | 8610 | 2.613 | 1.523 |
 | large | 20261130-162555-pc-5070ti-d100 | -0.0076 | -0.0054 | -0.0099 | har_tod_scaled / gbdt | 0.063 | 2,199,080 | 8610 | 2.081 | 1.529 |
 | large | 20261130-o7-minute3-large-distil-n6-s11 | -0.0079 | +0.0001 | -0.0160 | har_tod_scaled / gbdt | 0.308 | 2,199,080 | 8610 | 2.465 | 1.523 |
 | large | 20261201-194412-pc-5070ti-910e | -0.0088 | -0.0026 | -0.0151 | har_tod_scaled / gbdt | 0.129 | 2,199,080 | 8610 | 2.198 | 1.524 |
-| large | 20261130-225729-pc-5070ti-5dc1 | -0.0107 | -0.0104 | -0.0110 | har_tod_scaled / gbdt | 0.004 | 2,199,080 | 8610 | 2.229 | 1.53 |
 
 ## Configurations by seed mean
 
@@ -92,6 +92,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0060 | 0.0003 | 3 | +0.0057 | +0.0062 | +0.0019 | +0.0101 | 20261201-022148-pc-5070ti-704a | prune 0.5 of 20261129-235948-pc-5070ti-c02c |
 | +0.0039 | 0.0016 | 3 | +0.0024 | +0.0055 | +0.0009 | +0.0068 | 20261129-235948-pc-5070ti-c02c | distilled from 20261129-n6-minute3-mid-s11 |
 | +0.0037 | 0.0011 | 2 | +0.0030 | +0.0045 | -0.0010 | +0.0085 | 20261201-213518-pc-5070ti-2489 | distilled from 20261129-233116-pc-5070ti-70d1 |
+| +0.0035 | 0.0000 | 2 | +0.0034 | +0.0035 | -0.0016 | +0.0085 | 20261130-092608-pc-5070ti-4e57 | distilled from 20261130-025549-pc-5070ti-3a81 |
 
 ### mid
 

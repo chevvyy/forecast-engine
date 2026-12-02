@@ -9,6 +9,7 @@ import json
 import math
 import re
 import statistics
+from datetime import datetime
 from pathlib import Path
 
 from forecast.utils.common import REPO, read_json
@@ -327,8 +328,97 @@ def ensembles(results: list[dict], eval_version: int | str | None = None) -> lis
     return [m for _, m in sorted(rows, key=lambda x: x[0])]
 
 
+# The reading rule of the "second round" (a prune + finetune of a finished run, with its teacher), written
+# into experiments/LOG.md on 2026-12-01 21:10 BEFORE the runs it was made for (d1 to d7) had run: the round
+# helps a recipe only if its mean gain over all pruned parents of the recipe is above this many standard
+# errors of those gains. Not to be moved after looking.
+ROUND_HELPS_Z = 2.0
+
+
+def second_rounds(results: list[dict], eval_version: int | str | None = None) -> list[dict]:
+    """The prune round measured parent by parent. Display only: nothing is ranked, promoted or proposed
+    from it.
+
+    A tier's best single runs are prunes of its recipe's luckiest seed, and ``lineage_values`` takes that
+    luck off by a rule. Where the same round was run on SEVERAL seeds of one recipe, its gain can be read
+    directly instead: gain = the mean of a parent's prunes minus that parent RUN's own score.
+
+    One entry per (recipe, round) with at least two pruned parents. The recipe is the ``config_key`` of
+    the parent runs, which must be runs of this version that did not start from another run themselves
+    (seeds of a prune share one grandparent: they are not independent parents). The round is everything
+    in the prunes' ``config_key`` but the parent: shape, training settings, teacher, sparsity (none = a
+    finetune without pruning, the round's control). Same
+    filter as ``champions`` on both sides; prunes of one parent with one seed are one draw (the first to
+    finish is kept); structured pruning (``width``) changes the shape and is left out. Results are
+    worker-written data: a parent that is not a plain name of such a run, or a sparsity that is not a
+    number, is left out.
+
+    ``mean_gain`` is over parents, ``se`` its standard error (sample sd / sqrt(parents)), ``helps`` =
+    ``mean_gain > ROUND_HELPS_Z * se``. Parents were not chosen at random (workers prune a recipe's best
+    run first), and a lucky parent has less to gain, so with few parents the mean leans low."""
+    conf = configurations(results, eval_version, min_seeds=1)
+    scratch = {r.get("id"): r for c in conf if _parent_id(c) is None for r in c["runs"]
+               if isinstance(r.get("id"), str) and _PLAIN_ID.fullmatch(r["id"])}
+    groups: dict[tuple[str, str], dict[str, dict]] = {}
+    for c in conf:
+        pid, first = _parent_id(c), c["runs"][0]
+        job = first.get("job") if isinstance(first.get("job"), dict) else {}
+        if pid is None or pid not in scratch or job.get("width") is not None or scratch[pid]["tier"] != c["tier"]:
+            continue
+        sp = job.get("sparsity")
+        if sp is not None and not (isinstance(sp, int | float) and not isinstance(sp, bool) and math.isfinite(sp)):
+            continue
+        this = json.loads(config_key(first))
+        this.pop("init_from", None)
+        groups.setdefault((config_key(scratch[pid]), json.dumps(this, sort_keys=True, default=str)), {})[pid] = c
+    out = []
+    for by_parent in groups.values():
+        if len(by_parent) < 2:
+            continue
+        rows = sorted(({"parent": scratch[pid], "n": c["n"], "mean": c["mean"],
+                        "gain": c["mean"] - scratch[pid]["score"]} for pid, c in by_parent.items()),
+                      key=lambda x: (-x["parent"]["score"], x["parent"]["id"]))
+        gains = [x["gain"] for x in rows]
+        se = statistics.stdev(gains) / math.sqrt(len(gains))
+        first = next(iter(by_parent.values()))["runs"][0]
+        job = first.get("job") if isinstance(first.get("job"), dict) else {}
+        out.append({"tier": rows[0]["parent"]["tier"], "recipe": _made_by(rows[0]["parent"]),
+                    "sparsity": job.get("sparsity"),
+                    "parents": rows, "mean_gain": statistics.fmean(gains), "se": se,
+                    "helps": statistics.fmean(gains) > ROUND_HELPS_Z * se})
+    return sorted(out, key=lambda g: (TIERS.index(g["tier"]) if g["tier"] in TIERS else len(TIERS),
+                                      -len(g["parents"]), g["parents"][0]["parent"]["id"]))
+
+
+def parse_since(text: str) -> datetime:
+    """``--since``: an ISO time WITH an offset (the repository has no naive datetimes)."""
+    t = datetime.fromisoformat(text)
+    if t.tzinfo is None:
+        raise ValueError(f"--since needs an offset, e.g. 2026-12-02T04:10:00+00:00, got {text!r}")
+    return t
+
+
+def since_counts(results: list[dict], eval_version: int | str | None, since: datetime) -> dict[str, int]:
+    """Results of this version whose ``finished`` is after ``since``, by kind: what a planner cycle
+    reports as "runs since last cycle". A result without a readable ``finished`` with an offset is not
+    counted (results are worker-written data)."""
+    out = {"finished": 0, "measured": 0, "failed": 0}
+    for r in results:
+        if eval_version is not None and r.get("eval_version", 1) != eval_version:
+            continue
+        try:
+            t = datetime.fromisoformat(r.get("finished"))
+        except (TypeError, ValueError):
+            continue
+        if t.tzinfo is None or t <= since:
+            continue
+        s = r.get("status")
+        out["finished" if s == "ok" else "measured" if s == "measured" else "failed"] += 1
+    return out
+
+
 def render(results: list[dict], eval_version: int | None = None, min_seeds: int = 3,
-           z: float = PROMOTE_Z) -> str:
+           z: float = PROMOTE_Z, since: datetime | None = None) -> str:
     ok = [r for r in results if r.get("status") == "ok"
           and (eval_version is None or r.get("eval_version", 1) == eval_version)]
     ch = champions(results, eval_version)
@@ -340,12 +430,18 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
     other = len(results) - len(ok) - failed - measured - n_ens   # finished under another eval.version: not comparable
     head = f"{len(results)} runs recorded, {len(ok)} finished, {failed} failed."
     if eval_version is not None:
-        head = (f"Evaluation version {eval_version}: {len(ok)} finished runs. All versions: {len(results)} runs "
+        # Distinct ``config_key``s among the finished runs: the "configurations tried" of the planner's log.
+        head = (f"Evaluation version {eval_version}: {len(ok)} finished runs in {len({config_key(r) for r in ok})} "
+                f"configurations. All versions: {len(results)} runs "
                 f"recorded, {failed} failed, {other} finished under other versions (not comparable, not shown).")
     if measured:
         head += f" {measured} int8 measurements of finished runs (quantize jobs) are not runs and are not ranked."
     if n_ens:
         head += f" {n_ens} ensemble measurements (ensemble jobs) are not runs and are not ranked."
+    if since is not None:
+        n = since_counts(results, eval_version, since)
+        head += (f" Since {since.isoformat(timespec='minutes')}: {n['finished']} finished, {n['measured']} measured, "
+                 f"{n['failed']} failed" + (f" (version {eval_version})." if eval_version is not None else "."))
     lines = ["# Leaderboard", "", head,
              "Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.",
              "Positive means better than the baseline. The final holdout is not used here.",
@@ -419,6 +515,24 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
             lines += [f"| {c['mean']:+.4f} | {c['sd']:.4f} | {c['n']} | {c['min']:+.4f} | {c['max']:+.4f} "
                       f"| {c['skill_ret']:+.4f} | {c['skill_vol']:+.4f} | {c['best']['id']} | {_made_by(c['best'])} |"
                       for c in top]
+    rounds = second_rounds(results, eval_version)
+    if rounds:
+        lines += ["", "## Second round by parent", "",
+                  "The prune round (prune + finetune of a finished run, with its teacher) where it was run on two",
+                  "or more seeds of one recipe, and its control (the finetune without pruning) likewise. Gain =",
+                  "the mean of the runs started from a parent ('Mean after') minus that parent run's own",
+                  f"score. The round 'helps' a recipe only if the mean gain over its parents is above {ROUND_HELPS_Z:g}",
+                  "standard errors of those gains (fixed 2026-12-01, before the runs made for it). Parents were",
+                  "not chosen at random: the best seed is pruned first, and a lucky parent has less to gain.",
+                  "A measurement of the round; nothing is ranked or promoted from it.", "",
+                  "| Tier | Recipe (parents) | Round | Parent run | Parent score | Seeds | Mean after | Gain |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for g in rounds:
+            sp = "finetune only" if g["sparsity"] is None else f"prune {g['sparsity']:g}"
+            lines += [f"| {g['tier']} | {g['recipe']} | {sp} | {x['parent']['id']} | {x['parent']['score']:+.4f} "
+                      f"| {x['n']} | {x['mean']:+.4f} | {x['gain']:+.4f} |" for x in g["parents"]]
+            lines.append(f"| {g['tier']} | {g['recipe']} | {sp} | **all {len(g['parents'])} parents** | | | "
+                         f"| **{g['mean_gain']:+.4f}** (se {g['se']:.4f}; helps: {'yes' if g['helps'] else 'no'}) |")
     held = promoted(results, eval_version, min_seeds, z)
     if held:
         lines += ["", "## Tier holders after seed noise", "",
@@ -461,6 +575,9 @@ if __name__ == "__main__":
     ap.add_argument("--config", default="loop", help="track: loop (daily, default) or e.g. loop_minute")
     ap.add_argument("--version", default=None,
                     help="a closed evaluation version of the track (2, minute-2): writes LEADERBOARD[_track]_v<n>.md")
+    ap.add_argument("--since", default=None, type=parse_since,
+                    help="an ISO time with offset (the last planner cycle): the head line then counts the results "
+                         "finished after it")
     args = ap.parse_args()
     name = args.config
     cfg = load_cfg(REPO, name)
@@ -472,10 +589,10 @@ if __name__ == "__main__":
         n = re.search(r"(\d+)$", str(old))
         if n is None:
             raise SystemExit(f"not a version of this track: {args.version!r}")
-        text = render(load_results(), old, *promotion_settings(cfg))
+        text = render(load_results(), old, *promotion_settings(cfg), since=args.since)
         text = text.replace("# Leaderboard\n\n", "# Leaderboard\n\n" + closed_note(old, ver), 1)
         out = out.removesuffix(".md") + f"_v{n.group(1)}.md"
     else:
-        text = render(load_results(), ver, *promotion_settings(cfg))
+        text = render(load_results(), ver, *promotion_settings(cfg), since=args.since)
     (REPO / "experiments" / out).write_text(text, encoding="utf-8")
     print(text)

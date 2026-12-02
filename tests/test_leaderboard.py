@@ -7,9 +7,12 @@ from forecast.loop.leaderboard import (
     config_key,
     configurations,
     lineage_values,
+    parse_since,
     promoted,
     promotion_settings,
     render,
+    second_rounds,
+    since_counts,
 )
 
 
@@ -158,3 +161,69 @@ def test_a_closed_versions_board_says_that_it_is_closed():
 
     note = closed_note(2, 3)
     assert "version 2" in note and "closed" in note and "\n> 3." in note and note.endswith("\n\n")
+
+
+def test_the_second_round_is_read_parent_by_parent():
+    """The prune round's gain is each prune's score minus its OWN parent run's score, and the round helps
+    a recipe only if the mean gain over its pruned parents is above 2 standard errors (rule of 2026-12-01)."""
+    base = _seeds(1, [0.030, 0.032, 0.037], ver=3)                      # one recipe, three seeds: r1, r2, r3
+    prunes = (_seeds(11, [0.0380, 0.0382, 0.0384], ver=3, init_from="r3", sparsity=0.3)   # +0.0012 over r3
+              + [_run(14, 0.0334, 12, ver=3, init_from="r2", sparsity=0.3),               # +0.0014 over r2
+                 _run(15, 0.0310, 12, ver=3, init_from="r1", sparsity=0.3)])              # +0.0010 over r1
+    (g,) = second_rounds(base + prunes, 3)
+    assert [x["parent"]["id"] for x in g["parents"]] == ["r3", "r2", "r1"] and [x["n"] for x in g["parents"]] == [3, 1, 1]
+    assert all(math.isclose(x["gain"], want, abs_tol=1e-12) for x, want in zip(g["parents"], [0.0012, 0.0014, 0.0010], strict=True))
+    assert math.isclose(g["mean_gain"], 0.0012) and math.isclose(g["se"], 0.0002 / math.sqrt(3)) and g["helps"]
+    assert g["tier"] == "nano" and g["sparsity"] == 0.3
+    text = render(base + prunes, 3)
+    assert "## Second round by parent" in text and "| prune 0.3 | **all 3 parents** | | | | **+0.0012** (se 0.0001; helps: yes) |" in text
+    assert "| nano | trained directly | prune 0.3 | r2 | +0.0320 | 1 | +0.0334 | +0.0014 |" in text
+    # Gains that scatter around zero do not help, whatever the luckiest parent's prune scored.
+    noisy = [_run(21, 0.0400, 12, ver=3, init_from="r3", sparsity=0.5), _run(22, 0.0300, 12, ver=3, init_from="r2", sparsity=0.5),
+             _run(23, 0.0310, 12, ver=3, init_from="r1", sparsity=0.5)]
+    by = {g["sparsity"]: g for g in second_rounds(base + prunes + noisy, 3)}
+    assert not by[0.5]["helps"] and by[0.3]["helps"] and len(by) == 2      # another sparsity is another round
+    # The finetune without pruning is a round of its own (the control), shown as such.
+    ft = [_run(31, 0.0372, 12, ver=3, init_from="r3"), _run(32, 0.0318, 12, ver=3, init_from="r2")]
+    (c,) = [g for g in second_rounds(base + ft, 3)]
+    assert c["sparsity"] is None and "| finetune only | r3 |" in render(base + ft, 3)
+    # One pruned parent is no measurement of the round; nor are other versions, other recipes' seeds
+    # taken together, prunes of a prune (their parents share one grandparent) or narrowed runs.
+    assert second_rounds(base + prunes[:3], 3) == [] and second_rounds(base + prunes, 2) == []
+    assert "## Second round by parent" not in render(base + prunes[:3], 3)
+    other = _seeds(41, [0.031, 0.033], ver=3, d_model=32)                # r41, r42: another recipe
+    mixed = [_run(51, 0.035, 12, ver=3, init_from="r3", sparsity=0.7), _run(52, 0.035, 12, ver=3, d_model=32, init_from="r41", sparsity=0.7)]
+    assert second_rounds(base + other + mixed, 3) == []
+    again = [_run(61, 0.039, 12, ver=3, init_from="r11", sparsity=0.5), _run(62, 0.039, 12, ver=3, init_from="r12", sparsity=0.5)]
+    assert [g["sparsity"] for g in second_rounds(base + prunes + again, 3)] == [0.3]
+    narrow = [_run(71, 0.036, 12, ver=3, init_from="r3", width=16), _run(72, 0.031, 12, ver=3, init_from="r2", width=16)]
+    assert second_rounds(base + narrow, 3) == []
+    # Results are worker-written data: a parent that is missing, failed, of another tier or oddly named is left out.
+    bad = [_run(81, 0.04, 12, ver=3, init_from="gone", sparsity=0.9), _run(82, 0.04, 12, ver=3, init_from=["r3"], sparsity=0.9),
+           {**_run(83, 0.04, 12, ver=3, init_from="r3", sparsity=0.9), "tier": "mid"},
+           _run(84, 0.04, 12, ver=3, init_from="r2", sparsity="| x |"), _run(85, 0.04, 12, ver=3, init_from="r1", sparsity="| x |")]
+    assert second_rounds(base + bad, 3) == []
+
+
+def test_the_board_counts_configurations_and_the_results_since_a_time():
+    """The log's "configurations tried" and "runs since last cycle" come from the board, not from a hand count."""
+    res = (_seeds(1, [0.030, 0.032, 0.037], ver=3) + [_run(5, 0.02, 11, ver=3, d_model=32)]
+           + [{**_run(6, 0.0, 11, ver=3), "status": "error"}, {**_run(7, 0.01, 11, ver=3), "status": "measured"},
+              _run(8, 0.02, 11, ver=2), {**_run(9, 0.02, 11, ver=3, d_model=48), "finished": "2026-11-27T00:09:00"},
+              {**_run(10, 0.02, 11, ver=3, d_model=64), "finished": ["x"]}])
+    assert "Evaluation version 3: 6 finished runs in 4 configurations." in render(res, 3)
+    since = parse_since("2026-11-27T00:02:00+00:00")
+    # r3, r5 finished later; r2 is not after its own minute; the other version, the naive time and the non-time are not counted.
+    assert since_counts(res, 3, since) == {"finished": 2, "measured": 1, "failed": 1}
+    assert since_counts(res, 3, parse_since("2026-11-26T17:02:00-07:00")) == since_counts(res, 3, since)
+    assert since_counts(res, 2, since) == {"finished": 1, "measured": 0, "failed": 0}
+    text = render(res, 3, since=since)
+    assert "Since 2026-11-27T00:02+00:00: 2 finished, 1 measured, 1 failed (version 3)." in text
+    assert "Since " not in render(res, 3)
+    for naive in ("2026-11-27T00:02:00", "2026-11-27"):
+        try:
+            parse_since(naive)
+        except ValueError as e:
+            assert "offset" in str(e)
+        else:
+            raise AssertionError("a naive time was accepted")

@@ -1,0 +1,21 @@
+id: 20261202-f4-minute3-mid-finetune-70d1-s12
+tier: mid
+kind: prune
+config: loop_minute
+init_from: 20261129-233116-pc-5070ti-70d1
+teacher: 20261129-n6-minute3-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 12
+note: 'control for the minute mid prune round, which helps by the rule over 3 parents (+0.0010,
+  se 0.0003): the same job as the 30% prune of 70d1 (finetune with its teacher, the worker''s
+  own settings, seed 12) WITHOUT the pruning. Parent 70d1 scored +0.0044; its 30% prunes +0.0048
+  over 3. The daily track''s controls helped nowhere; the minute track has none yet. Read by
+  the rule already on the board (''Second round by parent'', ''finetune only'' rows; fixed 2026-12-01
+  21:10 and written here before any of f1 to f6 ran): gain = this run''s score minus its OWN
+  parent''s score; the control ''helps'' only if the mean gain over its parents is above 2 standard
+  errors. If it does not, the prune round''s gain on this recipe comes with the pruning; if
+  it does, the round''s gain is extra epochs with the teacher and the prune adds nothing shown.
+  One seed; a control is no champion candidate and none is claimed from it. Parent: in models/.'
+origin: planner

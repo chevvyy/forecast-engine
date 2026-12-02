@@ -1,0 +1,22 @@
+id: 20261202-h7-v3-mid-prune30-e5ee-s12
+tier: mid
+kind: prune
+init_from: 20261129-215114-pc-5070ti-e5ee
+sparsity: 0.3
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'as r1 / r2 / t3 / t4 on one of the two seeds of the daily mid holder''s recipe
+  that were never pruned (e5ee, +0.0000). The 30% round on this recipe is ''not shown
+  to help'' over 4 parents (+0.0011, se 0.0007); h7 and h8 make it all 6 seeds, which
+  also makes ''Mean after'' comparable with ''Recipe as trained''. Read by the rule
+  already on the board (''Second round by parent'', fixed 2026-12-01 21:10, written
+  here before h7 or h8 ran): mean gain over the six parents above 2 standard errors
+  or not; whichever it is gets logged. Parent only in artifacts/ on pc-5070ti; teacher
+  n1 in models/.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

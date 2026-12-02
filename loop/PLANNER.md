@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 150 tests (since 2026-12-01 21:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 152 tests (since 2026-12-02 01:10), none skipped.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -105,6 +105,17 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
 3. **Leaderboard.** `python -m forecast.loop.leaderboard`, commit `experiments/LEADERBOARD.md`, and add
    one row per cycle to `experiments/LOG.md` (date, runs since last cycle, champion per tier with score,
    what was learned). Include the total number of configurations tried so far.
+   Since 2026-12-02 01:10 the board's first line gives both counts for its version: "n finished runs in
+   k configurations" (distinct `config_key`s), and with `--since <ISO time with offset>` (the previous
+   cycle's time, e.g. `--since 2026-12-02T04:10:00+00:00`; a time without an offset is refused) the
+   results finished after it, as finished / measured / failed. Run both boards with it and copy the
+   numbers; the all-versions total is still the sum over the closed boards' first lines.
+   The section "Second round by parent" (`leaderboard.second_rounds`, same date) is where a prune round
+   is read: per recipe and round, each pruned parent's own score, the mean of the runs started from it
+   and the gain, then the mean gain over parents with its standard error and 'helps' by the rule fixed
+   2026-12-01 21:10 (above 2 standard errors; `ROUND_HELPS_Z`, not to be moved after looking). A recipe
+   appears once two of its seeds were pruned the same way; "finetune only" rows are the control.
+   Quote that table, not single prunes. It ranks and promotes nothing.
    Take "its configuration scores X over n seeds" from the board's "Configurations by seed mean"
    section, not from the single-run tables: a tier's champion run is the luckiest seed tried.
    The board's last section, "Tier holders after seed noise" (`leaderboard.promoted`, since 2026-11-27
@@ -210,6 +221,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-01 21:10 (no champion, runner-up or holder changed). Parents of the jobs
    queued then (d1 to d7): a8, b4, b5, z8 (nano taught by n2) and y1, x7, w8 (large 256), all only in
    `artifacts/` on pc-5070ti; teachers n2 (in `models/`) and n3 (only on pc-5070ti).
+   Nothing removed 2026-12-02 01:10 (no result arrived, so nothing changed). Parents of the jobs queued
+   then (e1 to e4, minute track): n8, 8e6b, n7, 8e00, all only in `artifacts/` on pc-5070ti (n7 was
+   removed from `models/` on 2026-12-01 05:15); teacher n6 is in `models/`. d1 to d7 are still queued.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
 8. **Tell Dev only when it matters:** a worker down > 6 h, the loop blocked on something only he can
@@ -1297,7 +1311,34 @@ version, so the chains were re-run (n1 to n8).
       HEALTHY, which is also the first check on real results that every `folds[k].val` (53 results)
       adds up to `pinball.*` within 1e-6. A claim's age is its last commit's time (a fresh clone's
       mtimes are the clone's). No job path changed, no version bump, no dependency.
-      (d) [ ] **next code item, the loop's own suggestion** (as before, nothing else is open that the
+      (d) [x] the counts and the per-parent table of the prune round on the board (done 2026-12-02
+      01:10): first line "n finished runs in k configurations"; `--since <time with offset>` adds the
+      results finished after it (`leaderboard.since_counts`, `parse_since`; naive times refused);
+      section "Second round by parent" (`leaderboard.second_rounds`, `ROUND_HELPS_Z` = 2). A recipe is
+      the `config_key` of parent runs that did not start from another run; a round is the prunes'
+      key without the parent, so another sparsity, teacher or training setting is another round and
+      the finetune without pruning shows as the control. 2 new tests, 152 pass (25 leakage), ruff
+      clean; a CPU dry run of the worker on synthetic data (it imports this module) ran 3 jobs. No job
+      path, no evaluation change, no version bump, no dependency. On the 218 version-3 results the
+      table reproduces the gains quoted by hand on 2026-12-01 21:10 and reads, by the rule: the 30%
+      round helps the nano n5 recipe (+0.0012, se 0.0005, 4 parents) and the large 384 recipe
+      (+0.0015, se 0.0003, 4 parents), not the mid recipe (+0.0011, se 0.0007, 4 parents); the large
+      256 recipe has two parents so far (+0.0012; d5 to d7 make it five); the finetune-only control
+      helps nowhere (+0.0007 / -0.0002 / -0.0004). Two standard errors over four parents is a loose
+      bar (a t-test at 5% would ask for 3.2): the rule stays as fixed, the wording stays "helps by
+      the rule", and it changes no holder (`lineage_values` already credits a prune with its gain
+      over its own parent). **Next cycle must read d1 to d7 and e1 to e4 from this table.**
+      (e) [ ] **next code item, the loop's own suggestion** (found 2026-12-02 01:10, when pc-5070ti
+      went silent at 04:07 UTC in the middle of a job): the branch cannot tell a machine that is off
+      from a worker that is alive and failing before it can run a job. `worker.main` catches every
+      exception of `step`, sleeps 60 s and tries again without ever writing a heartbeat, and an idle
+      worker (shared GPU, nothing fits) writes none either. Give the worker a heartbeat of its own
+      pace: when an iteration fails or idles and the last pushed heartbeat is older than an hour,
+      push `loop/workers/<name>.json` with `state: failing | idle` and the first line of the error,
+      cut and stripped like `health` does (the repo is public: no paths, no hostnames, no
+      environment). `health` then reports "alive but failing since ..." instead of "down". At most
+      one commit an hour; tests with a fake git; dry run of the worker. No evaluation change.
+      (d, as first written) **next code item, the loop's own suggestion** (as before, nothing else is open that the
       loop can do alone): the log's "configurations tried" and "runs since last cycle" are counted by
       hand each cycle. Put both on the board's first line per version (distinct `config_key`s; results
       with `finished` after a `--since` time), and add a board section "Second round by parent": for

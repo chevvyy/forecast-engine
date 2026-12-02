@@ -1,0 +1,20 @@
+id: 20261201-c8-v3-large-distil-w8-s12
+tier: large
+kind: distill
+teacher: 20261130-w8-v3-large-distil-d256-s12
+model:
+  d_model: 256
+  dropout: 0.3
+  ffn: 2
+  kernel: 15
+  lookback: 256
+  n_blocks: 4
+  patch: 8
+  stride: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+seed: 12
+note: 'control for c7: the same large student and seed taught by one of the five (w8, the median member).
+  A second generation of one teacher; c7 against c8 is the comparison, not either against the baseline.'
+origin: planner

@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 137 tests (since 2026-12-01 13:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 141 tests (since 2026-12-01 17:10), none skipped.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -77,6 +77,16 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      ranks or selects on it. Check on the first real results that the row-weighted mean of the folds
      equals `pinball.*_model` / `*_baseline` (to 1e-6), then read the champions' new cards: is the
      volatility edge in all three folds or in one? Results from before have no `val`; that is not a fault.
+   - a list under `teacher` in a result's `job` (since 2026-12-01 17:10, ADR-0012): a distil job with
+     several teachers, queued by the planner only (c1 to c3 and c7 are the first on the real machine).
+     An ordinary run on every board ("distilled from the mean of n teachers"). Check on its first
+     results: `minutes_by_phase.teacher` (n forward passes over the training rows; about 0.3 minutes for
+     one mid teacher, so expect a few minutes for five large ones: if it eats the tier's budget, say
+     so), `fits_tier`, and that it stayed in `queued/` on no account of a missing teacher
+     (`worker.runnable` waits for all of them). An error "teacher <id> is not a finished run of
+     evaluation version ..." or "... was trained on other bars" is the leakage guard doing its work:
+     fix the job, never the guard. Read the scores ONLY by the rule in ADR-0012 (against the same
+     student taught by one of the teachers, seed means, the tier's margin).
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
@@ -183,6 +193,13 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Members and parents of the jobs queued 2026-12-01 13:10 (b1 to b8): ensemble members z7, a5, a6, r4,
    9f95, n7, 8e00 exist only in `artifacts/` on pc-5070ti (113e and 70d1 are in `models/`); parents a7,
    y2, y6 only there too; teachers n1, n2 in `models/`, n3 only on pc-5070ti.
+   Nano champion (daily) since 2026-12-01 20:56 UTC: b6, a 30% prune of a7 (the nano taught by n2) with
+   its teacher n2; runner-up bd2c (keep its parent n5 and teacher n1 as before). b6's parent a7 was never
+   committed (it was no champion) and exists only in `artifacts/` on pc-5070ti: a second worker could
+   not re-run b6. Nothing removed 2026-12-01 17:10: every folder is a champion, runner-up, holder's best
+   run, parent or teacher of one, or the record of a closed version.
+   Teachers of the jobs queued 2026-12-01 17:10 (c1 to c8): w8, x7, x8, y1, y2 (the five seeds of the
+   large d_model 256 recipe), all only in `artifacts/` on pc-5070ti.
    Keep `jobs/done/` and `results/` (they are the experiment record).
 7. **Push** to `loop`. If the push is rejected, `git pull --rebase` and retry; never force-push.
 8. **Tell Dev only when it matters:** a worker down > 6 h, the loop blocked on something only he can
@@ -1229,11 +1246,38 @@ version, so the chains were re-run (n1 to n8).
       number. No version bump, no dependency. Only ever run on synthetic data: see the health bullet
       on `val`. The existing cards did not change (their results have no `val`); a champion made
       from now on gets the new table. To see the folds of a current champion, queue a seed re-run.
-      (b) [ ] **next code item:** a distil job with several teachers (`teacher: [run ids]`, the
-      student learns from the mean of the teachers' fold-k forecasts on fold k's training rows; all
-      teachers finished runs of this version and data hash, a leakage test as for ensembles). Fix
-      the reading rule before the first real run: the student must beat the same recipe taught by
-      one of those teachers (seed means, 3 seeds each, the tier's margin), not merely the baseline.
-      First use: a large 256 student taught by the five 256 seeds, and a mid student taught by them.
-      If b1 / b2 (ensembles of prune seeds that share a parent) do not help, say so and do not use
-      prune seeds as a teacher set.
+      (b) [x] a distil job with several teachers (done 2026-12-01 17:10, ADR-0012): `teacher: [run ids]`
+      in a job, 2 to 8 different finished runs of this version and data hash with their results in
+      `results/` (the checks of an ensemble member: `run_job._members` / `_same_rows`, leakage test).
+      The student's target in fold k is the mean of the teachers' fold-k forecasts on fold k's
+      training rows; everything else is a distil job, and with `init_from` a prune with several
+      teachers. One teacher is unchanged (its forecasts reach `fit` bit for bit, tested). An ordinary
+      run: boards, champions, checkpoints; its configuration holds the list as written (keep one order
+      across seeds). Workers never invent a list; `recipe` / `rerun` keep one, `runnable` waits for
+      every teacher. 4 new tests (1 leakage); 141 pass (25 leakage), ruff clean; CPU dry run on
+      synthetic data with real LightGBM on both tracks: 24 existing jobs identical before and after in
+      every number, 6 several-teacher jobs ok, 2 with a measured result as teacher refused. No version
+      bump, no dependency. Only ever run on synthetic data.
+      **The reading rule, fixed before the first real run (ADR-0012):** the student of several
+      teachers must beat THE SAME student recipe taught by one of those teachers: seed means, 3 seeds
+      each, outside the tier's margin on the board. Not the baseline, and not one seed.
+      **Next cycle must read c1 to c3 against c4 to c6** (mid holder's recipe taught by the five large
+      256 seeds against the same taught by w8 alone, the median member, seeds 11 to 13 on both sides)
+      by that rule, and c7 against c8 (large 256 student, one seed each: only whether two more seeds
+      of each are worth about 2.5 hours; queue them if c7 is above c8 by the large tier's seed sd
+      0.0005 or more, else write the null down). For context only, the same mid recipe taught by the
+      mid run n1 has +0.0021 over 6. And the health bullet on a `teacher` list.
+      **b1 / b2 read 2026-12-01 17:10:** ensembles of three prune seeds that share one parent gain
+      +0.0004 (y2's prunes) and +0.0005 (1180's) over their mean member, under the limit 0.001 and
+      below their best member: they do not help. Prune seeds of one parent are not a teacher set.
+      b3 (the three seeds of the minute mid holder): gain +0.0019, limit 0.002: no, by 0.0001.
+      (c) [ ] **next code item** (nothing else in this backlog is open that the loop can do alone:
+      'Minute bars' has every part done and only its headline unticked, sector inputs and the TiRex /
+      Kronos challengers wait for Dev): the step-2 health checks as one command,
+      `python -m forecast.loop.health` (read-only, prints and exits non-zero on a finding): workers'
+      `seen` against 6 h; failed results of the current versions with their first error line; one
+      `data_hash`, symbol count and LightGBM loss pair per version; `folds[k].val` adding up to
+      `pinball.*`; ensemble members against their recorded scores; `jobs/running` older than 3 h;
+      queued jobs whose teacher / parent / members are in neither `models/` nor any result of the
+      version. Every cycle does these by hand from the bullets above, and a missed one is how a
+      split baseline would get onto a board. Tests on a synthetic repo; no version bump.

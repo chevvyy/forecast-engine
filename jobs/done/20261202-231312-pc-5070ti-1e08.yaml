@@ -1,0 +1,14 @@
+tier: nano
+kind: prune
+init_from: 20261129-n5-v3-nano-distil-n1-s11
+sparsity: 0.85
+train:
+  lr: 0.0003
+  max_epochs: 15
+note: prune + finetune champion, with its teacher
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+seed: 20797
+id: 20261202-231312-pc-5070ti-1e08
+origin: worker
+worker: pc-5070ti
+attempts: 1

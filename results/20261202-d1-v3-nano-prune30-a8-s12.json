@@ -1,0 +1,234 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7996,
+      0.7978
+    ],
+    [
+      0.7919,
+      0.7863
+    ],
+    [
+      0.8001,
+      0.7931
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.161,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.6789454311844096,
+      0.0931626792495408
+    ],
+    "ret": [
+      -0.9973710795503815,
+      0.31858442374635304
+    ],
+    "vol": [
+      -1.8428445428354758,
+      0.0653517112262453
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-02T08:32:29+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 1.0,
+      "best_step": 1473,
+      "epochs": 6,
+      "es_pinball": 0.23194819688796997,
+      "es_seconds": 3.2,
+      "gpu_util_mean": 62.5,
+      "gpu_util_peak": 74.0,
+      "gpu_util_samples": 8,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 0.63,
+      "seconds": 42.9,
+      "steps": 8838,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.2995817959308624,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.1748640388250351
+      }
+    },
+    {
+      "best_epoch": 1.0,
+      "best_step": 1638,
+      "epochs": 6,
+      "es_pinball": 0.2402600198984146,
+      "es_seconds": 3.4,
+      "gpu_util_mean": 68.0,
+      "gpu_util_peak": 73.0,
+      "gpu_util_samples": 8,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 0.64,
+      "seconds": 44.6,
+      "steps": 9828,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.3131265938282013,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.1833459734916687
+      }
+    },
+    {
+      "best_epoch": 1.0,
+      "best_step": 1803,
+      "epochs": 6,
+      "es_pinball": 0.2432989925146103,
+      "es_seconds": 3.8,
+      "gpu_util_mean": 71.4,
+      "gpu_util_peak": 73.0,
+      "gpu_util_samples": 9,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 0.653,
+      "seconds": 49.1,
+      "steps": 10818,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.28658565878868103,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17716652154922485
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.9973710795503815,
+      0.31858442374635304
+    ],
+    "dm_vol": [
+      -1.8428445428354758,
+      0.0653517112262453
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": 0.003015875816345215,
+    "skill_vol": 0.007031559944152832,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "ec4cfafb",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 67.5,
+    "peak": 74.0,
+    "samples": 25,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261202-d1-v3-nano-prune30-a8-s12",
+  "job": {
+    "attempts": 1,
+    "id": "20261202-d1-v3-nano-prune30-a8-s12",
+    "init_from": "20261201-a8-v3-nano-distil-n2-s14",
+    "kind": "prune",
+    "note": "is the prune round's gain the recipe's or the lucky parent's? the nano recipe taught by n2 (+0.0046 over 6) has been pruned from its luckiest seed only (a7 +0.0054 -> +0.0072 over 3); this is the same round (30% prune + finetune with its teacher) on another seed of the recipe, a8 (+0.0036). Read by the rule fixed 2026-12-01 21:10 before any of d1 to d7 ran: gain = this run's score minus its OWN parent's score; the round 'helps the recipe' only if the mean gain over all pruned parents of the recipe (the earlier ones at their seed mean, these at seed 12) is above 2 standard errors of those gains. One seed each; no champion is claimed from a single one. Needs a8 in artifacts/ on the worker.",
+    "origin": "planner",
+    "seed": 12,
+    "sparsity": 0.3,
+    "teacher": "20261129-n2-v3-mid-born-again-k25-s11",
+    "tier": "nano",
+    "train": {
+      "lr": 0.0003,
+      "max_epochs": 15
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "prune",
+  "minutes": 2.87,
+  "minutes_by_phase": {
+    "data": 0.08,
+    "export": 0.01,
+    "score": 0.05,
+    "teacher": 0.43,
+    "train": 2.3
+  },
+  "model": {
+    "d_model": 32,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 13818,
+  "onnx_bytes": 94309,
+  "onnx_max_abs_diff": 3.5762786865234375e-07,
+  "params": 19454,
+  "peak_vram_gb": 0.653,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.29972004890441895,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1784597635269165,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.01205567919857549,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -3.3837188851458193,
+      0.0007151118079958312
+    ],
+    "skill": 0.012329041957855225
+  },
+  "score": 0.0050237178802490234,
+  "skill_ret": 0.003015875816345215,
+  "skill_vol": 0.007031559944152832,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 15,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

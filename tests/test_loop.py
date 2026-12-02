@@ -17,6 +17,14 @@ def _git(cwd, *a):
     subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True)
 
 
+def _git_out(cwd, *a) -> str:
+    return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def _log(cwd) -> list[str]:
+    return _git_out(cwd, "log", "--format=%s").splitlines()
+
+
 def _clone(remote: Path, dst: Path) -> Path:
     _git(dst.parent, "clone", "-q", "-b", "loop", str(remote), dst.name)
     _git(dst, "config", "user.email", "t@example.com")
@@ -870,3 +878,85 @@ def test_attention_job_runs_reports_heads_and_is_rerun_and_mutated_as_one(tmp_pa
     assert all(fits_vram(d, cfg) for d in drawn)
     plain = [_draw(cfg, {"nano": conv}, "nano", 50, rng, a, {"train": {}}) for _ in range(60)]
     assert all("heads" not in d["model"] for d in plain) and len({d["model"]["kernel"] for d in plain}) > 1
+
+
+def test_a_worker_that_runs_nothing_still_says_it_is_alive_at_most_once_an_hour(tmp_path):
+    """``worker.pulse``: a failing or idle worker pushes its heartbeat with a state, a cleaned error line
+    and nothing else; not while the branch's heartbeat is fresh, not after a job, never raising."""
+    from datetime import UTC, datetime, timedelta
+
+    from forecast.loop import worker
+
+    a, b = _setup(tmp_path)
+    ga, gb = Git(a, "loop"), Git(b, "loop")
+    t0 = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
+    hb = a / "loop" / "workers" / "wa.json"
+    fail = ("iteration failed: CalledProcessError: Command '['git', 'fetch']' in C:\\Users\\somebody\\repo "
+            "died: could not resolve host box-7.lan (10.0.0.12) TOKEN=abc123 me@box-7\nsecond line /home/x")
+    # a worker that has never run a job: its first sign of life is the failure itself
+    memo: dict = {}
+    assert worker.pulse("wa", ga, a, fail, memo, now=t0) is True
+    gb.sync()
+    seen = json.loads((b / "loop" / "workers" / "wa.json").read_text())
+    assert seen["state"] == "failing" and seen["since"] == seen["seen"] == t0.isoformat(timespec="seconds")
+    assert seen["detail"].startswith("CalledProcessError: Command")
+    for private in ("Users", "somebody", "box-7", "10.0.0.12", "abc123", "second line", "/home", "\\"):
+        assert private not in json.dumps(seen)
+    assert _log(b)[0] == "loop: wa heartbeat (failing)"
+    # still failing: nothing for an hour, then one more commit; `since` stays where the trouble began
+    n = len(_log(b))
+    for minutes in (1, 11, 59):
+        assert worker.pulse("wa", ga, a, fail, memo, now=t0 + timedelta(minutes=minutes)) is False
+    assert worker.pulse("wa", ga, a, fail, memo, now=t0 + timedelta(minutes=61)) is True
+    gb.sync()
+    assert len(_log(b)) == n + 1
+    again = json.loads((b / "loop" / "workers" / "wa.json").read_text())
+    assert again["since"] == t0.isoformat(timespec="seconds") and again["seen"] > again["since"]
+    # a job that runs writes the heartbeat without a state, and the memo forgets the trouble
+    s = step("wa", ["nano"], ga, random.Random(1), repo=a, device="cpu", allow_cpu=True)
+    assert s.endswith("ok tier=nano score=" + s.split("score=")[1])
+    done = json.loads(hb.read_text())
+    assert "state" not in done and "detail" not in done and done["device"] == "cpu"
+    assert worker.pulse("wa", ga, a, s, memo, now=t0 + timedelta(hours=5)) is False and memo == {}
+    # idle long after that job: one commit, the device fields of the last job kept, a stale `shared` dropped
+    hb.write_text(json.dumps({**done, "seen": t0.isoformat(), "shared": "old reason"}))
+    assert ga.publish("an old heartbeat", ["loop/workers"])
+    idle = "idle: 5.2 GB of VRAM in use by other programs"
+    assert worker.pulse("wa", ga, a, idle, memo, now=t0 + timedelta(hours=7)) is True
+    now_idle = json.loads(hb.read_text())
+    assert (now_idle["state"], now_idle["detail"]) == ("idle", "5.2 GB of VRAM in use by other programs")
+    assert now_idle["device"] == "cpu" and now_idle["last"] == done["last"] and "shared" not in now_idle
+    # a remote that cannot be reached: no exception, no commit left behind, and no retry storm
+    memo2: dict = {}
+    dead = Git(a, "no-such-branch")
+    t1 = t0 + timedelta(hours=9)
+    assert worker.pulse("wa", dead, a, fail, memo2, now=t1) is False
+    broken = Git(a, "loop")
+    calls = []
+    broken.sync = lambda: (calls.append("sync"), Git.sync(broken))[0]   # fetch works, the push does not
+    broken.publish = lambda *args: calls.append("publish") or False
+    assert worker.pulse("wa", broken, a, fail, memo2, now=t1 + timedelta(minutes=1)) is False
+    assert calls == ["sync", "publish"]
+    assert worker.pulse("wa", broken, a, fail, memo2, now=t1 + timedelta(minutes=5)) is False
+    assert calls == ["sync", "publish"]                       # within PULSE_RETRY_MINUTES: not even a fetch
+    assert worker.pulse("wa", broken, a, fail, memo2, now=t1 + timedelta(minutes=12)) is False
+    assert calls == ["sync", "publish", "sync", "publish"]
+    ga.sync()
+    assert _git_out(a, "status", "--porcelain") == ""
+
+
+def test_what_a_heartbeat_may_say_about_an_error_in_a_public_repository():
+    from forecast.loop.worker import public_line, pulse_state
+
+    assert pulse_state("loop: w q1 ok tier=nano score=+0.0010") is None
+    assert pulse_state("lost claim race for q1") is None
+    assert pulse_state("idle: GPU busy (not enough free VRAM for any tier)") == (
+        "idle", "GPU busy (not enough free VRAM for any tier)")
+    assert pulse_state("iteration failed: OSError: [Errno 28] No space left on device: 'D:\\\\data\\\\bars.parquet'") == (
+        "failing", "OSError: [Errno 28] No space left on device: <path>")
+    assert public_line("fatal: unable to access 'https://user:secret@example.com/x.git/': timeout") == \
+        "fatal: unable to access <path> timeout"
+    assert public_line("could not resolve host: nas.home.arpa port 22") == "could not resolve host: <name> port 22"
+    assert public_line("lr 0.0003 gave nan after 12 steps") == "lr 0.0003 gave nan after 12 steps"   # numbers stay
+    assert public_line("x" * 500) == "x" * 120 and public_line("") == "" and public_line(None) == "None"
+    assert public_line("caf\u00e9 \x1b[31mred\ttab") == "caf [31mred tab"

@@ -13,10 +13,11 @@ import argparse
 import json
 import math
 import random
+import re
 import shutil
 import subprocess
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -26,7 +27,7 @@ from forecast.loop.leaderboard import INT8_HOLDS, champions, load_results, promo
 from forecast.loop.run_job import ENSEMBLE_MAX, artifact_dir, job_cfg, load_cfg, run_job
 from forecast.models.patchnet import train_vram_gb
 from forecast.serving import quantize as q8
-from forecast.utils.common import REPO, device_info, release_vram, write_json
+from forecast.utils.common import REPO, device_info, read_json, release_vram, write_json
 from forecast.utils.gpuload import card_util
 
 RESTART = 3
@@ -546,6 +547,90 @@ def heartbeat(name: str, info: dict, repo: Path, last: str = "") -> None:
                 "alpaca_keys": alpaca.available(), **info})
 
 
+# A worker that cannot run a job writes nothing: ``step`` raised (git, bars, a broken install) or
+# returned "idle" (shared GPU, nothing fits) before any result. From the branch that looked the same as a
+# machine that is off (2026-12-02: pc-5070ti silent for 4.4 hours, cause unknown). So a failing or idle
+# worker pushes its heartbeat file at its own pace: at most one commit per ``PULSE_HOURS``, and one push
+# attempt per ``PULSE_RETRY_MINUTES`` while the push itself is what fails.
+PULSE_HOURS = 1.0
+PULSE_RETRY_MINUTES = 10.0
+PULSE_STATES = ("failing", "idle")
+
+_NOT_PRINTABLE = re.compile(r"[^\x20-\x7e]")
+_PRIVATE = (
+    (re.compile(r"\S*[/\\]\S*"), "<path>"),                              # paths and URLs, POSIX or Windows
+    (re.compile(r"\S+@\S+"), "<redacted>"),                               # user@host, addresses
+    (re.compile(r"\S+=\S+"), "<redacted>"),                               # KEY=value (environment)
+    (re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "<ip>"),
+    (re.compile(r"\b(?=[\w.-]*[A-Za-z])[\w-]+(?:\.[\w-]+)+\b"), "<name>"),  # host.names (and dotted module names)
+)
+
+
+def public_line(text: object, n: int = 120) -> str:
+    """One line of an error that may go into a public repository: first line, printable ASCII, and
+    everything that looks like a path, URL, address, KEY=value, IP or dotted host name replaced. It errs
+    on the side of removing: the reader is told what kind of thing failed, the machine's log has the rest."""
+    s = str(text)
+    s = _NOT_PRINTABLE.sub(" ", s.splitlines()[0] if s.strip() else "")
+    for pat, repl in _PRIVATE:
+        s = pat.sub(repl, s)
+    return " ".join(s.split())[:n]
+
+
+def pulse_state(status: str) -> tuple[str, str] | None:
+    """``(state, detail)`` if an iteration's status means no job could be run, else None."""
+    if status.startswith("iteration failed: "):
+        kind, _, rest = status[len("iteration failed: "):].partition(": ")
+        return "failing", f"{public_line(kind, 40)}: {public_line(rest)}".rstrip(": ")
+    if status.startswith("idle"):
+        return "idle", public_line(status[len("idle"):].lstrip(": "))
+    return None
+
+
+def pulse(name: str, git: Git, repo: Path, status: str, memo: dict, now: datetime | None = None) -> bool:
+    """Tell the branch that this worker is alive although it runs nothing. Called after every iteration.
+
+    ``memo`` is the caller's dict between calls (when the state began, when a push was last tried).
+    Nothing happens after an iteration that ran a job (``step`` wrote the heartbeat itself, without a
+    ``state``), nor while the heartbeat on the branch is younger than ``PULSE_HOURS``. Otherwise the
+    file is pushed with ``state`` (failing | idle), ``since`` and ``detail`` (``public_line``: the repo
+    is public); the device fields are those of the last job. Never raises: a worker that cannot reach
+    the remote cannot say so either, and must go on trying its real work. Returns True if it pushed."""
+    now = now or datetime.now(UTC)
+    found = pulse_state(status)
+    if found is None:
+        memo.clear()
+        return False
+    state, detail = found
+    if memo.get("state") != state:
+        memo.clear()
+        memo.update(state=state, since=now)
+    tried = memo.get("tried")
+    if tried is not None and now - tried < timedelta(minutes=PULSE_RETRY_MINUTES):
+        return False
+    try:
+        git.sync()   # the heartbeat as the branch has it; also drops a half-made local commit
+        path = repo / "loop" / "workers" / f"{name}.json"
+        try:
+            old = read_json(path)
+        except (OSError, ValueError):
+            old = {}
+        old = old if isinstance(old, dict) else {}
+        try:
+            seen = datetime.fromisoformat(str(old.get("seen")))
+        except ValueError:
+            seen = None
+        if seen is not None and seen.tzinfo is not None and now - seen < timedelta(hours=PULSE_HOURS):
+            return False
+        memo["tried"] = now
+        keep = {k: v for k, v in old.items() if k not in ("shared", "state", "since", "detail")}
+        write_json(path, {**keep, "worker": name, "seen": now.isoformat(timespec="seconds"), "state": state,
+                          "since": memo["since"].isoformat(timespec="seconds"), "detail": detail})
+        return bool(git.enabled and git.publish(f"loop: {name} heartbeat ({state})", ["loop/workers"]))
+    except Exception:   # git or disk: the next iteration reports it in the local log anyway
+        return False
+
+
 def recover(name: str, git: Git, repo: Path) -> None:
     """After a crash, hand this worker's half-run jobs back to the queue (twice at most)."""
     git.sync()
@@ -574,6 +659,7 @@ def main() -> None:
     rng = random.Random()
     recover(a.name, git, REPO)
     rev, n, fails = git.src_rev(), 0, 0
+    memo: dict = {}
     while True:
         try:
             status = step(a.name, a.tiers.split(","), git, rng, allow_cpu=a.allow_cpu)
@@ -581,6 +667,8 @@ def main() -> None:
             status = f"iteration failed: {type(e).__name__}: {e}"
             time.sleep(60)
         print(f"[{datetime.now(UTC):%H:%M:%S}] {status}", flush=True)
+        if pulse(a.name, git, REPO, status, memo):
+            print(f"heartbeat pushed ({memo.get('state')})", flush=True)
         n += 1
         if a.max_jobs and n >= a.max_jobs:
             return

@@ -83,8 +83,17 @@ def check_workers(repo: Path, now: datetime) -> tuple[list[str], list[str]]:
             finds.append(f"workers: {p.stem} has no usable `seen` time")
             continue
         hours = (now - seen).total_seconds() / 3600
+        state = hb.get("state") if hb.get("state") in ("failing", "idle") else None   # worker.pulse
+        since = _time(hb.get("since")) or seen
         if hours > STALE_HOURS:
-            finds.append(f"workers: {p.stem} last seen {hours:.1f} h ago ({seen.isoformat()}), limit {STALE_HOURS:g} h")
+            was = f"; it was {state} then: {_text(hb.get('detail', ''), 120)}" if state else ""
+            finds.append(f"workers: {p.stem} last seen {hours:.1f} h ago ({seen.isoformat()}), limit {STALE_HOURS:g} h{was}")
+        elif state == "failing":
+            finds.append(f"workers: {p.stem} is alive but failing since {since.isoformat()} "
+                         f"({(now - since).total_seconds() / 3600:.1f} h, no job runs): {_text(hb.get('detail', ''), 120)}")
+        elif state == "idle":
+            notes.append(f"workers: {p.stem} is alive and idle since {since.isoformat()} "
+                         f"({_text(hb.get('detail', ''), 120)}): not a fault")
         elif hb.get("shared"):
             notes.append(f"workers: {p.stem} reports a shared GPU ({_text(hb['shared'], 80)}): nano jobs only, not a fault")
     return finds, notes

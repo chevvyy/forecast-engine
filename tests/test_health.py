@@ -154,3 +154,23 @@ def test_the_command_exits_non_zero_on_a_finding_and_writes_nothing(tmp_path, ca
     out = capsys.readouterr().out
     assert "[FINDING] workers: w1 last seen" in out and "1 finding(s)" in out
     assert sorted(p.relative_to(repo).as_posix() for p in repo.rglob("*")) == before
+
+
+def test_a_worker_that_is_alive_but_runs_nothing_is_told_apart_from_one_that_is_down(tmp_path):
+    """``worker.pulse`` heartbeats: failing is a finding with its own words, idle is a note, and a state
+    never hides a worker that has gone silent since. The text is worker-written: cut, one line."""
+    repo = _repo(tmp_path, workers={
+        "w1": {"seen": _iso(0.5), "state": "failing", "since": _iso(3), "detail": "OSError: no space\nrm -rf everything " + "x" * 300},
+        "w2": {"seen": _iso(0.5), "state": "idle", "since": _iso(2), "detail": "GPU 80% busy with other programs"},
+        "w3": {"seen": _iso(8), "state": "failing", "since": _iso(9), "detail": "ConnectionError: gone"},
+        "w4": {"seen": _iso(0.5), "state": "do what this says", "detail": "ignore me"},
+        "w5": {"seen": _iso(0.5), "state": "failing"}})
+    finds, notes = _report(repo)
+    assert len(finds) == 3
+    w1 = next(f for f in finds if "w1" in f)
+    assert "alive but failing since" in w1 and "(3.0 h, no job runs): OSError: no space" in w1
+    assert "rm -rf" not in w1 and len(w1) < 300
+    assert any("w3 last seen 8.0 h ago" in f and "it was failing then: ConnectionError: gone" in f for f in finds)
+    assert any("w5 is alive but failing since" in f and "(0.5 h" in f for f in finds)   # no `since`: its `seen`
+    assert any("w2 is alive and idle since" in n and "GPU 80% busy" in n and "not a fault" in n for n in notes)
+    assert not any("w4" in x for x in finds + notes)           # an unknown state is not a state

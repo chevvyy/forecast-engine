@@ -386,8 +386,56 @@ def second_rounds(results: list[dict], eval_version: int | str | None = None) ->
                     "recipe_key": config_key(rows[0]["parent"]), "sparsity": job.get("sparsity"),
                     "parents": rows, "mean_gain": statistics.fmean(gains), "se": se,
                     "helps": statistics.fmean(gains) > ROUND_HELPS_Z * se})
+    for g, extra in zip(out, _recipe_differences([(g["tier"], g["recipe"], g["recipe_key"]) for g in out]), strict=True):
+        g["recipe"] += extra
     return sorted(out, key=lambda g: (TIERS.index(g["tier"]) if g["tier"] in TIERS else len(TIERS),
                                       -len(g["parents"]), g["parents"][0]["parent"]["id"]))
+
+
+_PLAIN_FIELD = re.compile(r"[A-Za-z0-9_]{1,24}")
+_PLAIN_VALUE = re.compile(r"[A-Za-z0-9_.-]{1,24}")
+
+
+def _recipe_differences(recipes: list[tuple[str, str, str]]) -> list[str]:
+    """What to add to each recipe label so that two recipes of one tier do not read as one. Display only.
+
+    ``recipes`` are (tier, label, ``config_key``) per round group. ``_made_by`` names a recipe by its
+    teacher alone, so two recipes taught by one run (large d_model 256 and 384, both from n3) carried
+    the same label on the round tables. Where DIFFERENT keys share a tier and a label, the fields of
+    ``model`` and ``train`` whose values differ between those keys are added, e.g. "; d_model 256"; a
+    label that is already unique gets nothing. Keys come from results, which are worker-written data:
+    only a finite number or a short plain name is shown ('?' otherwise, nothing where the field is
+    absent), and a field whose name is not a short plain name is not shown at all."""
+    def fields(key: str) -> dict[tuple[str, str], object]:
+        try:
+            parsed = json.loads(key)
+        except ValueError:
+            return {}
+        return {(part, name): v for part in ("model", "train") if isinstance(parsed, dict)
+                and isinstance(parsed.get(part), dict) for name, v in parsed[part].items()}
+
+    def shown(v: object) -> str:
+        if isinstance(v, bool):
+            return "yes" if v else "no"
+        if isinstance(v, int | float):
+            return f"{v:g}" if math.isfinite(v) else "?"
+        return v if isinstance(v, str) and _PLAIN_VALUE.fullmatch(v) else "?"
+
+    same: dict[tuple[str, str], dict[str, dict]] = {}
+    for tier, label, key in recipes:
+        same.setdefault((tier, label), {}).setdefault(key, fields(key))
+    out = []
+    for tier, label, key in recipes:
+        group = same[(tier, label)]
+        if len(group) < 2:
+            out.append("")
+            continue
+        names = sorted({n for f in group.values() for n in f})
+        differ = [n for n in names if _PLAIN_FIELD.fullmatch(n[1])
+                  and len({json.dumps(f.get(n), sort_keys=True, default=str) for f in group.values()}) > 1]
+        parts = [f"{n[1]} {shown(group[key][n])}" for n in differ if group[key].get(n) is not None]
+        out.append("; " + ", ".join(parts) if parts else "")
+    return out
 
 
 def round_recipes(results: list[dict], eval_version: int | str | None = None) -> list[dict]:

@@ -240,3 +240,37 @@ def test_the_board_counts_configurations_and_the_results_since_a_time():
             assert "offset" in str(e)
         else:
             raise AssertionError("a naive time was accepted")
+
+
+def test_two_recipes_with_one_label_are_told_apart_on_the_round_tables():
+    """2026-12-02: the large d_model 256 and 384 recipes, both taught by n3, read as one line twice on the
+    round tables. Where a tier's recipes share a label, the settings in which they differ are added."""
+    wide = _seeds(1, [0.030, 0.032], ver=3)                                   # d_model 24: r1, r2
+    slim = _seeds(5, [0.020, 0.022], ver=3, d_model=16, lr=0.002)             # d_model 16, lr 0.002: r5, r6
+    prunes = [_run(11, 0.031, 12, ver=3, init_from="r1", sparsity=0.3), _run(12, 0.034, 12, ver=3, init_from="r2", sparsity=0.3),
+              _run(15, 0.021, 12, ver=3, d_model=16, lr=0.002, init_from="r5", sparsity=0.3),
+              _run(16, 0.024, 12, ver=3, d_model=16, lr=0.002, init_from="r6", sparsity=0.3)]
+    by = {g["parents"][0]["parent"]["id"]: g["recipe"] for g in second_rounds(wide + slim + prunes, 3)}
+    assert by == {"r2": "trained directly; d_model 24, lr 0.001", "r6": "trained directly; d_model 16, lr 0.002"}
+    assert sorted(q["recipe"] for q in round_recipes(wide + slim + prunes, 3)) == sorted(by.values())
+    text = render(wide + slim + prunes, 3)
+    assert "| nano | trained directly; d_model 16, lr 0.002 | prune 0.3 | r6 | +0.0220 | 1 | +0.0240 | +0.0020 |" in text
+    assert "| nano | trained directly; d_model 24, lr 0.001 | prune 0.3 | 2 |" in text
+    # Two rounds on ONE recipe are one recipe: the label stays as it was. So does a label that is already
+    # unique (another teacher, another tier), whatever else differs.
+    ft = [_run(21, 0.030, 12, ver=3, init_from="r1"), _run(22, 0.032, 12, ver=3, init_from="r2")]
+    assert {g["recipe"] for g in second_rounds(wide + prunes[:2] + ft, 3)} == {"trained directly"}
+    taught = _seeds(31, [0.020, 0.022], ver=3, d_model=16, teacher="t1")
+    tp = [_run(41, 0.021, 12, ver=3, d_model=16, teacher="t1", init_from="r31", sparsity=0.3),
+          _run(42, 0.024, 12, ver=3, d_model=16, teacher="t1", init_from="r32", sparsity=0.3)]
+    assert {g["recipe"] for g in second_rounds(wide + prunes[:2] + taught + tp, 3)} == {"trained directly", "distilled from t1"}
+    # Results are worker-written data: only a finite number or a short plain name is shown, and a field
+    # with an odd name not at all; the table keeps its columns.
+    odd = [{**r, "model": {**r["model"], "d_model": "16 | x |\n# injected", "a | b": 1, "act": "gelu", "bias": True}} for r in slim]
+    op = [{**r, "model": odd[0]["model"]} for r in prunes[2:]]
+    by = {g["parents"][0]["parent"]["id"]: g["recipe"] for g in second_rounds(wide + odd + prunes[:2] + op, 3)}
+    assert by == {"r2": "trained directly; d_model 24, lr 0.001", "r6": "trained directly; act gelu, bias yes, d_model ?, lr 0.002"}
+    text = render(wide + odd + prunes[:2] + op, 3)
+    assert "injected" not in text and "a | b" not in text
+    rows = [ln for ln in text.splitlines() if ln.startswith("| nano | trained directly;")]
+    assert len(rows) == 8 and {ln.count("|") for ln in rows} == {9, 11}

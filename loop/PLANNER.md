@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 161 tests (since 2026-12-03 01:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 162 tests (since 2026-12-03 05:10), none skipped.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -116,6 +116,14 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      when a silence is reported; it is a count, not a diagnosis. **The planner's clone is shallow (50
      commits):** run `git fetch --shallow-since=<8 days ago> origin loop` before `health`, or the note
      says "in the n h of history in this shallow clone" and the count is not a week's.
+     Since 2026-12-03 05:10 one more finding, on `jobs/queued/` (`health.check_repeats`): "queued: x.yaml
+     repeats the finished run <id> ... (same configuration and seed n)". A seed fixes a run
+     (`jobs/README.md`, 'Seeds'), so that job would return the run's numbers: give it another seed or
+     delete it, unless the repeat IS the experiment (the same seed on a second machine was never
+     compared; say so in the job's note and in the log row, and leave the finding standing). "repeats
+     the queued job y.yaml": two files, one job; delete one. Run `health` once more after writing the
+     cycle's jobs, before the push. Not checked: `quantize` / `ensemble` jobs (a measurement is
+     repeated on purpose when its int8 file is wanted) and a job whose tier or config it cannot read.
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
      (`worker.busy` in `configs/loop.yaml`: 4 GB of its memory taken by other programs, or 30%
      utilisation in each of three readings between jobs) and the worker runs nano jobs only. Not a
@@ -288,6 +296,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-03 01:10 (no champion, runner-up or holder changed). Parents of the jobs
    queued then (k3 to k5): 5206, j1, j2 (the three seeds of the large ffn 1 recipe) and teacher n3,
    all only in `artifacts/` on pc-5070ti; k1, k2 need teacher n1 (in `models/`).
+   Nothing removed 2026-12-03 05:10 (no champion, runner-up or holder changed). Parents of the jobs
+   queued then (l1 to l3): 5206, j1, j2 again; teacher n3 for l1 to l5; all only in `artifacts/` on
+   pc-5070ti.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1425,14 +1436,34 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (k) [ ] **next code item, the loop's own suggestion** (2026-12-03 01:10; nothing else is open
-      that the loop can do alone). i3 to i5 showed that one seed gives one result on pc-5070ti, to
-      the last digit. So a job that repeats a finished run's configuration AND seed buys nothing but
-      GPU time. First look whether `worker.rerun` / `propose` or a planner job can produce one (the
-      worker draws seeds at random; planner jobs name them by hand); if it can, make `health` name
-      queued jobs that are an exact repeat of a finished run of the version (same `config_key`,
-      same seed) as a finding, read-only, with a test. If it cannot happen, write that here in one
-      line and tick the item without code. FIRST read k1 to k5 by the rules in their notes.
+      (l) [ ] **next code item, the loop's own suggestion** (2026-12-03 05:10; nothing else is open
+      that the loop can do alone). Every cycle the planner tabulates by hand what the worker
+      invented since the last row (this cycle: 18 jobs, by tier and kind, none near a champion).
+      Put it on the board under the `--since` line, only when `--since` is given: per tier and
+      `job.origin` (planner / worker) the number of finished runs, their mean and best score, and
+      how many are above the tier holder's value. Display only (`leaderboard.since_table`), typed
+      finite numbers only, a test; no evaluation change, no version bump. The worker imports the
+      module, so it restarts once: CPU dry run of the worker first. FIRST read l1 to l5 by the
+      rules in their notes.
+      (k) [x] `health` names a queued job that is a finished run over again (done 2026-12-03 05:10).
+      The look first: the worker cannot make one except by a one-in-a-million draw (`propose`
+      redraws a mutation, distil or prune whose `signature` with seed already has a result, and a
+      confirm re-run takes a seed the configuration has not had; only the last fallback, "seed
+      re-run of" after 20 redraws, draws a seed from a million without looking). A planner job can:
+      its seed is written by hand (i3 to i5 were such jobs, on purpose). So `health.check_repeats`:
+      a queued training job whose tier, shape, training settings, teacher, parent, sparsity /
+      width and seed are those of an `ok` run of its version is a finding, and so is the second of
+      two such queued jobs. The queued job is filled in from its track's preset and train defaults;
+      the finished run is read as it recorded itself; a job that starts from another run is
+      compared without its shape (it has the parent's); `kind` and `note` are labels and do not
+      count. Deviation from the item's wording, on purpose: not `config_key` itself, which needs a
+      result's recorded shape and a queued job has none. Read-only; `health` is imported by neither
+      the worker nor `run_job`, so no job path, evaluation, version or dependency changed and no
+      dry run was needed. 1 new test (162, 25 leakage), ruff clean. Checked on the real branch:
+      with all 418 finished training jobs of 3 and minute-3 written back into a scratch copy's
+      queue, every one was named as a repeat of itself or of its first run (i3 to i5 as repeats of
+      n8, c02c, 8e6b), and no other pair of finished runs shares configuration and seed.
+      k1 to k5 are read in the log row of 2026-12-03 05:10.
       (j) [x] `health` says what the branch knows about a silence in the middle of a claim (done
       2026-12-03 01:10). `check_running`: a claim older than `OVERDUE_BUDGETS` (3) times its job's
       budget and younger than the 3-hour limit is a finding of its own ("no heartbeat since: the

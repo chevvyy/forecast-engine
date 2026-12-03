@@ -1,0 +1,28 @@
+id: 20261203-l5-v3-large-d256-ffn1-s13
+tier: large
+kind: distill
+model:
+  d_model: 256
+  dropout: 0.3
+  ffn: 1
+  kernel: 15
+  lookback: 256
+  n_blocks: 4
+  patch: 8
+  stride: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+seed: 13
+note: 'targeted variation: the two cheaper large recipes combined. d_model 256 with
+  ffn 2 scores +0.0055 over 5 seeds (sd 0.0005, 3.8 GB); d_model 384 with ffn 1 scores
+  +0.0050 over 3 (4.2 GB) where ffn 2 has +0.0042 over 5. This is d_model 256 with
+  ffn 1, not run before, seed 13 as the ffn 2 run x7 (+0.0051) had. Question: does the narrower
+  feed-forward part cost anything at d_model 256? Reading rule, written before l4
+  or l5 ran: the mean of the two seeds against +0.0055. At or above +0.0050 (one seed
+  sd under the ffn 2 recipe): a third seed is queued and the board''s seed-mean and
+  holder tables decide by the usual promotion rule. Below +0.0050: a null, written
+  down, no more seeds. Two seeds are two draws: neither is called better than the
+  ffn 2 recipe on its own. Teacher n3 is only in artifacts/ on pc-5070ti.'
+origin: planner

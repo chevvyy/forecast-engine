@@ -1,0 +1,23 @@
+id: 20261203-l3-v3-large-finetune-j2-s12
+tier: large
+kind: prune
+init_from: 20261202-j2-v3-large-ffn1-s12
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'the control promised in k3 to k5''s notes: the same job as the 30% prune round
+  on the large d_model 384 / ffn 1 recipe (finetune with the teacher n3, lr 0.0003,
+  15 epochs, batch 2048, seed 12) WITHOUT the pruning, on parent j2 (+0.0054; its
+  30% prune k5 scored +0.0071). The round helps this recipe by the rule (+0.0014,
+  se 0.0002, 3 parents). On the two other large recipes the control gained nothing
+  (-0.0004 and -0.0000). Reading rule, written before any of l1 to l3 ran: the rows
+  already on the board, ''Second round by parent'': ''finetune only | all 3 parents''
+  (helps only above 2 standard errors) and ''prune 0.3 minus finetune only | 3 common
+  parents'' (''the pruning adds something'' above 2 standard errors; three parents
+  is a loose bar, the log says ''by the rule''). One seed; a control is no champion
+  candidate and none is claimed from it. Parent and teacher n3: only in artifacts/
+  on pc-5070ti.'
+origin: planner

@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 109 finished runs in 75 configurations. All versions: 2644 runs recorded, 1065 failed, 1454 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T04:20+00:00: 3 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 112 finished runs in 78 configurations. All versions: 2667 runs recorded, 1065 failed, 1474 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T08:24+00:00: 3 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -75,8 +75,8 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | large | 20261201-073625-pc-5070ti-d326 | -0.0051 | -0.0001 | -0.0100 | har_tod_scaled / gbdt | 0.455 | 2,199,080 | 8610 | 2.184 | 1.523 |
 | large | 20261202-111048-pc-5070ti-51b2 | -0.0053 | +0.0013 | -0.0120 | har_tod_scaled / gbdt | 0.553 | 2,172,456 | 8506 | 1.438 | 1.524 |
 | large | 20261201-234044-pc-5070ti-3da9 | -0.0054 | -0.0016 | -0.0092 | har_tod_scaled / gbdt | 0.266 | 2,217,512 | 8682 | 1.017 | 0.786 |
+| large | 20261203-115510-pc-5070ti-2ef6 | -0.0058 | -0.0013 | -0.0103 | har_tod_scaled / gbdt | 0.159 | 2,217,512 | 8682 | 0.75 | 0.509 |
 | large | 20261202-161910-pc-5070ti-dccb | -0.0060 | -0.0043 | -0.0078 | har_tod_scaled / gbdt | 0.088 | 8,518,696 | 33296 | 5.23 | 4.026 |
-| large | 20261201-233639-pc-5070ti-3de4 | -0.0064 | -0.0024 | -0.0104 | har_tod_scaled / gbdt | 0.202 | 2,199,080 | 8610 | 1.904 | 1.525 |
 
 ## Configurations by seed mean
 

@@ -174,3 +174,101 @@ def test_a_worker_that_is_alive_but_runs_nothing_is_told_apart_from_one_that_is_
     assert any("w5 is alive but failing since" in f and "(0.5 h" in f for f in finds)   # no `since`: its `seen`
     assert any("w2 is alive and idle since" in n and "GPU 80% busy" in n and "not a fault" in n for n in notes)
     assert not any("w4" in x for x in finds + notes)           # an unknown state is not a state
+
+
+def _tiers(repo):
+    for name, ver in (("loop", 3), ("loop_minute", "minute-3")):
+        (repo / "configs" / f"{name}.yaml").write_text(yaml.safe_dump({"eval": {"version": ver}, "tiers": {
+            "nano": {"max_minutes": 15}, "mid": {"max_minutes": 30}, "large": {"max_minutes": 60}, "odd": {"max_minutes": "soon"}}}))
+
+
+def test_a_claim_older_than_three_budgets_is_its_own_finding_and_says_only_what_the_branch_knows(tmp_path):
+    """Backlog 'Model variants', item j: between 3 times the job's budget and the 3-hour limit the claim
+    is overdue. A worker writes no heartbeat inside a job, so the finding does not say why."""
+    running = [{"id": "n1", "tier": "nano", "worker": "w1"},                       # 3 x 15 min < 1 h: overdue
+               {"id": "m1", "tier": "mid", "worker": "w1"},                        # 3 x 30 min > 1 h: in time
+               {"id": "m2", "tier": "mid", "worker": "w1", "max_minutes": 10},     # its own budget counts
+               {"id": "n2", "tier": "nano", "worker": "w2", "config": "loop_minute"},
+               {"id": "x1", "tier": "odd", "worker": "w1"},                        # no usable budget: not judged
+               {"id": "x2", "tier": ["nano"], "worker": "w1", "max_minutes": True}]
+    repo = _repo(tmp_path, running=running, workers={"w1": {"seen": _iso(1.5)}, "w2": {"seen": _iso(0.2)}})
+    _tiers(repo)
+    finds, _ = _report(repo, claimed_hours_ago=1.0)
+    assert len(finds) == 3
+    n1 = next(f for f in finds if "n1.yaml" in f)
+    assert "claimed 1.0 h ago by w1, over 3 times its budget of 15 min" in n1
+    assert "no heartbeat since: the machine stopped or the job hangs" in n1 and "nothing to move before 3 h" in n1
+    assert any("m2.yaml" in f and "budget of 10 min" in f for f in finds)
+    n2 = next(f for f in finds if "n2.yaml" in f)
+    assert "its heartbeat is newer" in n2 and "is not running this job" in n2
+    # past the 3-hour limit the old finding speaks alone, with what to do
+    finds, _ = _report(repo, claimed_hours_ago=3.5)
+    assert len(finds) == 6 and all("limit 3 h: move it back to queued/" in f for f in finds)
+    # without tiers in the configs only the job that names its own budget can be judged
+    bare, _ = _report(_repo(tmp_path / "bare", running=running), claimed_hours_ago=1.0)
+    assert len(bare) == 1 and "m2.yaml" in bare[0]
+
+
+def _commits(*rows):
+    return [(NOW - timedelta(hours=h), s) for h, s in rows]
+
+
+def test_claims_without_a_timely_result_are_counted_from_commit_subjects_as_notes(tmp_path):
+    repo = _repo(tmp_path, running=[{"id": "open1", "tier": "nano", "worker": "w1"}])
+    _tiers(repo)
+    (repo / "jobs" / "done").mkdir()
+    for i, tier in (("quick", "nano"), ("slow", "large"), ("late", "nano"), ("gone", "mid"), ("again", "mid")):
+        (repo / "jobs" / "done" / f"{i}.yaml").write_text(yaml.safe_dump({"id": i, "tier": tier}))
+    log = _commits(
+        (100, "loop: w1 claims quick"), (99.9, "loop: w1 quick ok tier=nano score=+0.0010"),
+        (90, "loop: w1 claims slow"), (87.5, "loop: w1 slow ok tier=large score=+0.0010"),    # 2.5 h of 3: in time
+        (80, "loop: w1 claims late"), (78, "loop: w1 late ok tier=nano score=+0.0010"),       # slept, then finished
+        (70, "loop: w1 claims gone"), (65, "loop: w1 claims again"),                           # 5 h, never finished
+        (64.9, "loop: w1 recovers interrupted jobs"),                                          # dropped, back at once
+        (64.8, "loop: w1 claims again"), (64.5, "loop: w1 again measured"),
+        (60, "loop: planner cycle: log row"), (50, "loop: w1 heartbeat (idle)"),
+        (40, "loop: w9 claims; rm -rf / \x1b[31m"), (39, "loop: w9 claims " + "a" * 200), (38, "w1 claims nothing"),
+        (2, "loop: w2 claims other"), (1.9, "loop: w2 other error"),
+        (1, "loop: w1 claims open1"))                                                          # 1 h of 45 min: open
+    broken = health.broken_claims(log, NOW, lambda jid: 45.0 if jid != "slow" else 180.0)
+    assert [(b["id"], b["finished"], b["open"]) for b in broken] == [
+        ("late", True, False), ("gone", False, False), ("again", False, False), ("open1", False, True)]
+    finds, notes = health.report(repo, now=NOW, claimed=lambda p, r: NOW - timedelta(hours=0.5),
+                                 history=lambda r, since: ([c for c in log if c[0] >= since], None))
+    assert finds == []                                         # history is context, never a finding
+    silent = next(n for n in notes if "went silent in the middle of a claim" in n)
+    assert "w1 went silent in the middle of a claim 3 time(s) in the last 7 days" in silent
+    assert "late claimed 11-29 04:00 UTC, next commit 2.0 h later, its result came late" in silent
+    assert "gone claimed" in silent and "5.0 h later, no result followed" in silent
+    assert "open1 claimed 12-02 11:00 UTC, next commit 1.0 h later, still open" in silent
+    assert any("w1 dropped 1 claim(s) and was back within the limit" in n for n in notes)
+    assert not any("w9" in n or "w2" in n or "rm -rf" in n for n in notes)
+    # a shallow clone says how far its history goes instead of calling it a week
+    _, notes = health.report(repo, now=NOW, claimed=lambda p, r: NOW,
+                             history=lambda r, since: (log[-1:], NOW - timedelta(hours=1)))
+    assert any(n.startswith("history: this clone's commits start") for n in notes)
+    assert any("1 time(s) in the 1.0 h of history in this shallow clone" in n for n in notes)
+    # nothing in the window, or no git at all: no note
+    assert not any("claim" in n for n in health.report(repo, now=NOW, claimed=lambda p, r: NOW, history=lambda r, s: ([], None))[1])
+
+
+def test_the_history_is_read_from_git_and_a_folder_that_is_no_checkout_has_none(tmp_path):
+    import subprocess
+
+    assert health.git_history(tmp_path, NOW - timedelta(days=7)) == ([], None)
+    repo = tmp_path / "r"
+    repo.mkdir()
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], cwd=repo, check=True,
+                       capture_output=True)
+
+    git("init", "-q")
+    for s in ("loop: w1 claims a", "loop: w1 a ok tier=nano score=+0.0010"):
+        git("commit", "-q", "--allow-empty", "-m", s)
+    commits, starts = health.git_history(repo, datetime.now(UTC) - timedelta(days=1))
+    assert [s for _, s in commits] == ["loop: w1 claims a", "loop: w1 a ok tier=nano score=+0.0010"]
+    assert starts is None and all(t.tzinfo is not None for t, _ in commits)
+    (repo / "sub").mkdir()
+    assert health.git_history(repo / "sub", datetime.now(UTC) - timedelta(days=1)) == ([], None)
+    assert health.broken_claims(commits, datetime.now(UTC), lambda jid: 45.0) == []

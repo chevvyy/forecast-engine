@@ -29,6 +29,8 @@ from forecast.utils.common import REPO, read_json
 
 STALE_HOURS = 6.0          # a worker not seen for this long is down
 RUNNING_HOURS = 3.0        # a claim older than this is stuck (the longest tier budget is 1 hour)
+OVERDUE_BUDGETS = 3.0      # a claim older than this many of its tier's `max_minutes` is overdue
+HISTORY_DAYS = 7.0         # how far back claims that did not end in a timely result are counted
 VAL_TOL = 1e-6             # folds[k].val, row-weighted, against pinball.* (float32 means of the same rows)
 MEMBER_TOL = 2e-4          # an ensemble member scored again against its own record (float16 checkpoints)
 SHOW = 5                   # examples printed per finding
@@ -217,9 +219,44 @@ def claimed_at(path: Path, repo: Path) -> datetime:
     return datetime.fromtimestamp(path.stat().st_mtime, UTC)
 
 
+def budgets(repo: Path = REPO) -> dict[str, dict[str, float]]:
+    """Config name -> tier -> ``max_minutes`` (the wall-clock budget a job of that tier may use)."""
+    out: dict[str, dict[str, float]] = {}
+    for p in sorted((repo / "configs").glob("loop*.yaml")):
+        cfg = yaml.safe_load(p.read_text(encoding="utf-8"))
+        tiers = cfg.get("tiers") if isinstance(cfg, dict) else None
+        if isinstance(tiers, dict):
+            out[p.stem] = {str(t): float(v["max_minutes"]) for t, v in tiers.items()
+                           if isinstance(v, dict) and _num(v.get("max_minutes")) and v["max_minutes"] > 0}
+    return out
+
+
+def budget_minutes(job: dict, table: dict[str, dict[str, float]]) -> float | None:
+    """The minutes a job may take: its own ``max_minutes`` if it names one, else its tier's. None if
+    neither is a usable number (the job file is worker-written once it is claimed)."""
+    own = job.get("max_minutes")
+    if _num(own) and own > 0:
+        return float(own)
+    track, tier = job.get("config") or "loop", job.get("tier")
+    if not isinstance(track, str) or not isinstance(tier, str):
+        return None
+    return table.get(track, {}).get(tier)
+
+
+def _heartbeat(repo: Path, worker: object) -> datetime | None:
+    if not isinstance(worker, str) or not _NAME.fullmatch(worker):
+        return None
+    try:
+        hb = read_json(repo / "loop" / "workers" / f"{worker}.json")
+    except Exception:
+        return None
+    return _time(hb.get("seen")) if isinstance(hb, dict) else None
+
+
 def check_running(repo: Path, results: list[dict], now: datetime, claimed=claimed_at) -> list[str]:
     finds = []
     by_id = {r.get("id") for r in results if isinstance(r, dict)}
+    table = budgets(repo)
     for p, job in _jobs(repo / "jobs" / "running"):
         jid, worker = job.get("id", p.stem), job.get("worker")
         since = claimed(p, repo)
@@ -232,10 +269,147 @@ def check_running(repo: Path, results: list[dict], now: datetime, claimed=claime
         else:
             newer = [r for r in results if isinstance(r, dict) and worker and r.get("worker") == worker
                      and (_time(r.get("finished")) or since) > since + timedelta(seconds=60)]
+            budget = budget_minutes(job, table)
             if newer:
                 finds.append(f"running: {p.name} was claimed by {_text(worker, 30)}, which has finished "
                              f"{len(newer)} other job(s) since: {what}")
+            elif budget and hours * 60 > OVERDUE_BUDGETS * budget:
+                # A worker writes its heartbeat between jobs only, so from the branch a machine that is
+                # off or asleep and a job that hangs look the same. Say that, and no more than that.
+                seen = _heartbeat(repo, worker)
+                if seen and seen > since + timedelta(seconds=60):
+                    beat = (f"its heartbeat is newer ({seen.isoformat()}), so the worker is alive and "
+                            f"is not running this job")
+                else:
+                    beat = "no heartbeat since: the machine stopped or the job hangs (the branch cannot tell which)"
+                finds.append(f"running: {p.name} claimed {hours:.1f} h ago by {_text(worker, 30)}, over "
+                             f"{OVERDUE_BUDGETS:g} times its budget of {budget:g} min, {beat}; nothing to move "
+                             f"before {RUNNING_HOURS:g} h")
     return finds
+
+
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}")
+_CLAIM = re.compile(r"loop: ([A-Za-z0-9][A-Za-z0-9_.-]{0,39}) claims ([A-Za-z0-9][A-Za-z0-9_.-]{0,119})")
+_OTHER = re.compile(r"loop: ([A-Za-z0-9][A-Za-z0-9_.-]{0,39}) (\S+)")
+
+
+def git_history(repo: Path, since: datetime) -> tuple[list[tuple[datetime, str]], datetime | None]:
+    """(commit time, subject) of the branch's commits after ``since``, in history order (oldest first), and, if the clone
+    is shallow, the time its history starts (None = the history is complete). Read-only. Empty outside
+    a git checkout whose top folder is ``repo`` (a test folder inside another repository is not one)."""
+    def git(*args: str) -> str | None:
+        try:
+            r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return r.stdout if r.returncode == 0 else None
+
+    top = git("rev-parse", "--show-toplevel")
+    try:
+        if top is None or not Path(top.strip()).samefile(repo):
+            return [], None
+    except OSError:
+        return [], None
+    out = git("log", "--reverse", f"--since={int(since.timestamp())}", "--format=%ct%x09%s") or ""
+    commits = []
+    for line in out.splitlines():
+        t, _, subject = line.partition("\t")
+        if t.isdigit():
+            commits.append((datetime.fromtimestamp(int(t), UTC), subject))
+    starts = None
+    if (git("rev-parse", "--is-shallow-repository") or "").strip() == "true":
+        first = (git("log", "--reverse", "--format=%ct") or "").split()
+        starts = datetime.fromtimestamp(int(first[0]), UTC) if first and first[0].isdigit() else None
+    return commits, starts
+
+
+def _job_of(repo: Path, jid: str) -> dict:
+    for folder in ("done", "running", "queued"):
+        p = repo / "jobs" / folder / f"{jid}.yaml"
+        if p.is_file():
+            try:
+                job = yaml.safe_load(p.read_text(encoding="utf-8"))
+            except Exception:
+                job = None
+            if isinstance(job, dict):
+                return job
+    return {}
+
+
+def broken_claims(commits: list[tuple[datetime, str]], now: datetime, limit_minutes) -> list[dict]:
+    """Claims that did not end in a timely result, from the workers' own commit subjects.
+
+    A worker commits ``loop: <name> claims <id>``, runs the job, and commits ``loop: <name> <id>
+    <status>``. A claim is BROKEN if that worker's next commit is not this job's result (it claimed
+    again, recovered or sent a heartbeat: the job was interrupted), or if the next commit, or ``now``
+    when there is none, is more than ``limit_minutes(id)`` after the claim (the machine was off or
+    asleep, or the job hung). Subjects are worker-written text: they are matched against two fixed
+    patterns and nothing else is done with them. One entry per broken claim: worker, id, claimed,
+    hours until the worker's next commit (or until now), whether that commit was the job's result
+    (`finished`) and whether there was none at all (`open`)."""
+    claimers = {m.group(1) for _, subject in commits if (m := _CLAIM.fullmatch(subject))}
+    by_worker: dict[str, list[tuple[datetime, str, str]]] = {w: [] for w in claimers}
+    for t, subject in commits:                 # in the order given: commits of one second keep theirs
+        m = _CLAIM.fullmatch(subject)
+        if m:
+            by_worker[m.group(1)].append((t, "claim", m.group(2)))
+            continue
+        m = _OTHER.match(subject)              # other commits count only for a name that has claimed
+        if m and m.group(1) in claimers:
+            by_worker[m.group(1)].append((t, "other", m.group(2)))
+    out = []
+    for worker, events in by_worker.items():
+        events.sort(key=lambda e: e[0])
+        for k, (t, kind, jid) in enumerate(events):
+            if kind != "claim":
+                continue
+            nxt = events[k + 1] if k + 1 < len(events) else None
+            gap = ((nxt[0] if nxt else now) - t).total_seconds() / 60
+            finished = bool(nxt and nxt[1] == "other" and nxt[2] == jid)
+            if (nxt and not finished) or gap > limit_minutes(jid):
+                out.append({"worker": worker, "id": jid, "claimed": t, "hours": gap / 60,
+                            "finished": finished, "open": nxt is None})
+    return sorted(out, key=lambda b: b["claimed"])
+
+
+def check_history(repo: Path, now: datetime, history=git_history) -> list[str]:
+    """Notes, never findings: how often each worker went silent in the middle of a claim (its next
+    commit came later than ``OVERDUE_BUDGETS`` budgets of the job) in the last ``HISTORY_DAYS`` days,
+    and how often it dropped a claim and was back sooner. A count of what the branch shows, not a
+    diagnosis; a claim that is open and overdue now is also a finding of ``check_running``."""
+    since = now - timedelta(days=HISTORY_DAYS)
+    commits, starts = history(repo, since)
+    if not commits:
+        return []
+    table = budgets(repo)
+    longest = max((m for tiers in table.values() for m in tiers.values()), default=RUNNING_HOURS * 60 / OVERDUE_BUDGETS)
+
+    def limit(jid: str) -> float:
+        return OVERDUE_BUDGETS * (budget_minutes(_job_of(repo, jid), table) or longest)
+
+    notes = []
+    span = f"the last {HISTORY_DAYS:g} days"
+    if starts and starts > since + timedelta(hours=1):
+        span = f"the {(now - starts).total_seconds() / 3600:.1f} h of history in this shallow clone"
+        notes.append(f"history: this clone's commits start {starts.isoformat()}; `git fetch --shallow-since` "
+                     f"{HISTORY_DAYS:g} days back before reading the count below as a week's")
+    per: dict[str, list[dict]] = {}
+    for b in broken_claims(commits, now, limit):
+        b["silent"] = b["hours"] * 60 > limit(b["id"])
+        per.setdefault(b["worker"], []).append(b)
+    for worker, rows in sorted(per.items()):
+        def one(b: dict) -> str:
+            end = "still open" if b["open"] else "its result came late" if b["finished"] else "no result followed"
+            return f"{b['id']} claimed {b['claimed']:%m-%d %H:%M} UTC, next commit {b['hours']:.1f} h later, {end}"
+        silent = [b for b in rows if b["silent"]]
+        if silent:
+            notes.append(f"workers: {worker} went silent in the middle of a claim {len(silent)} time(s) in {span} "
+                         f"(longer than {OVERDUE_BUDGETS:g} times the job's budget; off, asleep or hung: the branch "
+                         f"cannot tell which); latest: {'; '.join(one(b) for b in silent[-SHOW:])}")
+        if len(rows) > len(silent):
+            notes.append(f"workers: {worker} dropped {len(rows) - len(silent)} claim(s) and was back within the "
+                         f"limit in {span} (a restart or a crash that recovered)")
+    return notes
 
 
 def check_queued(repo: Path, results: list[dict], versions: dict[str, object]) -> list[str]:
@@ -260,7 +434,8 @@ def check_queued(repo: Path, results: list[dict], versions: dict[str, object]) -
     return finds
 
 
-def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at) -> tuple[list[str], list[str]]:
+def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
+           history=git_history) -> tuple[list[str], list[str]]:
     """(findings, notes) for the whole repository."""
     now = now or datetime.now(UTC)
     results = [r for r in load_results(repo) if isinstance(r, dict)]
@@ -278,6 +453,7 @@ def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at) -
                      f"{done.get('error', 0)} failed")
     finds += check_running(repo, results, now, claimed)
     finds += check_queued(repo, results, versions)
+    notes += check_history(repo, now, history)
     return finds, notes
 
 

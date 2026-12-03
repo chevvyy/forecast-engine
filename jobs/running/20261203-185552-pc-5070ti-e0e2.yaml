@@ -1,0 +1,21 @@
+tier: mid
+kind: distill
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 1
+  kernel: 51
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  lr: 0.0003
+  batch_size: 2048
+note: mutation of 20261129-n2-v3-mid-born-again-k25-s11
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+seed: 147793
+id: 20261203-185552-pc-5070ti-e0e2
+origin: worker
+worker: pc-5070ti
+attempts: 1

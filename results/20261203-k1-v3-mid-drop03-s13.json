@@ -1,0 +1,242 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.8021,
+      0.7978
+    ],
+    [
+      0.7933,
+      0.7877
+    ],
+    [
+      0.8007,
+      0.8066
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.218,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -0.34123540358078086,
+      0.7329263728120798
+    ],
+    "ret": [
+      0.9674046468050224,
+      0.3333417880069056
+    ],
+    "vol": [
+      -2.2890767171942366,
+      0.022074895339996247
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-03T08:49:52+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 8.0,
+      "best_step": 2952,
+      "epochs": 13,
+      "es_pinball": 0.2332666516304016,
+      "es_seconds": 9.6,
+      "gpu_util_mean": 92.7,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 23,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 1.243,
+      "seconds": 117.5,
+      "steps": 4797,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.30389368534088135,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.17424306273460388
+      }
+    },
+    {
+      "best_epoch": 6.0,
+      "best_step": 2460,
+      "epochs": 11,
+      "es_pinball": 0.24125635623931885,
+      "es_seconds": 9.3,
+      "gpu_util_mean": 82.7,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 21,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 1.256,
+      "seconds": 110.5,
+      "steps": 4510,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.3129269480705261,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.182139053940773
+      }
+    },
+    {
+      "best_epoch": 7.0,
+      "best_step": 3157,
+      "epochs": 12,
+      "es_pinball": 0.244477316737175,
+      "es_seconds": 10.8,
+      "gpu_util_mean": 96.2,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 26,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 1.269,
+      "seconds": 132.4,
+      "steps": 5412,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.2877006530761719,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17919938266277313
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      0.9674046468050224,
+      0.3333417880069056
+    ],
+    "dm_vol": [
+      -2.2890767171942366,
+      0.022074895339996247
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": -0.0027605295181274414,
+    "skill_vol": 0.006608545780181885,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "6b3f495b",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 91.0,
+    "peak": 98.0,
+    "samples": 70,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261203-k1-v3-mid-drop03-s13",
+  "job": {
+    "attempts": 1,
+    "id": "20261203-k1-v3-mid-drop03-s13",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.3,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "seed 13 of the daily mid holder's recipe with dropout 0.3 instead of 0.2 (9dc0 +0.0052, i1 +0.0044, i2 +0.0019: +0.0039 over 3, sd 0.0017). It is inside the holder's margin (+0.0021 over 6, margin 0.0021): not shown to be better. k1 and k2 make it 5 seeds, which narrows the margin from this side. Reading rule, written before either ran: the mean over the 5 seeds on 'Configurations by seed mean' and the board's holder table, by the usual promotion rule; if it is still inside the margin the row says 'not shown to be better' again and no more seeds are queued for it. Teacher n1 is in models/.",
+    "origin": "planner",
+    "seed": 13,
+    "teacher": "20261129-n1-v3-mid-k9-batch2048-lr0003-s12",
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 6.42,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.05,
+    "teacher": 0.32,
+    "train": 6.02
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 63454,
+  "onnx_bytes": 270333,
+  "onnx_max_abs_diff": 2.682209014892578e-07,
+  "params": 63454,
+  "peak_vram_gb": 1.269,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30145660042762756,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.17853578925132751,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.005391215102456749,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -1.9842169333942015,
+      0.047231661624828974
+    ],
+    "skill": 0.0066065192222595215
+  },
+  "score": 0.0019240081310272217,
+  "skill_ret": -0.0027605295181274414,
+  "skill_vol": 0.006608545780181885,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

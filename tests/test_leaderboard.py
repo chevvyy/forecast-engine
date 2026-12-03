@@ -16,6 +16,7 @@ from forecast.loop.leaderboard import (
     round_recipes,
     second_rounds,
     since_counts,
+    since_table,
 )
 
 
@@ -346,3 +347,44 @@ def test_a_prune_round_is_set_against_its_control_over_the_common_parents_of_a_r
     assert round_pairs(base + prune + one, 3) == []
     other = [_run(51, 0.0382, 12, ver=3, init_from="r3", lr=0.0003), _run(52, 0.0322, 12, ver=3, init_from="r2", lr=0.0003)]
     assert round_pairs(base + prune + other, 3) == []
+
+
+def test_the_board_tabulates_the_runs_since_a_time_by_tier_and_origin():
+    """What the planner counted by hand each cycle: per tier and job origin, how many finished runs,
+    their mean and best score, and how many single runs are above the tier holder's value."""
+    old = _seeds(1, [0.030, 0.032, 0.037], ver=3)                                   # r1..r3: the nano holder, 0.033
+    new = [_run(10, 0.040, 21, ver=3, d_model=32, origin="planner"), _run(11, 0.020, 22, ver=3, d_model=32, origin="planner"),
+           _run(12, 0.050, 23, ver=3, d_model=48, origin="worker"),
+           _run(13, 0.010, 24, ver=3, d_model=48, origin="| x |"), _run(14, 0.012, 25, ver=3, d_model=64),
+           _run(15, 0.020, 26, ver=3, tier="mid", origin="worker"),
+           # not counted: another version, failed, measured, NaN, a naive time
+           _run(16, 0.9, 27, ver=2, origin="worker"), {**_run(17, 0.9, 28, ver=3, origin="worker"), "status": "error"},
+           {**_run(18, 0.9, 29, ver=3, origin="worker"), "status": "measured"},
+           {**_run(20, 0.9, 31, ver=3, origin="worker"), "score": float("nan")},
+           {**_run(23, 0.9, 34, ver=3, d_model=96, origin="worker"), "finished": "2026-11-27T00:23:00"}]
+    res = old + new
+    since = parse_since("2026-11-27T00:05:00+00:00")
+    held = promoted(res, 3)
+    assert math.isclose(held["nano"]["value"], 0.033) and "mid" not in held
+    # A score that is text or a bool is no score here, and a tier that is not one of the three is no tier.
+    junk = [{**_run(19, 0.9, 30, ver=3, origin="worker"), "score": "0.9"}, {**_run(21, 0.9, 32, ver=3, origin="worker"), "score": True},
+            {**_run(22, 0.9, 33, ver=3, origin="worker"), "tier": "| huge |"}, {**_run(24, 0.9, 35, ver=3), "job": "worker"}]
+    junk[3]["tier"] = ["nano"]
+    rows = since_table(res + junk, 3, since, held)
+    assert [(x["tier"], x["origin"], x["n"], x["above"]) for x in rows] == [
+        ("nano", "planner", 2, 1), ("nano", "worker", 1, 1), ("nano", "other", 2, 0), ("mid", "worker", 1, None)]
+    assert math.isclose(rows[0]["mean"], 0.030) and rows[0]["best"] == 0.040 and math.isclose(rows[2]["mean"], 0.011)
+    assert since_table(res, 3, parse_since("2026-11-28T00:00:00+00:00"), held) == []
+    assert since_table(res, 3, since, held) == rows
+    assert since_table(res, 3, since) == [{**x, "above": None, "holder_value": None} for x in rows]   # no holders known
+    text = render(res, 3, since=since)
+    assert "## Finished runs since 2026-11-27T00:05+00:00" in text
+    assert text.index("## Finished runs since") < text.index("## Champions")
+    assert "| nano | planner | 2 | +0.0300 | +0.0400 | +0.0330 | 1 |" in text
+    assert "| mid | worker | 1 | +0.0200 | +0.0200 | - | - |" in text
+    assert "| x |" not in text.split("## Champions")[0]            # an odd origin is 'other', never printed
+    # Only with --since, and nothing else on the board moves.
+    plain = render(res, 3)
+    assert "## Finished runs since" not in plain
+    assert text.split("## Champions")[1] == plain.split("## Champions")[1]
+    assert promoted(res, 3) == held                              # reading the table moved no holder

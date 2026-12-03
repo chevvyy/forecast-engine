@@ -579,6 +579,48 @@ def since_counts(results: list[dict], eval_version: int | str | None, since: dat
     return out
 
 
+SINCE_ORIGINS = ("planner", "worker")
+
+
+def since_table(results: list[dict], eval_version: int | str | None, since: datetime,
+                held: dict[str, dict] | None = None) -> list[dict]:
+    """What a planner cycle used to tabulate by hand: the finished runs of this version after ``since``,
+    per tier and ``job.origin`` (``planner`` / ``worker``; anything else, or none, is ``other``): how
+    many, their mean and best score, and how many are above the tier holder's value (``promoted``;
+    ``above`` is None where the tier has no holder). Counted as in ``since_counts``: ``status: ok``
+    with a ``finished`` that carries an offset; of those only a known tier and a finite number as
+    score (results are worker-written data: a bool, a string or NaN is no score). A single run set
+    against a holder's seed mean is above it by luck about as often as not when it is no better, so
+    the count is a description. Display only: it ranks and promotes nothing."""
+    held = held or {}
+    groups: dict[tuple[str, str], list[float]] = {}
+    for r in results:
+        if r.get("status") != "ok" or (eval_version is not None and r.get("eval_version", 1) != eval_version):
+            continue
+        try:
+            t = datetime.fromisoformat(r.get("finished"))
+        except (TypeError, ValueError):
+            continue
+        tier, score = r.get("tier"), r.get("score")
+        if t.tzinfo is None or t <= since or not isinstance(tier, str) or tier not in TIERS:
+            continue
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+            continue
+        job = r.get("job") if isinstance(r.get("job"), dict) else {}
+        origin = job.get("origin") if isinstance(job.get("origin"), str) and job.get("origin") in SINCE_ORIGINS else "other"
+        groups.setdefault((tier, origin), []).append(float(score))
+    out = []
+    for t in TIERS:
+        value = held.get(t, {}).get("value")
+        for o in (*SINCE_ORIGINS, "other"):
+            xs = groups.get((t, o))
+            if xs:
+                out.append({"tier": t, "origin": o, "n": len(xs), "mean": statistics.fmean(xs), "best": max(xs),
+                            "holder_value": value,
+                            "above": None if value is None else sum(1 for x in xs if x > value)})
+    return out
+
+
 def render(results: list[dict], eval_version: int | None = None, min_seeds: int = 3,
            z: float = PROMOTE_Z, since: datetime | None = None) -> str:
     ok = [r for r in results if r.get("status") == "ok"
@@ -736,6 +778,22 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
                   f"| {x['control_mean']:+.4f} | {x['control_sd']:.4f} | {x['diff']:+.4f} | {x['se']:.4f} "
                   f"| {'yes' if x['adds'] else 'no'} |" for x in controls]
     held = promoted(results, eval_version, min_seeds, z)
+    if since is not None:
+        # Under the head's "Since ..." line, above the champions: the same runs by tier and origin.
+        rows = since_table(results, eval_version, since, held)
+        if rows:
+            at = lines.index("## Champions")
+            lines[at:at] = [
+                f"## Finished runs since {since.isoformat(timespec='minutes')}", "",
+                "By tier and by who wrote the job (the planner's queue or the worker's own proposals). 'Above the",
+                "holder' counts single runs above the value of the tier's holder ('Tier holders after seed noise'):",
+                "one run against a seed mean, so a run that is no better is above it about as often as not. A",
+                "description of the cycle: it ranks and promotes nothing.", "",
+                "| Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |",
+                "|---|---|---|---|---|---|---|",
+                *(f"| {x['tier']} | {x['origin']} | {x['n']} | {x['mean']:+.4f} | {x['best']:+.4f} | "
+                  + ("- | - |" if x["above"] is None else f"{x['holder_value']:+.4f} | {x['above']} |") for x in rows),
+                ""]
     if held:
         lines += ["", "## Tier holders after seed noise", "",
                   f"The configuration that holds each tier when a newcomer needs {min_seeds} seeds and a value",

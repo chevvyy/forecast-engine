@@ -466,6 +466,54 @@ def round_recipes(results: list[dict], eval_version: int | str | None = None) ->
     return out
 
 
+def round_controls(results: list[dict], eval_version: int | str | None = None, min_seeds: int = 2) -> list[dict]:
+    """A prune round against its control on ONE parent run. Display only: nothing is ranked, promoted or
+    proposed from it.
+
+    ``second_rounds`` reads a round's gain over the parent; that gain holds the extra training as well
+    as the pruning. The control is the same round without the pruning (same shape, training settings
+    and teacher, no ``sparsity``). One entry per parent run and sparsity where both the prune and the
+    control have at least ``min_seeds`` seeds on that parent: the two seed means, ``diff`` = prune mean
+    minus control mean, ``se`` = the standard error of that difference (sqrt(sd_p^2/n_p + sd_c^2/n_c),
+    sample sds), and ``adds`` = ``diff > ROUND_HELPS_Z * se``, the rule written into the control jobs
+    of 2026-12-02 before they ran. Same filters as ``second_rounds`` (parents are runs of this version
+    that did not start from another run; no structured pruning; odd parents and sparsities left out).
+    All runs on a row share the parent's weights, so a row says what pruning adds on THAT run: several
+    parents of one recipe are several rows, not one pooled test."""
+    conf = configurations(results, eval_version, min_seeds=1)
+    scratch = {r.get("id"): r for c in conf if _parent_id(c) is None for r in c["runs"]
+               if isinstance(r.get("id"), str) and _PLAIN_ID.fullmatch(r["id"])}
+    groups: dict[tuple[str, str], dict[float | None, dict]] = {}
+    for c in conf:
+        pid, first = _parent_id(c), c["runs"][0]
+        job = first.get("job") if isinstance(first.get("job"), dict) else {}
+        if pid is None or pid not in scratch or job.get("width") is not None or scratch[pid]["tier"] != c["tier"]:
+            continue
+        sp = job.get("sparsity")
+        if sp is not None and not (isinstance(sp, int | float) and not isinstance(sp, bool) and math.isfinite(sp)):
+            continue
+        this = json.loads(config_key(first))
+        this.pop("init_from", None)
+        this.pop("sparsity", None)
+        groups.setdefault((pid, json.dumps(this, sort_keys=True, default=str)), {})[None if sp is None else float(sp)] = c
+    out = []
+    for (pid, _), by_sp in groups.items():
+        ctl = by_sp.get(None)
+        if ctl is None or ctl["n"] < max(min_seeds, 2):
+            continue
+        for sp, pr in by_sp.items():
+            if sp is None or pr["n"] < max(min_seeds, 2):
+                continue
+            se = math.sqrt(pr["sd"] ** 2 / pr["n"] + ctl["sd"] ** 2 / ctl["n"])
+            diff = pr["mean"] - ctl["mean"]
+            out.append({"tier": scratch[pid]["tier"], "parent": scratch[pid], "sparsity": sp,
+                        "prune_n": pr["n"], "prune_mean": pr["mean"], "prune_sd": pr["sd"],
+                        "control_n": ctl["n"], "control_mean": ctl["mean"], "control_sd": ctl["sd"],
+                        "diff": diff, "se": se, "adds": diff > ROUND_HELPS_Z * se})
+    return sorted(out, key=lambda x: (TIERS.index(x["tier"]) if x["tier"] in TIERS else len(TIERS),
+                                      x["parent"]["id"], x["sparsity"]))
+
+
 def parse_since(text: str) -> datetime:
     """``--since``: an ISO time WITH an offset (the repository has no naive datetimes)."""
     t = datetime.fromisoformat(text)
@@ -622,6 +670,23 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
             sp = "finetune only" if q["sparsity"] is None else f"prune {q['sparsity']:g}"
             lines.append(f"| {q['tier']} | {q['recipe']} | {sp} | {q['n']} | {q['mean_after']:+.4f} | {q['sd']:.4f} "
                          f"| {q['parents_mean']:+.4f} | {q['recipe_mean']:+.4f} | {q['recipe_sd']:.4f} | {q['recipe_n']} |")
+    controls = round_controls(results, eval_version)
+    if controls:
+        lines += ["", "## Prune against its control, by parent", "",
+                  "What the pruning adds to a second round beyond the extra training: on one parent run, the",
+                  "seeds of a prune round next to the seeds of the same round without pruning (same training",
+                  "settings and teacher). Difference = prune mean minus control mean; the prune 'adds",
+                  f"something' only if it is above {ROUND_HELPS_Z:g} standard errors of that difference (rule written into",
+                  "the control jobs on 2026-12-02 before they ran). Every run on a row starts from the same",
+                  "weights: a row speaks for that parent run, not for its recipe. A measurement; nothing is",
+                  "ranked or promoted from it.", "",
+                  "| Tier | Parent run | Parent score | Round | Seeds | Prune mean | sd | Control seeds | Control mean | sd "
+                  "| Difference | se | Adds something |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        lines += [f"| {x['tier']} | {x['parent']['id']} | {x['parent']['score']:+.4f} | prune {x['sparsity']:g} "
+                  f"| {x['prune_n']} | {x['prune_mean']:+.4f} | {x['prune_sd']:.4f} | {x['control_n']} "
+                  f"| {x['control_mean']:+.4f} | {x['control_sd']:.4f} | {x['diff']:+.4f} | {x['se']:.4f} "
+                  f"| {'yes' if x['adds'] else 'no'} |" for x in controls]
     held = promoted(results, eval_version, min_seeds, z)
     if held:
         lines += ["", "## Tier holders after seed noise", "",

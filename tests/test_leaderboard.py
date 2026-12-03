@@ -11,6 +11,7 @@ from forecast.loop.leaderboard import (
     promoted,
     promotion_settings,
     render,
+    round_controls,
     round_recipes,
     second_rounds,
     since_counts,
@@ -274,3 +275,37 @@ def test_two_recipes_with_one_label_are_told_apart_on_the_round_tables():
     assert "injected" not in text and "a | b" not in text
     rows = [ln for ln in text.splitlines() if ln.startswith("| nano | trained directly;")]
     assert len(rows) == 8 and {ln.count("|") for ln in rows} == {9, 11}
+
+
+def test_a_prune_round_is_set_against_its_control_on_the_same_parent():
+    """What pruning adds beyond the extra training: prune seeds minus control seeds on ONE parent run,
+    'adds something' only above 2 standard errors of the difference (rule of the control jobs, 2026-12-02)."""
+    base = _seeds(1, [0.030, 0.032, 0.037], ver=3)                                        # r1, r2, r3
+    prune = _seeds(11, [0.0400, 0.0402, 0.0404], ver=3, init_from="r3", sparsity=0.3)      # mean 0.0402, sd 0.0002
+    ctl = _seeds(21, [0.0380, 0.0382, 0.0384], ver=3, init_from="r3")                      # mean 0.0382, sd 0.0002
+    (x,) = round_controls(base + prune + ctl, 3)
+    assert x["parent"]["id"] == "r3" and x["tier"] == "nano" and x["sparsity"] == 0.3
+    assert (x["prune_n"], x["control_n"]) == (3, 3)
+    assert math.isclose(x["prune_mean"], 0.0402) and math.isclose(x["control_mean"], 0.0382)
+    assert math.isclose(x["diff"], 0.0020) and math.isclose(x["se"], 0.0002 * math.sqrt(2 / 3)) and x["adds"]
+    text = render(base + prune + ctl, 3)
+    assert "## Prune against its control, by parent" in text
+    assert "| nano | r3 | +0.0370 | prune 0.3 | 3 | +0.0402 | 0.0002 | 3 | +0.0382 | 0.0002 | +0.0020 | 0.0002 | yes |" in text
+    # A difference inside the seeds' scatter adds nothing shown, whichever sign it has.
+    flat = _seeds(31, [0.0370, 0.0382, 0.0396], ver=3, init_from="r3", sparsity=0.5)
+    by = {x["sparsity"]: x for x in round_controls(base + prune + ctl + flat, 3)}
+    assert by[0.3]["adds"] and not by[0.5]["adds"] and by[0.5]["diff"] > 0
+    worse = _seeds(41, [0.0300, 0.0302], ver=3, init_from="r3", sparsity=0.7)
+    assert not {x["sparsity"]: x for x in round_controls(base + ctl + worse, 3)}[0.7]["adds"]
+    # One seed a side is no comparison; nor is a control with other training settings, on another
+    # parent, of another version, or a narrowed run. Without a row there is no section.
+    assert round_controls(base + prune + ctl[:1], 3) == [] and round_controls(base + prune[:1] + ctl, 3) == []
+    assert "## Prune against its control" not in render(base + prune + ctl[:1], 3)
+    assert round_controls(base + prune + _seeds(51, [0.038, 0.039], ver=3, init_from="r3", lr=0.0003), 3) == []
+    assert round_controls(base + prune + _seeds(61, [0.038, 0.039], ver=3, init_from="r2"), 3) == []
+    assert round_controls(base + prune + ctl, 2) == []
+    assert round_controls(base + ctl + _seeds(71, [0.036, 0.037], ver=3, init_from="r3", width=16), 3) == []
+    # Results are worker-written data: an odd sparsity or a parent that is no run of the version is left out.
+    bad = (_seeds(81, [0.04, 0.05], ver=3, init_from="r3", sparsity="| x |") + _seeds(84, [0.04, 0.05], ver=3, init_from="gone")
+           + _seeds(87, [0.04, 0.05], ver=3, init_from="gone", sparsity=0.3))
+    assert [x["sparsity"] for x in round_controls(base + prune + ctl + bad, 3)] == [0.3]

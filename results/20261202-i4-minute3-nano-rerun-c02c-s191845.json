@@ -1,0 +1,247 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7974,
+      0.8072
+    ],
+    [
+      0.7819,
+      0.7965
+    ],
+    [
+      0.7877,
+      0.7918
+    ],
+    [
+      0.7721,
+      0.8001
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.057,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.5705417220956424,
+      0.1162891358949653
+    ],
+    "ret": [
+      -0.7973143945670054,
+      0.42526846242186844
+    ],
+    "vol": [
+      -1.540405432075375,
+      0.12346155814615527
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-03T06:25:27+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 18.0,
+      "best_step": 5742,
+      "epochs": 23,
+      "es_pinball": 0.19078819453716278,
+      "es_seconds": 0.9,
+      "gpu_util_mean": 28.2,
+      "gpu_util_peak": 30.0,
+      "gpu_util_samples": 5,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.09,
+      "seconds": 25.9,
+      "steps": 7337,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.29666048288345337,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.08663060516119003
+      }
+    },
+    {
+      "best_epoch": 27.0,
+      "best_step": 9531,
+      "epochs": 32,
+      "es_pinball": 0.1817719042301178,
+      "es_seconds": 1.4,
+      "gpu_util_mean": 25.0,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 7,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.094,
+      "seconds": 39.9,
+      "steps": 11296,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.2748104929924011,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08510110527276993
+      }
+    },
+    {
+      "best_epoch": 12.0,
+      "best_step": 4656,
+      "epochs": 17,
+      "es_pinball": 0.18192432820796967,
+      "es_seconds": 0.8,
+      "gpu_util_mean": 29.2,
+      "gpu_util_peak": 30.0,
+      "gpu_util_samples": 4,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.098,
+      "seconds": 23.3,
+      "steps": 6596,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.3022046685218811,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.08027513325214386
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -1.845911662805647,
+      0.0649050329589578
+    ],
+    "dm_vol": [
+      -1.540405432075375,
+      0.12346155814615527
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.002521991729736328,
+    "skill_vol": 0.009862542152404785,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "1acd8ae5",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 27.1,
+    "peak": 30.0,
+    "samples": 16,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261202-i4-minute3-nano-rerun-c02c-s191845",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261202-i4-minute3-nano-rerun-c02c-s191845",
+    "kind": "distill",
+    "model": {
+      "d_model": 24,
+      "dropout": 0.3,
+      "ffn": 2,
+      "kernel": 9,
+      "lookback": 60,
+      "n_blocks": 2,
+      "patch": 16,
+      "stride": 8
+    },
+    "note": "the job of c02c (+0.0055) again, unchanged, same seed: the minute nano holder's recipe. Why: h1 to h6 were read PAIRED by seed, and the paired differences scattered as widely as different seeds do (sd 0.0013 on both tiers). Either the changed setting moved each run, or one seed does not give one result on this machine (nothing in the trainer asks for bit-repeatable GPU arithmetic) and pairing by seed buys nothing. Reading rule, written before any of i3 to i5 ran: this run's score minus the first run's. If all three differences are within 0.0002, training is repeatable for a seed and h1 to h3's differences belong to the 80-epoch schedule. Otherwise a seed does not fix a run here: later comparisons are designed unpaired, and the sd of the three differences over sqrt(2) is the re-run noise to quote next to the seed sd. Two runs with one seed are one draw on the configuration board (the first is kept), so this moves no mean and no holder; if it tops the single-run table it is a re-run of an existing draw, not a new result. Teacher n6 is in models/.",
+    "seed": 191845,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "nano",
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 1.55,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 1.48
+  },
+  "model": {
+    "d_model": 24,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 9,
+    "lookback": 60,
+    "n_blocks": 2,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 10984,
+  "onnx_bytes": 57074,
+  "onnx_max_abs_diff": 2.980232238769531e-07,
+  "params": 10984,
+  "peak_vram_gb": 0.098,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.2912251949310303,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.084002286195755,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.014020680790387126,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      -0.7973143945670054,
+      0.42526846242186844
+    ],
+    "skill": 0.0012127161026000977
+  },
+  "score": 0.005537629127502441,
+  "skill_ret": 0.0012127161026000977,
+  "skill_vol": 0.009862542152404785,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

@@ -1,0 +1,233 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7996,
+      0.7978
+    ],
+    [
+      0.7887,
+      0.7862
+    ],
+    [
+      0.7978,
+      0.7986
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.201,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      0.2068912014277893,
+      0.8360948281048703
+    ],
+    "ret": [
+      1.0628137170247416,
+      0.28786643769232434
+    ],
+    "vol": [
+      -1.255086514442535,
+      0.2094473554021009
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-03T06:35:43+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 2.0,
+      "best_step": 738,
+      "epochs": 7,
+      "es_pinball": 0.23317326605319977,
+      "es_seconds": 5.2,
+      "gpu_util_mean": 98.0,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 12,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 1.244,
+      "seconds": 63.4,
+      "steps": 2583,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.3029721975326538,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.1741783171892166
+      }
+    },
+    {
+      "best_epoch": 1.0,
+      "best_step": 410,
+      "epochs": 6,
+      "es_pinball": 0.24085700511932373,
+      "es_seconds": 5.2,
+      "gpu_util_mean": 76.6,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 12,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 1.256,
+      "seconds": 60.7,
+      "steps": 2460,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.31396201252937317,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.18358784914016724
+      }
+    },
+    {
+      "best_epoch": 1.0,
+      "best_step": 451,
+      "epochs": 6,
+      "es_pinball": 0.24454164505004883,
+      "es_seconds": 5.7,
+      "gpu_util_mean": 94.7,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 13,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 1.269,
+      "seconds": 66.8,
+      "steps": 2706,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.28756847977638245,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17949387431144714
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      1.0628137170247416,
+      0.28786643769232434
+    ],
+    "dm_vol": [
+      -1.255086514442535,
+      0.2094473554021009
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": -0.0027428865432739258,
+    "skill_vol": 0.0034953951835632324,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "909ea919",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 89.9,
+    "peak": 98.0,
+    "samples": 37,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261202-i7-v3-mid-finetune-q3-s12",
+  "job": {
+    "attempts": 1,
+    "id": "20261202-i7-v3-mid-finetune-q3-s12",
+    "init_from": "20261130-q3-v3-mid-holder-s13",
+    "kind": "prune",
+    "note": "the finetune-only control (v6 / v7 / u3's job: the 30% round without the pruning) on q3 (+0.0008), one of the three seeds of the daily mid holder's recipe that have a prune and no control. With h7 and h8 the 30% round reads 'helps' over all 6 parents (+0.0014, se 0.0005); the control has 3 parents (-0.0002, se 0.0010), too wide to say the gain is the pruning. i6 to i8 make it 6. Reading rule, written before any of them ran: on the board's 'Second round by parent', the control's mean gain over the six parents above 2 standard errors or not; and, parent by parent, prune gain minus control gain over the six, 'the pruning adds something on mid' only if the mean of those six differences is above 2 standard errors of them. Whichever it is gets logged. A control is no champion candidate. Parent only in artifacts/ on pc-5070ti; teacher n1 in models/.",
+    "seed": 12,
+    "teacher": "20261129-n1-v3-mid-k9-batch2048-lr0003-s12",
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003,
+      "max_epochs": 15
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "prune",
+  "minutes": 3.59,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.06,
+    "teacher": 0.32,
+    "train": 3.18
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 63454,
+  "onnx_bytes": 270333,
+  "onnx_max_abs_diff": 2.384185791015625e-07,
+  "params": 63454,
+  "peak_vram_gb": 1.269,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30145126581192017,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1790952980518341,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.007312903834680452,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -2.051215001320388,
+      0.04024601364172902
+    ],
+    "skill": 0.006624102592468262
+  },
+  "score": 0.0003762543201446533,
+  "skill_ret": -0.0027428865432739258,
+  "skill_vol": 0.0034953951835632324,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 15,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

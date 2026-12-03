@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 163 tests (since 2026-12-03 09:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 165 tests (since 2026-12-03 13:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -308,6 +308,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    pc-5070ti.
    Nothing removed 2026-12-03 09:10 (no champion, runner-up or holder changed). Teachers of the jobs
    queued then (m1 to m6): n6 (m1 to m4, minute) and n1 (m5, m6), both in `models/`; no parent.
+   Nothing removed 2026-12-03 13:10 (no champion, runner-up or holder changed). Teacher of the jobs
+   queued then (o1 to o4; the letter n was skipped, n1 / n2 name the mid teacher and holder): n1, in
+   `models/`; no parent.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1445,20 +1448,39 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (m) [ ] **next code item, the loop's own suggestion** (2026-12-03 09:10; nothing else is open
-      that the loop can do alone). Found while testing item l: `leaderboard.champions` and
-      `configurations` call `math.isfinite(r.get("score", nan))`, which RAISES TypeError when a
-      result's `score` is text (and takes a bool as 1.0). Results are worker-written files and the
-      worker's `propose` reads every one through these functions, so a single malformed result
-      file would make every worker iteration fail before a job ("alive but failing") and break
-      the board. No such file exists (0 of the 2682 result files on 2026-12-03). Give the module one typed reader
-      (`_score(r)`: a finite int / float that is not a bool, else None), use it wherever a score
-      is read for ranking, and test that a result with a text, bool, list or missing score is
-      left out everywhere and nothing raises. This touches `champions`, which the worker and
-      serving use: the test must show that every board and `champions` are unchanged on the real
-      results (same champions, holders and text before and after), full CPU dry run of the
-      worker. No evaluation change, no version bump (a score that is not a number never was a
-      score). FIRST read m1 to m6 by the rules in their notes.
+      (n) [ ] **next code item, the loop's own suggestion** (2026-12-03 13:10; nothing else is open
+      that the loop can do alone). Item m made the SCORE safe to read; the other fields of a result
+      are read the same trusting way in places. Known ones: `leaderboard.render`'s run rows index
+      `r['skill_ret']`, `r['dm']['all'][1]`, `r['params']`, `r['onnx_bytes']` (a finished result
+      without one of them raises KeyError and no board is written: the planner's problem, not the
+      worker's), and `configurations` reads `runs[0]["tier"]`. Not known: whether `worker.propose`,
+      `recipe`, `rerun` and `runnable` can raise on a result or job field of the wrong type (they
+      were written field by field 'from worker-written data', but never tested as a whole). Write
+      ONE test that takes a small set of good results, replaces each field of one result in turn
+      (top level, `job`, `model`, `train`, `dm`) by text, a bool, a list, null and a missing key,
+      and asserts that `champions`, `promoted`, `render`, `cards.card`, `health`'s checks and
+      `worker.propose` neither raise nor change what they say about the OTHER results. Fix what it
+      finds, smallest change first; the worker's path before the boards'. Same condition as item m:
+      boards, champions and holders unchanged on the real results, full CPU dry run of the worker.
+      No evaluation change, no version bump. FIRST read o1 to o4 by the rule in their notes.
+      (m) [x] a result whose score is not a number is left out wherever a score ranks (done
+      2026-12-03 13:10): `leaderboard._score` (a finite int / float that is not a bool, else None;
+      an integer too large for a float is None too) is the one reader in `champions`,
+      `configurations` (and so `lineage_values`, `promoted`, the round tables, cards and serving),
+      `since_table` and the top-run tables of `render`. `champions` also skips a tier that is not a
+      string (a list is not hashable), and `load_results` a file whose JSON is not an object. 2 new
+      tests (165, 25 leakage), both failing on the code before: `tests/test_leaderboard.py` (text,
+      bool, list, object, null, missing, infinite, NaN and oversized scores: every function gives
+      what it gives without them, the board below its head is the same text) and
+      `tests/test_loop.py` (`worker.step` on synthetic data with a real git remote: seven malformed
+      result files arrive from another clone, the worker proposes and runs its next two jobs, the
+      champion stays). ruff clean. On the 2702 real result files the text of every board (versions
+      1 to 4 and minute-1 to minute-3, with and without `--since`), champions, holders (value,
+      margin, challengers), configurations and lineage values are identical before and after. No
+      job path, evaluation, version or dependency change. Left as it was, on purpose: the head
+      line counts such a file as a finished result (it counts files), and a run with a numeric
+      score and a tier that is no name stays a configuration of its own that no table lists.
+      m1 to m6 are read in the log row of 2026-12-03 13:10 (both nulls by their rules).
       (l) [x] the runs since the last cycle as a table on the board (done 2026-12-03 09:10):
       `leaderboard.since_table` and, only with `--since`, the section "Finished runs since <time>"
       directly above "Champions": per tier and `job.origin` (`planner` / `worker`; anything else

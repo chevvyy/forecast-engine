@@ -1,0 +1,31 @@
+id: 20261203-o4-v3-mid-k51-ffn2-s13
+tier: mid
+kind: distill
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 51
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  batch_size: 2048
+  lr: 0.0003
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+seed: 13
+note: 'targeted variation: the daily mid holder''s recipe (n2''s: d_model 64, kernel 25, ffn
+  2, lookback 256, 3 blocks, batch 2048, lr 0.0003, teacher n1) with kernel 51 and ffn 2,
+  seed 13. Why: the control for o1 / o2: the worker''s one run of kernel 51 with ffn 2 (20261202-182435-pc-5070ti-69a1)
+  scored +0.0038, so if kernel 51 matters at all it should show here too, and o1 / o2 against
+  o3 / o4 on the same seeds is ffn 1 against ffn 2 at kernel 51. Reading rule, written before
+  any of o1 to o4 ran: each of the two configurations then has 3 seeds (the worker''s run
+  and seeds 12 and 13) and the board''s holder table decides by its usual rule; against the
+  holder''s 6 seeds the margin for 3 seeds is about 0.0024, so a seed mean above about +0.0045
+  takes the tier. The worker''s run was picked because it scored high and is part of the mean,
+  so the mean flatters the configuration; nothing is claimed from the two new seeds alone.
+  A configuration listed ''inside the margin'' is not shown to be better and gets no more
+  seeds from this question; an order kernel 51 > 25 or ffn 1 > 2 inside the margin is not
+  a finding. Teacher n1 (20261129) is in models/.'
+origin: planner

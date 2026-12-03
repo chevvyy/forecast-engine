@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 158 tests (since 2026-12-02 21:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 161 tests (since 2026-12-03 01:10), none skipped.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -105,6 +105,17 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      student taught by one of the teachers, seed means, the tier's margin).
    - `jobs/running/*.yaml` whose worker has pushed newer results, or older than 3 h: move back to
      `queued/` (delete worker-invented ones, `origin: worker`).
+     Since 2026-12-03 01:10 `health` has one more finding there and two notes. Finding: a claim older
+     than 3 times its job's budget (`max_minutes` of the job or its tier: 45 min nano, 90 min mid) but
+     not yet 3 h: "over 3 times its budget ..., no heartbeat since: the machine stopped or the job
+     hangs". Nothing to move yet; write it in the log row. It does not say which of the two, because
+     the branch does not know: a worker writes no heartbeat inside a job. Notes (`check_history`, from
+     the commit subjects of the last 7 days): how many times each worker "went silent in the middle
+     of a claim" (its next commit came later than 3 budgets after the claim) and how many claims it
+     dropped and was back for sooner (a restart or a recovered crash). Quote the count under Needs Dev
+     when a silence is reported; it is a count, not a diagnosis. **The planner's clone is shallow (50
+     commits):** run `git fetch --shallow-since=<8 days ago> origin loop` before `health`, or the note
+     says "in the n h of history in this shallow clone" and the count is not a week's.
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
      (`worker.busy` in `configs/loop.yaml`: 4 GB of its memory taken by other programs, or 30%
      utilisation in each of three readings between jobs) and the worker runs nano jobs only. Not a
@@ -274,6 +285,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Removed 2026-12-02 21:10: 3a81 (minute large, third now and no longer a holder's run; in the branch
    history and in `artifacts/` on pc-5070ti). Teacher of the jobs queued then (j1 to j3): n3, only in
    `artifacts/` on pc-5070ti. i1 to i8 are still queued (the worker went silent before running one).
+   Nothing removed 2026-12-03 01:10 (no champion, runner-up or holder changed). Parents of the jobs
+   queued then (k3 to k5): 5206, j1, j2 (the three seeds of the large ffn 1 recipe) and teacher n3,
+   all only in `artifacts/` on pc-5070ti; k1, k2 need teacher n1 (in `models/`).
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1411,19 +1425,30 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (j) [ ] **next code item, the loop's own suggestion** (2026-12-02 21:10; nothing else is open
-      that the loop can do alone). FIRST read what is still unread: i3 to i5 (does a seed fix a run
-      on pc-5070ti? if not, say so in `jobs/README.md` and stop writing reading rules that pair by
-      seed), i6 to i8 on the new "minus finetune only" row (six mid parents), i1 / i2, j1 to j3.
-      Then: twice now (2026-12-02 04:07 UTC and 2026-12-03 00:22 UTC) pc-5070ti went silent between
-      a claim and its result, and the branch cannot tell a machine that is off or asleep from a job
-      that hangs: `worker.pulse` only runs between jobs. Make `health` say what the branch does
-      know: for a claim in `jobs/running/` older than 3 times the tier's `max_minutes`, "claimed x
-      h ago, no heartbeat since: the machine stopped or the job hangs" as its own finding next to
-      the 3-hour one, and how many times that worker has gone silent mid-claim in the last 7 days
-      (from the commit times of claims without a result). Read-only, no worker change: a heartbeat
-      from inside a running job would mean git commands beside a training process and is not worth
-      the risk without Dev saying the silences are not just the PC sleeping.
+      (k) [ ] **next code item, the loop's own suggestion** (2026-12-03 01:10; nothing else is open
+      that the loop can do alone). i3 to i5 showed that one seed gives one result on pc-5070ti, to
+      the last digit. So a job that repeats a finished run's configuration AND seed buys nothing but
+      GPU time. First look whether `worker.rerun` / `propose` or a planner job can produce one (the
+      worker draws seeds at random; planner jobs name them by hand); if it can, make `health` name
+      queued jobs that are an exact repeat of a finished run of the version (same `config_key`,
+      same seed) as a finding, read-only, with a test. If it cannot happen, write that here in one
+      line and tick the item without code. FIRST read k1 to k5 by the rules in their notes.
+      (j) [x] `health` says what the branch knows about a silence in the middle of a claim (done
+      2026-12-03 01:10). `check_running`: a claim older than `OVERDUE_BUDGETS` (3) times its job's
+      budget and younger than the 3-hour limit is a finding of its own ("no heartbeat since: the
+      machine stopped or the job hangs", or "its heartbeat is newer ... not running this job").
+      `check_history` / `broken_claims` / `git_history`: from the commit subjects of the last 7
+      days, per worker, the claims whose next commit by that worker came later than 3 budgets
+      ("went silent in the middle of a claim n time(s)") and those dropped and picked up sooner; as
+      notes, never findings. Subjects are worker-written: matched against two fixed patterns,
+      nothing else is read from them. Read-only; no worker, job path, evaluation, version or
+      dependency change. 3 new tests (161, 25 leakage), ruff clean. On the real branch: pc-5070ti
+      went silent mid-claim twice in 7 days (a163, 2026-12-02 04:07 UTC, 4.4 h; i1, 2026-12-03
+      00:22 UTC, 5.7 h) and dropped one claim for a minute on 2026-12-01 (a restart). Both silences
+      began in the evening, Denver time (21:07 and 17:22), and ended in the night (01:29 and
+      23:06): that is all the branch shows.
+      The reading part: i3 to i5 reproduced their first runs exactly (see `jobs/README.md`, 'Seeds');
+      i6 to i8, i1 / i2 and j1 to j3 are read in the log row of 2026-12-03 01:10.
       (i) [x] the prune round against its control over a recipe's common parents (done 2026-12-02
       21:10): `leaderboard.round_pairs` and one more row per prune round on "Second round by
       parent", "prune x minus finetune only | n common parents": per parent that has both rounds,

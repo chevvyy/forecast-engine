@@ -1,0 +1,25 @@
+id: 20261203-k1-v3-mid-drop03-s13
+tier: mid
+kind: distill
+model:
+  d_model: 64
+  dropout: 0.3
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  lr: 0.0003
+  batch_size: 2048
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+seed: 13
+note: 'seed 13 of the daily mid holder''s recipe with dropout 0.3 instead of 0.2 (9dc0 +0.0052,
+  i1 +0.0044, i2 +0.0019: +0.0039 over 3, sd 0.0017). It is inside the holder''s margin (+0.0021
+  over 6, margin 0.0021): not shown to be better. k1 and k2 make it 5 seeds, which narrows the
+  margin from this side. Reading rule, written before either ran: the mean over the 5 seeds
+  on ''Configurations by seed mean'' and the board''s holder table, by the usual promotion rule;
+  if it is still inside the margin the row says ''not shown to be better'' again and no more
+  seeds are queued for it. Teacher n1 is in models/.'
+origin: planner

@@ -46,3 +46,12 @@ min_vram_gb: 2                  # skip on machines with less free VRAM right now
 
 Artifacts of non-champion runs stay on the machine that trained them (`artifacts/`, git-ignored).
 A run that becomes its tier's champion has its fold checkpoints and ONNX file committed to `models/<id>/`.
+
+## Seeds
+
+A job with a seed is a repeatable run on the machine that ran it: on 2026-12-03 three minute nano jobs
+(i3 to i5) were run again on pc-5070ti, unchanged and with their first seeds, and each gave its first
+run's losses to the last recorded digit. So two runs that differ in one setting and share a seed differ
+because of that setting (plus whatever the setting does to the random stream), and running the same job
+with the same seed again buys nothing. Measured on one machine, one tier and one track; not checked
+across machines or on the large tier.

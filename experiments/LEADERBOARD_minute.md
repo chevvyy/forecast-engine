@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 106 finished runs in 75 configurations. All versions: 2633 runs recorded, 1065 failed, 1446 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T00:10+00:00: 2 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 109 finished runs in 75 configurations. All versions: 2644 runs recorded, 1065 failed, 1454 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T04:20+00:00: 3 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -46,7 +46,7 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | nano | 20261201-230046-pc-5070ti-d4b0 | +0.0056 | +0.0007 | +0.0106 | har_tod_scaled / gbdt | 0.199 | 15,688 | 74 | 0.063 | 0.106 |
 | nano | 20261202-g4-minute3-nano-finetune-c02c-s13 | +0.0056 | +0.0016 | +0.0096 | har_tod_scaled / gbdt | 0.121 | 10,984 | 56 | 0.065 | 0.098 |
 | nano | 20261129-235948-pc-5070ti-c02c | +0.0055 | +0.0012 | +0.0099 | har_tod_scaled / gbdt | 0.116 | 10,984 | 56 | 0.062 | 0.097 |
-| nano | 20261130-041233-pc-5070ti-0328 | +0.0054 | +0.0013 | +0.0096 | har_tod_scaled / gbdt | 0.119 | 8,320 | 42 | 0.075 | 0.095 |
+| nano | 20261202-i4-minute3-nano-rerun-c02c-s191845 | +0.0055 | +0.0012 | +0.0099 | har_tod_scaled / gbdt | 0.116 | 10,984 | 56 | 0.057 | 0.098 |
 
 ## Top mid runs
 

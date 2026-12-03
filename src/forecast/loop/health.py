@@ -14,6 +14,7 @@ it, is in the runbook's step 2; this module only finds them.
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 import subprocess
@@ -434,6 +435,77 @@ def check_queued(repo: Path, results: list[dict], versions: dict[str, object]) -
     return finds
 
 
+def _trains(tier: object, model: object, train: object, job: dict) -> str | None:
+    """What a job trains and with which seed, as one comparable string; None if it cannot be said. A job
+    that starts from another run (``init_from``) has that run's shape whatever its ``model`` says, so the
+    shape is left out for it. ``kind`` is a label (jobs/README.md) and is left out, like ``note``."""
+    if not isinstance(tier, str) or not isinstance(train, dict):
+        return None
+    if job.get("init_from") is None and not isinstance(model, dict):
+        return None
+    try:
+        seed = int(job.get("seed", 1337))
+    except (TypeError, ValueError):
+        return None
+    return json.dumps({"tier": tier, "model": None if job.get("init_from") is not None else model, "train": train,
+                       "seed": seed, **{k: job.get(k) for k in ("teacher", "init_from", "sparsity", "width")}},
+                      sort_keys=True, default=str)
+
+
+def check_repeats(repo: Path, results: list[dict], versions: dict[str, object]) -> list[str]:
+    """A queued training job that is a finished run of its evaluation version over again: same tier,
+    shape, training settings, teacher, parent, sparsity / width AND seed. A seed fixes a run (jobs/README.md,
+    'Seeds'; measured 2026-12-03), so such a job returns that run's numbers for its GPU minutes. The
+    worker's own proposals are redrawn when they repeat a result (``worker.propose``); a job written by
+    hand is not checked by anything else. The queued job is filled in from its track's tier preset and
+    train defaults, the finished run is taken as it recorded itself (``model`` / ``train`` of the result).
+    Two queued jobs that are each other's repeat are named too. Measurements (``quantize``,
+    ``ensemble``) are left alone: one is repeated on purpose when its int8 file is wanted. A job or
+    result that cannot be read this way is skipped, never guessed at."""
+    cfgs = {}
+    for p in sorted((repo / "configs").glob("loop*.yaml")):
+        cfg = yaml.safe_load(p.read_text(encoding="utf-8"))
+        if isinstance(cfg, dict) and isinstance(cfg.get("tiers"), dict) and isinstance(cfg.get("train"), dict):
+            cfgs[p.stem] = cfg
+    ran: dict[object, dict[str, str]] = {}
+    for r in sorted(results, key=lambda r: str(r.get("finished", ""))):
+        job = r.get("job")
+        if r.get("status") != "ok" or not isinstance(job, dict) or not isinstance(r.get("id"), str):
+            continue
+        key = _trains(r.get("tier"), r.get("model"), r.get("train"), job)
+        if key is not None:
+            ran.setdefault(r.get("eval_version", 1), {}).setdefault(key, r["id"])
+    finds = []
+    seen: dict[tuple[str, str], str] = {}
+    for p, job in _jobs(repo / "jobs" / "queued"):
+        track = job.get("config") or "loop"
+        if not isinstance(track, str) or track not in versions or track not in cfgs:
+            continue
+        if job.get("quantize") is not None or job.get("ensemble") is not None:
+            continue
+        tier = cfgs[track]["tiers"].get(job.get("tier")) if isinstance(job.get("tier"), str) else None
+        if not isinstance(tier, dict) or not isinstance(tier.get("model"), dict):
+            continue
+        if any(job.get(k) is not None and not isinstance(job.get(k), dict) for k in ("model", "train")):
+            continue
+        key = _trains(job["tier"], {**tier["model"], **(job.get("model") or {})},
+                      {**cfgs[track]["train"], **(job.get("train") or {})}, job)
+        if key is None:
+            continue
+        seed = int(job.get("seed", 1337))
+        first = ran.get(versions[track], {}).get(key)
+        if first is not None:
+            finds.append(f"queued: {p.name} repeats the finished run {_text(first, 80)} of {track} {versions[track]} "
+                         f"(same configuration and seed {seed}): a seed fixes a run, so it would return that "
+                         f"run's numbers")
+        elif (track, key) in seen:
+            finds.append(f"queued: {p.name} repeats the queued job {seen[(track, key)]} (same configuration and "
+                         f"seed {seed}): one of the two is enough")
+        else:
+            seen[(track, key)] = p.name
+    return finds
+
+
 def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
            history=git_history) -> tuple[list[str], list[str]]:
     """(findings, notes) for the whole repository."""
@@ -453,6 +525,7 @@ def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
                      f"{done.get('error', 0)} failed")
     finds += check_running(repo, results, now, claimed)
     finds += check_queued(repo, results, versions)
+    finds += check_repeats(repo, results, versions)
     notes += check_history(repo, now, history)
     return finds, notes
 

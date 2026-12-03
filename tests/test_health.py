@@ -272,3 +272,50 @@ def test_the_history_is_read_from_git_and_a_folder_that_is_no_checkout_has_none(
     (repo / "sub").mkdir()
     assert health.git_history(repo / "sub", datetime.now(UTC) - timedelta(days=1)) == ([], None)
     assert health.broken_claims(commits, datetime.now(UTC), lambda jid: 45.0) == []
+
+
+def test_a_queued_job_that_is_a_finished_run_again_with_its_seed_is_a_finding(tmp_path):
+    preset = {"d_model": 16, "kernel": 9, "lookback": 64}
+    train = {"lr": 0.001, "batch_size": 512}
+
+    def ran(i, model=None, tr=None, **job):   # a finished run as it records itself: presets and defaults filled in
+        return _result(i, model={**preset, **(model or {})}, train={**train, **(tr or {})}, job={"id": i, **job})
+
+    results = [ran("first", seed=11, teacher="t", kind="distill"),
+               ran("pruned", model={"d_model": 99}, tr={"lr": 0.0003}, seed=12, init_from="first", sparsity=0.3),
+               ran("noseed"),                                                   # no seed is seed 1337
+               ran("failed", seed=14, status="x") | {"status": "error"},
+               ran("old", seed=15) | {"eval_version": 2},
+               ran("minute", seed=16) | {"eval_version": "minute-3"},
+               ran("odd", seed="eleven"), {"id": "junk", "status": "ok", "eval_version": 3, "job": "rm -rf"}]
+    queued = [
+        {"id": "q-same", "tier": "nano", "kind": "train", "seed": 11, "teacher": "t", "note": "another label and note"},
+        {"id": "q-written-out", "tier": "nano", "seed": 11, "teacher": "t", "model": {"kernel": 9}, "train": {"lr": 0.001}},
+        {"id": "q-prune", "tier": "nano", "seed": 12, "init_from": "first", "sparsity": 0.3, "train": {"lr": 0.0003},
+         "model": {"d_model": 1}},                                              # a prune has its parent's shape
+        {"id": "q-default-seed", "tier": "nano", "seed": 1337},
+        {"id": "q-new-seed", "tier": "nano", "seed": 13, "teacher": "t"},
+        {"id": "q-new-seed2", "tier": "nano", "seed": 13, "teacher": "t"},
+        {"id": "q-other-teacher", "tier": "nano", "seed": 11, "teacher": "first"},
+        {"id": "q-other-shape", "tier": "nano", "seed": 11, "teacher": "t", "model": {"kernel": 15}},
+        {"id": "q-other-sparsity", "tier": "nano", "seed": 12, "init_from": "first", "sparsity": 0.5, "train": {"lr": 0.0003}},
+        {"id": "q-after-failure", "tier": "nano", "seed": 14},                  # the first try failed: not a repeat
+        {"id": "q-other-version", "tier": "nano", "seed": 15},
+        {"id": "q-other-track", "tier": "nano", "seed": 16},                    # that seed ran on the minute track
+        {"id": "q-measure", "tier": "nano", "seed": 11, "teacher": "t", "quantize": "static", "init_from": "first"},
+        {"id": "q-unreadable", "tier": "nano", "seed": 11, "teacher": "t", "model": "big"},
+        {"id": "q-no-tier", "seed": 11, "teacher": "t"},
+    ]
+    repo = _repo(tmp_path, results=results, queued=queued)
+    for name, ver in (("loop", 3), ("loop_minute", "minute-3")):
+        (repo / "configs" / f"{name}.yaml").write_text(yaml.safe_dump(
+            {"eval": {"version": ver}, "train": train, "tiers": {"nano": {"max_minutes": 15, "model": preset}}}))
+    finds = [f for f in _report(repo)[0] if "repeats" in f]
+    assert len(finds) == 5
+    for name, first, seed in (("q-same", "first", 11), ("q-written-out", "first", 11), ("q-prune", "pruned", 12),
+                              ("q-default-seed", "noseed", 1337)):
+        assert any(f"{name}.yaml repeats the finished run {first} of loop 3" in f and f"seed {seed})" in f for f in finds)
+    assert any("q-new-seed2.yaml repeats the queued job q-new-seed.yaml" in f for f in finds)
+    # a track whose config has no presets cannot be compared: nothing is guessed
+    (repo / "configs" / "loop.yaml").write_text(yaml.safe_dump({"eval": {"version": 3}}))
+    assert not [f for f in _report(repo)[0] if "repeats" in f]

@@ -1,0 +1,31 @@
+id: 20261203-m2-minute3-large-ffn2-s12
+tier: large
+config: loop_minute
+kind: distill
+model:
+  d_model: 256
+  dropout: 0.2
+  ffn: 2
+  kernel: 51
+  lookback: 120
+  n_blocks: 4
+  patch: 16
+  stride: 8
+train:
+  batch_size: 2048
+teacher: 20261129-n6-minute3-mid-s11
+seed: 12
+note: 'targeted variation: the minute large holder''s recipe (601a''s: d_model 256, kernel
+  51, lookback 120, patch 16, batch 2048, teacher n6; -0.0025 over 3 seeds, below the baseline)
+  with ffn 2 instead of 4 and nothing else changed, seed 12. Why: every minute large shape
+  tried is below its baseline while the mid tier (d_model 64) is above it, and on the daily
+  track ffn 1 was as good as ffn 2 at two thirds of the memory; the worker''s one ffn 2 run
+  (7533, -0.0022) also changed weight decay, so it does not answer this. m1, m2 are ffn 2
+  and m3, m4 ffn 1, seeds 11 and 12 each. Reading rule, written before any of m1 to m4 ran:
+  per ffn value, the mean of its two seeds against the holder''s -0.0025 and the holder table''s
+  margin 0.0036. At or above +0.0011 (holder plus margin): a third seed is queued and the
+  board''s holder table decides by the usual rule. Below that: not shown to be different,
+  a null, no more seeds; an order ffn 4 < 2 < 1 inside the margin is not a finding. The tier
+  is ''above its baseline'' only by runbook rule 4 (three seeds), never from these two. Teacher
+  n6 is in models/.'
+origin: planner

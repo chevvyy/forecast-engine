@@ -23,7 +23,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 162 tests (since 2026-12-03 05:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 163 tests (since 2026-12-03 09:10), none skipped.
+   Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
+   KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -177,6 +179,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    rule fixed before the first of them (`leaderboard.ENSEMBLE_HELPS`, ADR-0011): 'helps' = above the
    mean member by at least 0.002 (nano, mid) / 0.001 (large) and not below the best member. The gain
    over the mean member is never negative, so never report its sign as a finding.
+   Since 2026-12-03 09:10 a board made with `--since` has the section "Finished runs since <time>"
+   above "Champions" (`leaderboard.since_table`): per tier and job origin (planner / worker) the
+   runs, mean and best score, and how many single runs are above the holder's value. Copy the row's
+   "what the worker invented" from it instead of tabulating by hand. One run above a holder's seed
+   mean is expected by luck about half the time when nothing is better: it is no finding.
    Result cards (since 2026-11-30 21:15): `python -m forecast.loop.cards` and `--config loop_minute`
    rewrite `experiments/cards/<run id>.md` for the current champions of each track; commit them with
    the boards. A card of a run that is no longer champion stays as it was written (it is the record of
@@ -299,6 +306,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-03 05:10 (no champion, runner-up or holder changed). Parents of the jobs
    queued then (l1 to l3): 5206, j1, j2 again; teacher n3 for l1 to l5; all only in `artifacts/` on
    pc-5070ti.
+   Nothing removed 2026-12-03 09:10 (no champion, runner-up or holder changed). Teachers of the jobs
+   queued then (m1 to m6): n6 (m1 to m4, minute) and n1 (m5, m6), both in `models/`; no parent.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1436,15 +1445,36 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (l) [ ] **next code item, the loop's own suggestion** (2026-12-03 05:10; nothing else is open
-      that the loop can do alone). Every cycle the planner tabulates by hand what the worker
-      invented since the last row (this cycle: 19 jobs, by tier and kind, none near a champion).
-      Put it on the board under the `--since` line, only when `--since` is given: per tier and
-      `job.origin` (planner / worker) the number of finished runs, their mean and best score, and
-      how many are above the tier holder's value. Display only (`leaderboard.since_table`), typed
-      finite numbers only, a test; no evaluation change, no version bump. The worker imports the
-      module, so it restarts once: CPU dry run of the worker first. FIRST read l1 to l5 by the
-      rules in their notes.
+      (m) [ ] **next code item, the loop's own suggestion** (2026-12-03 09:10; nothing else is open
+      that the loop can do alone). Found while testing item l: `leaderboard.champions` and
+      `configurations` call `math.isfinite(r.get("score", nan))`, which RAISES TypeError when a
+      result's `score` is text (and takes a bool as 1.0). Results are worker-written files and the
+      worker's `propose` reads every one through these functions, so a single malformed result
+      file would make every worker iteration fail before a job ("alive but failing") and break
+      the board. No such file exists (0 of the 2682 result files on 2026-12-03). Give the module one typed reader
+      (`_score(r)`: a finite int / float that is not a bool, else None), use it wherever a score
+      is read for ranking, and test that a result with a text, bool, list or missing score is
+      left out everywhere and nothing raises. This touches `champions`, which the worker and
+      serving use: the test must show that every board and `champions` are unchanged on the real
+      results (same champions, holders and text before and after), full CPU dry run of the
+      worker. No evaluation change, no version bump (a score that is not a number never was a
+      score). FIRST read m1 to m6 by the rules in their notes.
+      (l) [x] the runs since the last cycle as a table on the board (done 2026-12-03 09:10):
+      `leaderboard.since_table` and, only with `--since`, the section "Finished runs since <time>"
+      directly above "Champions": per tier and `job.origin` (`planner` / `worker`; anything else
+      or none is `other` and the text is never printed) the number of finished runs, their mean
+      and best score, the tier holder's value and how many single runs are above it. Counted like
+      `since_counts` (status ok, a `finished` with an offset), and only a known tier with a finite
+      number as score (not a bool, not text). Display only: `promoted` is computed as before and
+      handed in; `champions`, `lineage_values` and the worker's proposals do not read it, and the
+      board below "Champions" is the same text with and without `--since` (asserted). 1 new test
+      (163, 25 leakage), ruff clean; CPU dry run of the worker on synthetic data (it imports this
+      module): 3 jobs, the section rendered. No job path, evaluation, version or dependency
+      change. On the real results the daily table adds up to the head line (13 = 2 + 3 + 5 + 3).
+      Read 'Above the holder' as a description: one run against a seed mean (this cycle: 1 of 5
+      planner runs in large, the control l3 at +0.0059, a second training round on one parent and
+      no candidate; 1 of 1 in minute large, -0.0022 against a holder at -0.0025).
+      l1 to l5 are read in the log row of 2026-12-03 09:10.
       (k) [x] `health` names a queued job that is a finished run over again (done 2026-12-03 05:10).
       The look first: the worker cannot make one except by a one-in-a-million draw (`propose`
       redraws a mutation, distil or prune whose `signature` with seed already has a result, and a

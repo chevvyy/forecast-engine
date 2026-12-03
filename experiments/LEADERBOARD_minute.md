@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 113 finished runs in 79 configurations. All versions: 2668 runs recorded, 1065 failed, 1474 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T08:24+00:00: 4 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 114 finished runs in 80 configurations. All versions: 2682 runs recorded, 1065 failed, 1487 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T12:20+00:00: 1 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -8,6 +8,17 @@ is therefore scored against (candidates are fixed per evaluation version: see th
 versions in loop/PLANNER.md).
 Every run in this table was selected on the same validation folds, so the best score is
 biased upward by the number of runs tried; only the final holdout settles it.
+
+## Finished runs since 2026-12-03T12:20+00:00
+
+By tier and by who wrote the job (the planner's queue or the worker's own proposals). 'Above the
+holder' counts single runs above the value of the tier's holder ('Tier holders after seed noise'):
+one run against a seed mean, so a run that is no better is above it about as often as not. A
+description of the cycle: it ranks and promotes nothing.
+
+| Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |
+|---|---|---|---|---|---|---|
+| large | worker | 1 | -0.0022 | -0.0022 | -0.0025 | 1 |
 
 ## Champions
 
@@ -69,6 +80,7 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 |---|---|---|---|---|---|---|---|---|---|---|
 | large | 20261203-000621-pc-5070ti-601a | -0.0009 | +0.0018 | -0.0036 | har_tod_scaled / gbdt | 0.846 | 2,217,512 | 8682 | 1.133 | 1.053 |
 | large | 20261203-001934-pc-5070ti-a810 | -0.0018 | -0.0019 | -0.0016 | har_tod_scaled / gbdt | 0.529 | 2,217,512 | 8682 | 1.152 | 1.053 |
+| large | 20261203-152815-pc-5070ti-7533 | -0.0022 | -0.0001 | -0.0044 | har_tod_scaled / gbdt | 0.710 | 1,166,888 | 4578 | 0.766 | 1.594 |
 | large | 20261203-121653-pc-5070ti-c022 | -0.0023 | -0.0019 | -0.0026 | har_tod_scaled / gbdt | 0.545 | 2,217,512 | 8682 | 0.839 | 0.793 |
 | large | 20261130-025549-pc-5070ti-3a81 | -0.0046 | -0.0026 | -0.0066 | har_tod_scaled / gbdt | 0.278 | 2,199,080 | 8610 | 2.428 | 1.523 |
 | large | 20261203-000904-pc-5070ti-de93 | -0.0050 | -0.0045 | -0.0056 | har_tod_scaled / gbdt | 0.086 | 2,217,512 | 8682 | 1.169 | 1.053 |
@@ -76,7 +88,6 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | large | 20261201-073625-pc-5070ti-d326 | -0.0051 | -0.0001 | -0.0100 | har_tod_scaled / gbdt | 0.455 | 2,199,080 | 8610 | 2.184 | 1.523 |
 | large | 20261202-111048-pc-5070ti-51b2 | -0.0053 | +0.0013 | -0.0120 | har_tod_scaled / gbdt | 0.553 | 2,172,456 | 8506 | 1.438 | 1.524 |
 | large | 20261201-234044-pc-5070ti-3da9 | -0.0054 | -0.0016 | -0.0092 | har_tod_scaled / gbdt | 0.266 | 2,217,512 | 8682 | 1.017 | 0.786 |
-| large | 20261203-115510-pc-5070ti-2ef6 | -0.0058 | -0.0013 | -0.0103 | har_tod_scaled / gbdt | 0.159 | 2,217,512 | 8682 | 0.75 | 0.509 |
 
 ## Configurations by seed mean
 

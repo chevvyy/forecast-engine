@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 112 finished runs in 78 configurations. All versions: 2667 runs recorded, 1065 failed, 1474 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T08:24+00:00: 3 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 113 finished runs in 79 configurations. All versions: 2668 runs recorded, 1065 failed, 1474 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T08:24+00:00: 4 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -69,6 +69,7 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 |---|---|---|---|---|---|---|---|---|---|---|
 | large | 20261203-000621-pc-5070ti-601a | -0.0009 | +0.0018 | -0.0036 | har_tod_scaled / gbdt | 0.846 | 2,217,512 | 8682 | 1.133 | 1.053 |
 | large | 20261203-001934-pc-5070ti-a810 | -0.0018 | -0.0019 | -0.0016 | har_tod_scaled / gbdt | 0.529 | 2,217,512 | 8682 | 1.152 | 1.053 |
+| large | 20261203-121653-pc-5070ti-c022 | -0.0023 | -0.0019 | -0.0026 | har_tod_scaled / gbdt | 0.545 | 2,217,512 | 8682 | 0.839 | 0.793 |
 | large | 20261130-025549-pc-5070ti-3a81 | -0.0046 | -0.0026 | -0.0066 | har_tod_scaled / gbdt | 0.278 | 2,199,080 | 8610 | 2.428 | 1.523 |
 | large | 20261203-000904-pc-5070ti-de93 | -0.0050 | -0.0045 | -0.0056 | har_tod_scaled / gbdt | 0.086 | 2,217,512 | 8682 | 1.169 | 1.053 |
 | large | 20261202-182127-pc-5070ti-765d | -0.0051 | -0.0031 | -0.0070 | har_tod_scaled / gbdt | 0.199 | 1,148,456 | 4506 | 1.777 | 1.711 |
@@ -76,7 +77,6 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | large | 20261202-111048-pc-5070ti-51b2 | -0.0053 | +0.0013 | -0.0120 | har_tod_scaled / gbdt | 0.553 | 2,172,456 | 8506 | 1.438 | 1.524 |
 | large | 20261201-234044-pc-5070ti-3da9 | -0.0054 | -0.0016 | -0.0092 | har_tod_scaled / gbdt | 0.266 | 2,217,512 | 8682 | 1.017 | 0.786 |
 | large | 20261203-115510-pc-5070ti-2ef6 | -0.0058 | -0.0013 | -0.0103 | har_tod_scaled / gbdt | 0.159 | 2,217,512 | 8682 | 0.75 | 0.509 |
-| large | 20261202-161910-pc-5070ti-dccb | -0.0060 | -0.0043 | -0.0078 | har_tod_scaled / gbdt | 0.088 | 8,518,696 | 33296 | 5.23 | 4.026 |
 
 ## Configurations by seed mean
 

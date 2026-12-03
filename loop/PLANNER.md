@@ -1438,7 +1438,7 @@ version, so the chains were re-run (n1 to n8).
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
       (l) [ ] **next code item, the loop's own suggestion** (2026-12-03 05:10; nothing else is open
       that the loop can do alone). Every cycle the planner tabulates by hand what the worker
-      invented since the last row (this cycle: 18 jobs, by tier and kind, none near a champion).
+      invented since the last row (this cycle: 19 jobs, by tier and kind, none near a champion).
       Put it on the board under the `--since` line, only when `--since` is given: per tier and
       `job.origin` (planner / worker) the number of finished runs, their mean and best score, and
       how many are above the tier holder's value. Display only (`leaderboard.since_table`), typed

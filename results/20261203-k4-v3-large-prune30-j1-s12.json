@@ -1,0 +1,235 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7954,
+      0.7934
+    ],
+    [
+      0.7881,
+      0.7788
+    ],
+    [
+      0.7937,
+      0.7913
+    ]
+  ],
+  "cpu_ms_per_forecast": 1.059,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -2.132358013744913,
+      0.03297742621456261
+    ],
+    "ret": [
+      -0.4842722692773228,
+      0.628192653589038
+    ],
+    "vol": [
+      -3.238840021695804,
+      0.0012001687046611469
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-03T09:34:44+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 2.0,
+      "best_step": 738,
+      "epochs": 7,
+      "es_pinball": 0.23297978937625885,
+      "es_seconds": 12.6,
+      "gpu_util_mean": 98.5,
+      "gpu_util_peak": 99.0,
+      "gpu_util_samples": 51,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 4.152,
+      "seconds": 259.5,
+      "steps": 2583,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.3005772829055786,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.1744602471590042
+      }
+    },
+    {
+      "best_epoch": 6.0,
+      "best_step": 2460,
+      "epochs": 11,
+      "es_pinball": 0.24049323797225952,
+      "es_seconds": 22.0,
+      "gpu_util_mean": 98.0,
+      "gpu_util_peak": 99.0,
+      "gpu_util_samples": 89,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 4.165,
+      "seconds": 453.4,
+      "steps": 4510,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.3133406639099121,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.18159200251102448
+      }
+    },
+    {
+      "best_epoch": 4.0,
+      "best_step": 1804,
+      "epochs": 9,
+      "es_pinball": 0.2435188740491867,
+      "es_seconds": 19.9,
+      "gpu_util_mean": 98.3,
+      "gpu_util_peak": 99.0,
+      "gpu_util_samples": 80,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 4.178,
+      "seconds": 408.3,
+      "steps": 4059,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.28693562746047974,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17765122652053833
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.4842722692773228,
+      0.628192653589038
+    ],
+    "dm_vol": [
+      -3.238840021695804,
+      0.0012001687046611469
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": 0.0012907981872558594,
+    "skill_vol": 0.010116219520568848,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "c6e8fdab",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 98.2,
+    "peak": 99.0,
+    "samples": 220,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261203-k4-v3-large-prune30-j1-s12",
+  "job": {
+    "attempts": 1,
+    "id": "20261203-k4-v3-large-prune30-j1-s12",
+    "init_from": "20261202-j1-v3-large-ffn1-s11",
+    "kind": "prune",
+    "note": "the 30% prune round (a5's job: prune, then finetune with the teacher) on j1 (+0.0047), one of the three seeds of the large d_model 384 recipe with ffn 1 (+0.0050 over 3, sd 0.0004, 4.2 GB instead of 6.3). On the two other large recipes the round gained +0.0011 (d_model 256, 5 parents) and about +0.0015 (384 with ffn 2). Question: does it do the same for the ffn 1 recipe? Reading rule, written before k3 to k5 ran: the row 'all 3 parents' of this recipe on 'Second round by parent', 'helps' only above 2 standard errors of the three gains; three parents is a loose bar and the log will say 'by the rule'. Each pruned run counts as one draw on the holder table (its parent's luck taken off), so one of them takes the tier only by the usual promotion rule; a single high run is one draw. No control is queued: if the round helps here, the finetune-only control on the same three parents comes next. Parent and teacher n3 are only in artifacts/ on pc-5070ti.",
+    "origin": "planner",
+    "seed": 12,
+    "sparsity": 0.3,
+    "teacher": "20261129-n3-v3-mid-born-again-k15-s11",
+    "tier": "large",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003,
+      "max_epochs": 15
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "prune",
+  "minutes": 19.2,
+  "minutes_by_phase": {
+    "data": 0.05,
+    "export": 0.0,
+    "score": 0.11,
+    "teacher": 0.35,
+    "train": 18.69
+  },
+  "model": {
+    "d_model": 384,
+    "dropout": 0.3,
+    "ffn": 1,
+    "kernel": 15,
+    "lookback": 256,
+    "n_blocks": 4,
+    "patch": 8,
+    "stride": 4
+  },
+  "nonzero_params": 891176,
+  "onnx_bytes": 5098044,
+  "onnx_max_abs_diff": 3.5762786865234375e-07,
+  "params": 1269534,
+  "peak_vram_gb": 4.178,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30023863911628723,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1779053807258606,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.003267439940108802,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -3.3193965163385433,
+      0.0009021223376194655
+    ],
+    "skill": 0.0106201171875
+  },
+  "score": 0.0057035088539123535,
+  "skill_ret": 0.0012907981872558594,
+  "skill_vol": 0.010116219520568848,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "large",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 15,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

@@ -1,0 +1,20 @@
+id: 20261202-i6-v3-mid-finetune-d60d-s12
+tier: mid
+kind: prune
+init_from: 20261129-233641-pc-5070ti-d60d
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+train:
+  lr: 0.0003
+  max_epochs: 15
+  batch_size: 2048
+seed: 12
+note: 'the finetune-only control (v6 / v7 / u3''s job: the 30% round without the pruning)
+  on d60d (+0.0016), one of the three seeds of the daily mid holder''s recipe that have a
+  prune and no control. With h7 and h8 the 30% round reads ''helps'' over all 6 parents (+0.0014,
+  se 0.0005); the control has 3 parents (-0.0002, se 0.0010), too wide to say the gain is
+  the pruning. i6 to i8 make it 6. Reading rule, written before any of them ran: on the board''s
+  ''Second round by parent'', the control''s mean gain over the six parents above 2 standard
+  errors or not; and, parent by parent, prune gain minus control gain over the six, ''the
+  pruning adds something on mid'' only if the mean of those six differences is above 2 standard
+  errors of them. Whichever it is gets logged. A control is no champion candidate. Parent
+  only in artifacts/ on pc-5070ti; teacher n1 in models/.'

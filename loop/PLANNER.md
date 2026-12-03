@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 156 tests (since 2026-12-02 13:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 157 tests (since 2026-12-02 17:10), none skipped.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -129,6 +129,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    has one row per recipe and round: mean after over parents, sd between parents, those parents
    before, the recipe as trained. Compare 'Mean after' with 'Those parents before' (the round alone);
    with 'Recipe as trained' only where every seed was pruned. It decides no holder.
+   Under that, "Prune against its control, by parent" (`leaderboard.round_controls`, since 2026-12-02
+   17:10): one row per parent run with at least 2 seeds of a prune round AND of the same round without
+   pruning (same training settings and teacher): the two means, the difference, its standard error and
+   'adds something' (above 2 standard errors, the rule of g4 to g7's notes). A row speaks for that one
+   parent run. Quote it instead of working the difference out by hand. It ranks and promotes nothing.
    Take "its configuration scores X over n seeds" from the board's "Configurations by seed mean"
    section, not from the single-run tables: a tier's champion run is the luckiest seed tried.
    The board's last section, "Tier holders after seed noise" (`leaderboard.promoted`, since 2026-11-27
@@ -252,6 +257,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    seed, not a new result). Runner-up 704a (the champion before; keep), parent c02c and teacher n6 in
    `models/`. Nothing removed 2026-12-02 13:10. Parents of the jobs queued then (h7, h8): e5ee and
    d60d, only in `artifacts/` on pc-5070ti; teachers n1 and n6 (h1 to h6) in `models/`.
+   Minute large champion since 2026-12-03 00:08 UTC: 601a (kernel 51, lookback 120; -0.0009, still
+   below the baseline; its second seed de93 scored -0.0050 and the worker is running the third).
+   Runner-up 3a81, the champion before and the holder's best run (keep, with teacher n6). Nothing
+   removed 2026-12-02 17:10. Parents of the jobs queued then (i6 to i8): d60d, q3 and e5ee, only in
+   `artifacts/` on pc-5070ti; teachers n1 (i1, i2, i6 to i8) and n6 (i3 to i5) in `models/`.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1377,14 +1387,26 @@ version, so the chains were re-run (n1 to n8).
       with an odd name not at all. Display only. 1 new test (156, 25 leakage), ruff clean; CPU dry
       run of the worker on synthetic data (it imports this module): 3 jobs. No job path, evaluation,
       version or dependency change.
-      (h) [ ] **next code item, the loop's own suggestion** (2026-12-02 13:10; nothing else is open
-      that the loop can do alone): the minute controls were read by hand twice (prune mean minus
-      control mean on ONE parent, 3 seeds a side, against 2 standard errors of the difference). Put
-      that comparison on the board next to "Second round by parent": per parent with at least 2
-      seeds of both a prune round and its finetune-only control, the two means, the difference and
-      its standard error, 'adds something' by the rule written in g4's note (above 2 standard
-      errors). Display only; no evaluation change, no version bump. Also read h1 to h6 by the
-      paired rule in their notes (a table for them only if the pattern is queued again).
+      (h) [x] a prune round against its control on the board (done 2026-12-02 17:10):
+      `leaderboard.round_controls` and the section "Prune against its control, by parent", under
+      "Recipes after the second round". Per parent run with at least 2 seeds of both a prune round and
+      the same round without pruning (the prunes' `config_key` without parent and sparsity must be
+      equal): the two seed means and sds, the difference, its standard error (sqrt of the two
+      variances over their seed counts) and 'adds something' = above `ROUND_HELPS_Z` (2) standard
+      errors, the rule of g4 to g7's notes. Display only. 1 new test (157, 25 leakage), ruff clean; CPU
+      dry run of the worker on synthetic data through two prunes and two controls of one parent, the
+      section rendered. No job path, evaluation, version or dependency change. On the real results
+      it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
+      minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
+      h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
+      (i) [ ] **next code item, the loop's own suggestion** (2026-12-02 17:10; nothing else is open
+      that the loop can do alone): i6 to i8 are read by "prune gain minus control gain, parent by
+      parent, over the six mid parents" (their notes). Put that on "Second round by parent" as one
+      more row per recipe that has a prune round and its control on two or more COMMON parents: the
+      mean of the per-parent differences, its standard error, 'the pruning adds something' above 2
+      standard errors. Display only; no evaluation change, no version bump. And read i3 to i5 first:
+      if a seed does not fix a run on pc-5070ti, say so in `jobs/README.md` (a job with a seed is
+      one draw, not a repeatable run) and stop writing reading rules that pair by seed.
       (f) [x] the recipe after a round as one row (done 2026-12-02 09:10): `leaderboard.round_recipes`
       and the board section "Recipes after the second round", under "Second round by parent": per
       recipe and round the mean after the round over its parents (a parent's runs averaged first, n

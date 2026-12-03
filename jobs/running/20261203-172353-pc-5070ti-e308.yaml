@@ -1,0 +1,18 @@
+tier: mid
+kind: distill
+teacher: 20261130-093157-pc-5070ti-113e
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+note: distil into mid champion shape
+seed: 135123
+id: 20261203-172353-pc-5070ti-e308
+origin: worker
+worker: pc-5070ti
+attempts: 1

@@ -12,6 +12,7 @@ from forecast.loop.leaderboard import (
     promotion_settings,
     render,
     round_controls,
+    round_pairs,
     round_recipes,
     second_rounds,
     since_counts,
@@ -309,3 +310,39 @@ def test_a_prune_round_is_set_against_its_control_on_the_same_parent():
     bad = (_seeds(81, [0.04, 0.05], ver=3, init_from="r3", sparsity="| x |") + _seeds(84, [0.04, 0.05], ver=3, init_from="gone")
            + _seeds(87, [0.04, 0.05], ver=3, init_from="gone", sparsity=0.3))
     assert [x["sparsity"] for x in round_controls(base + prune + ctl + bad, 3)] == [0.3]
+
+
+def test_a_prune_round_is_set_against_its_control_over_the_common_parents_of_a_recipe():
+    """Recipe-wide: per parent that has both rounds, prune mean minus control mean (each parent counts
+    once); 'adds something' only above 2 standard errors of the mean difference (rule of i6 to i8)."""
+    base = _seeds(1, [0.030, 0.032, 0.037], ver=3)                                        # r1, r2, r3
+    prune = (_seeds(11, [0.0400, 0.0402, 0.0404], ver=3, init_from="r3", sparsity=0.3)     # r3: mean 0.0402
+             + [_run(14, 0.0344, 12, ver=3, init_from="r2", sparsity=0.3), _run(15, 0.0318, 12, ver=3, init_from="r1", sparsity=0.3)])
+    ctl = (_seeds(21, [0.0380, 0.0384], ver=3, init_from="r3")                             # r3: mean 0.0382
+           + [_run(24, 0.0322, 12, ver=3, init_from="r2"), _run(25, 0.0300, 12, ver=3, init_from="r1")])
+    (q,) = round_pairs(base + prune + ctl, 3)
+    assert [x["parent"]["id"] for x in q["parents"]] == ["r3", "r2", "r1"] and q["sparsity"] == 0.3 and q["tier"] == "nano"
+    assert all(math.isclose(x["diff"], want, abs_tol=1e-12) for x, want in zip(q["parents"], [0.0020, 0.0022, 0.0018], strict=True))
+    assert math.isclose(q["mean_diff"], 0.0020) and math.isclose(q["se"], 0.0002 / math.sqrt(3)) and q["adds"]
+    # It is the difference of the two rounds' gains: the parents' own scores cancel.
+    by = {g["sparsity"]: g for g in second_rounds(base + prune + ctl, 3)}
+    assert math.isclose(q["mean_diff"], by[0.3]["mean_gain"] - by[None]["mean_gain"])
+    text = render(base + prune + ctl, 3)
+    assert ("| nano | trained directly | prune 0.3 minus finetune only | **3 common parents** | | | | **+0.0020** "
+            "(se 0.0001; the pruning adds something: yes) |") in text
+    # Only common parents count: with the control on r3 and r2 alone, r1's prune is left out.
+    (q2,) = round_pairs(base + prune + ctl[:3], 3)
+    assert [x["parent"]["id"] for x in q2["parents"]] == ["r3", "r2"] and "**2 common parents**" in render(base + prune + ctl[:3], 3)
+    # Differences that scatter around zero add nothing shown, whatever their mean's sign.
+    flat = [_run(31, 0.0390, 12, ver=3, init_from="r3", sparsity=0.5), _run(32, 0.0318, 12, ver=3, init_from="r2", sparsity=0.5),
+            _run(33, 0.0306, 12, ver=3, init_from="r1", sparsity=0.5)]
+    by = {x["sparsity"]: x for x in round_pairs(base + prune + ctl + flat, 3)}
+    assert by[0.3]["adds"] and not by[0.5]["adds"] and by[0.5]["mean_diff"] > 0
+    # No row without a control round, with one common parent, with a control of other training
+    # settings, or in another version; and the board then has no such row.
+    assert round_pairs(base + prune, 3) == [] and round_pairs(base + prune + ctl, 2) == []
+    assert "minus finetune only |" not in render(base + prune, 3)
+    one = _seeds(41, [0.0380, 0.0384], ver=3, init_from="r3") + [_run(44, 0.0322, 12, ver=3, init_from="r9")]
+    assert round_pairs(base + prune + one, 3) == []
+    other = [_run(51, 0.0382, 12, ver=3, init_from="r3", lr=0.0003), _run(52, 0.0322, 12, ver=3, init_from="r2", lr=0.0003)]
+    assert round_pairs(base + prune + other, 3) == []

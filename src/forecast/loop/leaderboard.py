@@ -372,9 +372,11 @@ def second_rounds(results: list[dict], eval_version: int | str | None = None) ->
         this.pop("init_from", None)
         groups.setdefault((config_key(scratch[pid]), json.dumps(this, sort_keys=True, default=str)), {})[pid] = c
     out = []
-    for by_parent in groups.values():
+    for (_, round_json), by_parent in groups.items():
         if len(by_parent) < 2:
             continue
+        rnd = json.loads(round_json)
+        rnd.pop("sparsity", None)
         rows = sorted(({"parent": scratch[pid], "n": c["n"], "mean": c["mean"],
                         "gain": c["mean"] - scratch[pid]["score"]} for pid, c in by_parent.items()),
                       key=lambda x: (-x["parent"]["score"], x["parent"]["id"]))
@@ -384,6 +386,7 @@ def second_rounds(results: list[dict], eval_version: int | str | None = None) ->
         job = first.get("job") if isinstance(first.get("job"), dict) else {}
         out.append({"tier": rows[0]["parent"]["tier"], "recipe": _made_by(rows[0]["parent"]),
                     "recipe_key": config_key(rows[0]["parent"]), "sparsity": job.get("sparsity"),
+                    "round_key": json.dumps(rnd, sort_keys=True, default=str),
                     "parents": rows, "mean_gain": statistics.fmean(gains), "se": se,
                     "helps": statistics.fmean(gains) > ROUND_HELPS_Z * se})
     for g, extra in zip(out, _recipe_differences([(g["tier"], g["recipe"], g["recipe_key"]) for g in out]), strict=True):
@@ -512,6 +515,41 @@ def round_controls(results: list[dict], eval_version: int | str | None = None, m
                         "diff": diff, "se": se, "adds": diff > ROUND_HELPS_Z * se})
     return sorted(out, key=lambda x: (TIERS.index(x["tier"]) if x["tier"] in TIERS else len(TIERS),
                                       x["parent"]["id"], x["sparsity"]))
+
+
+def round_pairs(results: list[dict], eval_version: int | str | None = None) -> list[dict]:
+    """A prune round against its control over the COMMON parents of one recipe. Display only: nothing is
+    ranked, promoted or proposed from it.
+
+    ``round_controls`` speaks for one parent run (seeds against seeds on the same weights). This is the
+    recipe-wide reading, the rule written into the control jobs i6 to i8 on 2026-12-02 before they ran:
+    "prune gain minus control gain, parent by parent". One entry per pair of ``second_rounds`` groups
+    of one recipe that differ ONLY in the pruning (same shape, training settings and teacher; one has a
+    ``sparsity``, the other none) and share at least two parents. Per common parent, ``diff`` = the
+    mean of its prunes minus the mean of its controls (each parent's runs are averaged first and count
+    once; the parent's own score cancels, so this is the difference of the two gains). ``mean_diff`` is
+    over those parents, ``se`` its standard error (sample sd / sqrt(parents)), ``adds`` =
+    ``mean_diff > ROUND_HELPS_Z * se``. Parents that have only one of the two rounds are left out, so
+    the row can rest on fewer parents than either round's own row. Same filters as ``second_rounds``."""
+    groups = second_rounds(results, eval_version)
+    controls = {(g["recipe_key"], g["round_key"]): g for g in groups if g["sparsity"] is None}
+    out = []
+    for g in groups:
+        ctl = controls.get((g["recipe_key"], g["round_key"]))
+        if g["sparsity"] is None or ctl is None:
+            continue
+        after = {x["parent"]["id"]: x["mean"] for x in ctl["parents"]}
+        rows = [{"parent": x["parent"], "prune_mean": x["mean"], "control_mean": after[x["parent"]["id"]],
+                 "diff": x["mean"] - after[x["parent"]["id"]]} for x in g["parents"] if x["parent"]["id"] in after]
+        if len(rows) < 2:
+            continue
+        diffs = [x["diff"] for x in rows]
+        se = statistics.stdev(diffs) / math.sqrt(len(diffs))
+        out.append({"tier": g["tier"], "recipe": g["recipe"], "recipe_key": g["recipe_key"],
+                    "round_key": g["round_key"], "sparsity": g["sparsity"], "parents": rows,
+                    "mean_diff": statistics.fmean(diffs), "se": se,
+                    "adds": statistics.fmean(diffs) > ROUND_HELPS_Z * se})
+    return out
 
 
 def parse_since(text: str) -> datetime:
@@ -648,15 +686,25 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
                   f"score. The round 'helps' a recipe only if the mean gain over its parents is above {ROUND_HELPS_Z:g}",
                   "standard errors of those gains (fixed 2026-12-01, before the runs made for it). Parents were",
                   "not chosen at random: the best seed is pruned first, and a lucky parent has less to gain.",
+                  "Where a recipe has a prune round and its control on two or more common parents, a row 'minus",
+                  "finetune only' follows: the mean over those parents of prune mean minus control mean, and",
+                  f"'the pruning adds something' only above {ROUND_HELPS_Z:g} standard errors of it (rule written into the",
+                  "control jobs on 2026-12-02 before they ran).",
                   "A measurement of the round; nothing is ranked or promoted from it.", "",
                   "| Tier | Recipe (parents) | Round | Parent run | Parent score | Seeds | Mean after | Gain |",
                   "|---|---|---|---|---|---|---|---|"]
+        pairs = {(q["recipe_key"], q["round_key"], q["sparsity"]): q for q in round_pairs(results, eval_version)}
         for g in rounds:
             sp = "finetune only" if g["sparsity"] is None else f"prune {g['sparsity']:g}"
             lines += [f"| {g['tier']} | {g['recipe']} | {sp} | {x['parent']['id']} | {x['parent']['score']:+.4f} "
                       f"| {x['n']} | {x['mean']:+.4f} | {x['gain']:+.4f} |" for x in g["parents"]]
             lines.append(f"| {g['tier']} | {g['recipe']} | {sp} | **all {len(g['parents'])} parents** | | | "
                          f"| **{g['mean_gain']:+.4f}** (se {g['se']:.4f}; helps: {'yes' if g['helps'] else 'no'}) |")
+            q = pairs.get((g["recipe_key"], g["round_key"], g["sparsity"]))
+            if q:
+                lines.append(f"| {g['tier']} | {g['recipe']} | {sp} minus finetune only "
+                             f"| **{len(q['parents'])} common parents** | | | | **{q['mean_diff']:+.4f}** "
+                             f"(se {q['se']:.4f}; the pruning adds something: {'yes' if q['adds'] else 'no'}) |")
         lines += ["", "## Recipes after the second round", "",
                   "The same rounds, one row each: the recipe after the round over its parents (a parent's",
                   "runs are averaged first and count as one draw; sd is between parents) next to the recipe",

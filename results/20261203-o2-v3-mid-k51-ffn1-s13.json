@@ -1,0 +1,242 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.8026,
+      0.7959
+    ],
+    [
+      0.792,
+      0.7876
+    ],
+    [
+      0.7986,
+      0.8016
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.245,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -0.39154203259742293,
+      0.6953966259021829
+    ],
+    "ret": [
+      0.6982450846290944,
+      0.48502393577341624
+    ],
+    "vol": [
+      -1.9510941482460804,
+      0.051045847205745704
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-03T20:49:51+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 7.0,
+      "best_step": 2583,
+      "epochs": 12,
+      "es_pinball": 0.23298586905002594,
+      "es_seconds": 8.5,
+      "gpu_util_mean": 96.0,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 23,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 0.948,
+      "seconds": 119.7,
+      "steps": 4428,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.3034511208534241,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.17425750195980072
+      }
+    },
+    {
+      "best_epoch": 15.0,
+      "best_step": 6150,
+      "epochs": 20,
+      "es_pinball": 0.24065613746643066,
+      "es_seconds": 16.0,
+      "gpu_util_mean": 95.0,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 43,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 0.96,
+      "seconds": 222.3,
+      "steps": 8200,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.31375473737716675,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.18310439586639404
+      }
+    },
+    {
+      "best_epoch": 13.0,
+      "best_step": 5863,
+      "epochs": 18,
+      "es_pinball": 0.2440536469221115,
+      "es_seconds": 15.6,
+      "gpu_util_mean": 96.0,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 43,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 0.973,
+      "seconds": 220.1,
+      "steps": 8118,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.2866266965866089,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17868509888648987
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      0.6982450846290944,
+      0.48502393577341624
+    ],
+    "dm_vol": [
+      -1.9510941482460804,
+      0.051045847205745704
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": -0.0019881725311279297,
+    "skill_vol": 0.005756735801696777,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "932f3b99",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 95.6,
+    "peak": 98.0,
+    "samples": 109,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261203-o2-v3-mid-k51-ffn1-s13",
+  "job": {
+    "attempts": 1,
+    "id": "20261203-o2-v3-mid-k51-ffn1-s13",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 1,
+      "kernel": 51,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "targeted variation: the daily mid holder's recipe (n2's: d_model 64, kernel 25, ffn 2, lookback 256, 3 blocks, batch 2048, lr 0.0003, teacher n1) with kernel 51 and ffn 1, seed 13. Why: the worker's mutation 20261203-185552-pc-5070ti-e0e2 (kernel 51 with ffn 1, never run before) scored +0.0049, one seed, where the holder's recipe has +0.0021 over 6 and the same recipe with ffn 1 at kernel 25 +0.0024 over 2 (m5, m6). Reading rule, written before any of o1 to o4 ran: each of the two configurations then has 3 seeds (the worker's run and seeds 12 and 13) and the board's holder table decides by its usual rule; against the holder's 6 seeds the margin for 3 seeds is about 0.0024, so a seed mean above about +0.0045 takes the tier. The worker's run was picked because it scored high and is part of the mean, so the mean flatters the configuration; nothing is claimed from the two new seeds alone. A configuration listed 'inside the margin' is not shown to be better and gets no more seeds from this question; an order kernel 51 > 25 or ffn 1 > 2 inside the margin is not a finding. Teacher n1 (20261129) is in models/.",
+    "origin": "planner",
+    "seed": 13,
+    "teacher": "20261129-n1-v3-mid-k9-batch2048-lr0003-s12",
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 9.78,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.05,
+    "teacher": 0.33,
+    "train": 9.37
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 1,
+    "kernel": 51,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 43678,
+  "onnx_bytes": 191220,
+  "onnx_max_abs_diff": 4.470348358154297e-07,
+  "params": 43678,
+  "peak_vram_gb": 0.973,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30122441053390503,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1786888837814331,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.003866715717238789,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -2.087844533568835,
+      0.03681186090863977
+    ],
+    "skill": 0.007371664047241211
+  },
+  "score": 0.0018842816352844238,
+  "skill_ret": -0.0019881725311279297,
+  "skill_vol": 0.005756735801696777,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

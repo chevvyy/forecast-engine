@@ -1,0 +1,25 @@
+id: 20261202-j2-v3-large-ffn1-s12
+tier: large
+kind: distill
+model:
+  d_model: 384
+  dropout: 0.3
+  ffn: 1
+  kernel: 15
+  lookback: 256
+  n_blocks: 4
+  patch: 8
+  stride: 4
+train:
+  batch_size: 2048
+  lr: 0.0003
+teacher: 20261129-n3-v3-mid-born-again-k15-s11
+seed: 12
+note: 'seed of the worker''s own run 5206 (+0.0048 with one seed): the large d_model 384 recipe with ffn
+  1 instead of 2, which peaked at 4.2 GB instead of 6.3 GB. Question: is the narrower feed-forward part
+  as good as the recipe it came from (+0.0042 over 5 seeds, sd 0.0008) at two thirds of the memory? Reading
+  rule, written before j1 or j2 ran: the configuration is read as its mean over the 3 seeds (5206, j1,
+  j2) on ''Configurations by seed mean''. ''As good at less memory'' = that mean is not below +0.0042
+  by more than the tier''s margin on the board; it takes the tier only by the usual promotion rule, and
+  the tier''s holder today is a pruned run worth +0.0057, so that is not expected. One +0.0048 is one
+  draw. Teacher n3 is only in artifacts/ on pc-5070ti.'

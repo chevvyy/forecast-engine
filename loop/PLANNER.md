@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 157 tests (since 2026-12-02 17:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 158 tests (since 2026-12-02 21:10), none skipped.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
    libraries, about 3 GB; the CPU-only index is not reachable from there): start it in the background
    first and read results meanwhile; a foreground install runs into the 10-minute command limit.
@@ -125,6 +125,12 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    2026-12-01 21:10 (above 2 standard errors; `ROUND_HELPS_Z`, not to be moved after looking). A recipe
    appears once two of its seeds were pruned the same way; "finetune only" rows are the control.
    Quote that table, not single prunes. It ranks and promotes nothing.
+   Since 2026-12-02 21:10 a prune round with its control on two or more COMMON parents of the recipe
+   has one more row there, "prune x minus finetune only" (`leaderboard.round_pairs`): the mean over
+   those parents of prune mean minus control mean, its standard error, and 'the pruning adds
+   something' above 2 standard errors (the rule of i6 to i8's notes). It is the recipe-wide reading;
+   "Prune against its control, by parent" below stays the one-parent reading. With 3 parents 2
+   standard errors is a loose bar (a t-test at 5% asks for 4.3): say 'by the rule', not 'proven'.
    Under it, "Recipes after the second round" (`leaderboard.round_recipes`, since 2026-12-02 09:10)
    has one row per recipe and round: mean after over parents, sd between parents, those parents
    before, the recipe as trained. Compare 'Mean after' with 'Those parents before' (the round alone);
@@ -262,6 +268,12 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Runner-up 3a81, the champion before and the holder's best run (keep, with teacher n6). Nothing
    removed 2026-12-02 17:10. Parents of the jobs queued then (i6 to i8): d60d, q3 and e5ee, only in
    `artifacts/` on pc-5070ti; teachers n1 (i1, i2, i6 to i8) and n6 (i3 to i5) in `models/`.
+   Minute large holder since 2026-12-02 21:10: the kernel 51 / lookback 120 recipe (601a, de93, a810:
+   -0.0025 over 3, still below the baseline) took the tier from 3a81's recipe (-0.0066 over 3, margin
+   0.0036). Champion and holder's best run 601a (in `models/`); runner-up a810, never committed.
+   Removed 2026-12-02 21:10: 3a81 (minute large, third now and no longer a holder's run; in the branch
+   history and in `artifacts/` on pc-5070ti). Teacher of the jobs queued then (j1 to j3): n3, only in
+   `artifacts/` on pc-5070ti. i1 to i8 are still queued (the worker went silent before running one).
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1399,7 +1411,34 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (i) [ ] **next code item, the loop's own suggestion** (2026-12-02 17:10; nothing else is open
+      (j) [ ] **next code item, the loop's own suggestion** (2026-12-02 21:10; nothing else is open
+      that the loop can do alone). FIRST read what is still unread: i3 to i5 (does a seed fix a run
+      on pc-5070ti? if not, say so in `jobs/README.md` and stop writing reading rules that pair by
+      seed), i6 to i8 on the new "minus finetune only" row (six mid parents), i1 / i2, j1 to j3.
+      Then: twice now (2026-12-02 04:07 UTC and 2026-12-03 00:22 UTC) pc-5070ti went silent between
+      a claim and its result, and the branch cannot tell a machine that is off or asleep from a job
+      that hangs: `worker.pulse` only runs between jobs. Make `health` say what the branch does
+      know: for a claim in `jobs/running/` older than 3 times the tier's `max_minutes`, "claimed x
+      h ago, no heartbeat since: the machine stopped or the job hangs" as its own finding next to
+      the 3-hour one, and how many times that worker has gone silent mid-claim in the last 7 days
+      (from the commit times of claims without a result). Read-only, no worker change: a heartbeat
+      from inside a running job would mean git commands beside a training process and is not worth
+      the risk without Dev saying the silences are not just the PC sleeping.
+      (i) [x] the prune round against its control over a recipe's common parents (done 2026-12-02
+      21:10): `leaderboard.round_pairs` and one more row per prune round on "Second round by
+      parent", "prune x minus finetune only | n common parents": per parent that has both rounds,
+      prune mean minus control mean (a parent's runs averaged first), then the mean, its standard
+      error and 'the pruning adds something' above 2 standard errors. `second_rounds` entries now
+      carry `round_key` (the round without its sparsity). Display only: `promoted`,
+      `lineage_values`, `champions` and the worker's proposals do not read it. 1 new test (158
+      tests, 25 leakage), ruff clean; CPU dry run of the worker on synthetic data: two seeds, a
+      prune and a control of each, one invented job, the row rendered. No job path, evaluation,
+      version or dependency change. i3 to i5 had not run (the worker went silent at 00:22 UTC), so
+      the `jobs/README.md` part moved to (j). On the runs already there: daily mid +0.0014 (se
+      0.0001, 3 common parents: yes by the rule), large 256 +0.0015 (se 0.0002, 3: yes), large 384
+      +0.0021 (se 0.0004, 3: yes), daily nano +0.0000 (se 0.0005, 2: no), minute nano +0.0001 (se
+      0.0001, 3: no), minute mid +0.0002 (se 0.0003, 3: no).
+      (i, as first written) **next code item, the loop's own suggestion** (2026-12-02 17:10; nothing else is open
       that the loop can do alone): i6 to i8 are read by "prune gain minus control gain, parent by
       parent, over the six mid parents" (their notes). Put that on "Second round by parent" as one
       more row per recipe that has a prune round and its control on two or more COMMON parents: the

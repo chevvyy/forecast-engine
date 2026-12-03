@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 105 finished runs in 75 configurations. All versions: 2632 runs recorded, 1065 failed, 1446 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-02T20:29+00:00: 11 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 106 finished runs in 75 configurations. All versions: 2633 runs recorded, 1065 failed, 1446 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T00:10+00:00: 2 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -68,6 +68,7 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |
 |---|---|---|---|---|---|---|---|---|---|---|
 | large | 20261203-000621-pc-5070ti-601a | -0.0009 | +0.0018 | -0.0036 | har_tod_scaled / gbdt | 0.846 | 2,217,512 | 8682 | 1.133 | 1.053 |
+| large | 20261203-001934-pc-5070ti-a810 | -0.0018 | -0.0019 | -0.0016 | har_tod_scaled / gbdt | 0.529 | 2,217,512 | 8682 | 1.152 | 1.053 |
 | large | 20261130-025549-pc-5070ti-3a81 | -0.0046 | -0.0026 | -0.0066 | har_tod_scaled / gbdt | 0.278 | 2,199,080 | 8610 | 2.428 | 1.523 |
 | large | 20261203-000904-pc-5070ti-de93 | -0.0050 | -0.0045 | -0.0056 | har_tod_scaled / gbdt | 0.086 | 2,217,512 | 8682 | 1.169 | 1.053 |
 | large | 20261202-182127-pc-5070ti-765d | -0.0051 | -0.0031 | -0.0070 | har_tod_scaled / gbdt | 0.199 | 1,148,456 | 4506 | 1.777 | 1.711 |
@@ -76,7 +77,6 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | large | 20261201-234044-pc-5070ti-3da9 | -0.0054 | -0.0016 | -0.0092 | har_tod_scaled / gbdt | 0.266 | 2,217,512 | 8682 | 1.017 | 0.786 |
 | large | 20261202-161910-pc-5070ti-dccb | -0.0060 | -0.0043 | -0.0078 | har_tod_scaled / gbdt | 0.088 | 8,518,696 | 33296 | 5.23 | 4.026 |
 | large | 20261201-233639-pc-5070ti-3de4 | -0.0064 | -0.0024 | -0.0104 | har_tod_scaled / gbdt | 0.202 | 2,199,080 | 8610 | 1.904 | 1.525 |
-| large | 20261130-150622-pc-5070ti-9c67 | -0.0066 | -0.0047 | -0.0086 | har_tod_scaled / gbdt | 0.071 | 2,156,072 | 8442 | 1.469 | 1.521 |
 
 ## Configurations by seed mean
 
@@ -110,7 +110,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 
 | Mean score | sd | Seeds | Min | Max | Mean return skill | Mean vol skill | Best run | How it was made |
 |---|---|---|---|---|---|---|---|---|
-| -0.0029 | 0.0029 | 2 | -0.0050 | -0.0009 | -0.0013 | -0.0046 | 20261203-000621-pc-5070ti-601a | distilled from 20261129-n6-minute3-mid-s11 |
+| -0.0025 | 0.0022 | 3 | -0.0050 | -0.0009 | -0.0015 | -0.0036 | 20261203-000621-pc-5070ti-601a | distilled from 20261129-n6-minute3-mid-s11 |
 | -0.0066 | 0.0017 | 3 | -0.0079 | -0.0046 | -0.0020 | -0.0111 | 20261130-025549-pc-5070ti-3a81 | distilled from 20261129-n6-minute3-mid-s11 |
 | -0.0081 | 0.0009 | 2 | -0.0088 | -0.0075 | -0.0007 | -0.0156 | 20261202-104337-pc-5070ti-c64e | distilled from 20261129-n6-minute3-mid-s11 |
 | -0.0101 | 0.0035 | 2 | -0.0127 | -0.0076 | -0.0071 | -0.0132 | 20261130-162555-pc-5070ti-d100 | prune 0.5 of 20261130-025549-pc-5070ti-3a81 |
@@ -126,6 +126,10 @@ the mean of the runs started from a parent ('Mean after') minus that parent run'
 score. The round 'helps' a recipe only if the mean gain over its parents is above 2
 standard errors of those gains (fixed 2026-12-01, before the runs made for it). Parents were
 not chosen at random: the best seed is pruned first, and a lucky parent has less to gain.
+Where a recipe has a prune round and its control on two or more common parents, a row 'minus
+finetune only' follows: the mean over those parents of prune mean minus control mean, and
+'the pruning adds something' only above 2 standard errors of it (rule written into the
+control jobs on 2026-12-02 before they ran).
 A measurement of the round; nothing is ranked or promoted from it.
 
 | Tier | Recipe (parents) | Round | Parent run | Parent score | Seeds | Mean after | Gain |
@@ -134,6 +138,7 @@ A measurement of the round; nothing is ranked or promoted from it.
 | nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | 1 | +0.0050 | +0.0013 |
 | nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | 20261130-000450-pc-5070ti-8e6b | +0.0024 | 1 | +0.0041 | +0.0018 |
 | nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | **all 3 parents** | | | | **+0.0012** (se 0.0004; helps: yes) |
+| nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 minus finetune only | **3 common parents** | | | | **+0.0001** (se 0.0001; the pruning adds something: no) |
 | nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261129-235948-pc-5070ti-c02c | +0.0055 | 3 | +0.0059 | +0.0004 |
 | nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | 1 | +0.0050 | +0.0013 |
 | nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261130-000450-pc-5070ti-8e6b | +0.0024 | 1 | +0.0039 | +0.0016 |
@@ -142,6 +147,7 @@ A measurement of the round; nothing is ranked or promoted from it.
 | mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 | 20261129-n7-minute3-mid-patch16-k25-lb60-s12 | +0.0041 | 3 | +0.0054 | +0.0013 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 | 20261129-232941-pc-5070ti-8e00 | -0.0000 | 1 | +0.0013 | +0.0014 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 | **all 3 parents** | | | | **+0.0010** (se 0.0003; helps: yes) |
+| mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 minus finetune only | **3 common parents** | | | | **+0.0002** (se 0.0003; the pruning adds something: no) |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261129-233116-pc-5070ti-70d1 | +0.0044 | 3 | +0.0052 | +0.0009 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261129-n7-minute3-mid-patch16-k25-lb60-s12 | +0.0041 | 1 | +0.0051 | +0.0010 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261129-232941-pc-5070ti-8e00 | -0.0000 | 1 | +0.0006 | +0.0006 |
@@ -193,4 +199,4 @@ not shown to be worse.
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | +0.0039 | +0.0039 | 0.0016 | 3 | 3 | 20261129-235948-pc-5070ti-c02c | distilled from 20261129-n6-minute3-mid-s11 | 0.0009 | 0.0014 | 20261201-022148-pc-5070ti-704a (+0.0043; mean +0.0060 over 3), 20261202-g5-minute3-nano-finetune-c02c-s14 (+0.0043; mean +0.0059 over 3), 20261202-h2-minute3-nano-epochs80-s191845 (+0.0041 over 3) |
 | mid | +0.0028 | +0.0028 | 0.0025 | 3 | 3 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 | 0.0019 | 0.0030 | 20261201-182123-pc-5070ti-489a (+0.0033; mean +0.0048 over 3), 20261202-e3-minute3-mid-prune30-n7-s12 (+0.0041; mean +0.0054 over 3), 20261202-f4-minute3-mid-finetune-70d1-s12 (+0.0037; mean +0.0052 over 3), 20261202-h4-minute3-mid-patience10-s12 (+0.0031 over 3) |
-| large | -0.0066 | -0.0066 | 0.0017 | 3 | 3 | 20261130-025549-pc-5070ti-3a81 | distilled from 20261129-n6-minute3-mid-s11 | 0.0027 | 0.0045 | - |
+| large | -0.0025 | -0.0025 | 0.0022 | 3 | 3 | 20261203-000621-pc-5070ti-601a | distilled from 20261129-n6-minute3-mid-s11 | 0.0022 | 0.0036 | - |

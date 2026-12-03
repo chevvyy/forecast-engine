@@ -1,0 +1,251 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7954,
+      0.8009
+    ],
+    [
+      0.7738,
+      0.7792
+    ],
+    [
+      0.7773,
+      0.7695
+    ],
+    [
+      0.7599,
+      0.7721
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.616,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      1.7541329348781116,
+      0.07940773146293187
+    ],
+    "ret": [
+      2.691919879313982,
+      0.007104200984482069
+    ],
+    "vol": [
+      0.5461165150383243,
+      0.5849858481553125
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-03T17:00:40+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 13.0,
+      "best_step": 1040,
+      "epochs": 18,
+      "es_pinball": 0.1914484053850174,
+      "es_seconds": 4.2,
+      "gpu_util_mean": 98.7,
+      "gpu_util_peak": 99.0,
+      "gpu_util_samples": 12,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 1.587,
+      "seconds": 63.1,
+      "steps": 1440,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.2988061308860779,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.08901036530733109
+      }
+    },
+    {
+      "best_epoch": 5.0,
+      "best_step": 445,
+      "epochs": 10,
+      "es_pinball": 0.1823665052652359,
+      "es_seconds": 2.2,
+      "gpu_util_mean": 99.0,
+      "gpu_util_peak": 99.0,
+      "gpu_util_samples": 7,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 1.59,
+      "seconds": 38.7,
+      "steps": 890,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.27752983570098877,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08739023655653
+      }
+    },
+    {
+      "best_epoch": 9.0,
+      "best_step": 873,
+      "epochs": 14,
+      "es_pinball": 0.18100042641162872,
+      "es_seconds": 3.8,
+      "gpu_util_mean": 97.2,
+      "gpu_util_peak": 99.0,
+      "gpu_util_samples": 11,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 1.595,
+      "seconds": 59.6,
+      "steps": 1358,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.30266743898391724,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.07965968549251556
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      1.8742092631849783,
+      0.06090158788342982
+    ],
+    "dm_vol": [
+      0.5461165150383243,
+      0.5849858481553125
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": -0.003560781478881836,
+    "skill_vol": -0.006063342094421387,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "bf162d9b",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 98.2,
+    "peak": 99.0,
+    "samples": 30,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261203-m1-minute3-large-ffn2-s11",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261203-m1-minute3-large-ffn2-s11",
+    "kind": "distill",
+    "model": {
+      "d_model": 256,
+      "dropout": 0.2,
+      "ffn": 2,
+      "kernel": 51,
+      "lookback": 120,
+      "n_blocks": 4,
+      "patch": 16,
+      "stride": 8
+    },
+    "note": "targeted variation: the minute large holder's recipe (601a's: d_model 256, kernel 51, lookback 120, patch 16, batch 2048, teacher n6; -0.0025 over 3 seeds, below the baseline) with ffn 2 instead of 4 and nothing else changed, seed 11. Why: every minute large shape tried is below its baseline while the mid tier (d_model 64) is above it, and on the daily track ffn 1 was as good as ffn 2 at two thirds of the memory; the worker's one ffn 2 run (7533, -0.0022) also changed weight decay, so it does not answer this. m1, m2 are ffn 2 and m3, m4 ffn 1, seeds 11 and 12 each. Reading rule, written before any of m1 to m4 ran: per ffn value, the mean of its two seeds against the holder's -0.0025 and the holder table's margin 0.0036. At or above +0.0011 (holder plus margin): a third seed is queued and the board's holder table decides by the usual rule. Below that: not shown to be different, a null, no more seeds; an order ffn 4 < 2 < 1 inside the margin is not a finding. The tier is 'above its baseline' only by runbook rule 4 (three seeds), never from these two. Teacher n6 is in models/.",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "large",
+    "train": {
+      "batch_size": 2048
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 2.78,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 2.71
+  },
+  "model": {
+    "d_model": 256,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 51,
+    "lookback": 120,
+    "n_blocks": 4,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 1166888,
+  "onnx_bytes": 4687460,
+  "onnx_max_abs_diff": 3.5762786865234375e-07,
+  "params": 1166888,
+  "peak_vram_gb": 1.595,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.29300111532211304,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.08535342663526535,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.004961516244360142,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      2.691919879313982,
+      0.007104200984482069
+    ],
+    "skill": -0.004877924919128418
+  },
+  "score": -0.005470633506774902,
+  "skill_ret": -0.004877924919128418,
+  "skill_vol": -0.006063342094421387,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "large",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

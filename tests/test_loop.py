@@ -545,6 +545,32 @@ def test_non_finite_score_is_a_failed_run_and_never_a_champion(tmp_path, monkeyp
     assert not champions([bad])
 
 
+def test_malformed_result_files_do_not_stop_the_worker(tmp_path):
+    """A result file is worker-written: one whose score is text, a bool or a list, whose tier is no name,
+    or that is not an object at all must not keep any worker from proposing and running its next job."""
+    a, b = _setup(tmp_path)
+    ga, gb = Git(a, "loop"), Git(b, "loop")
+    rng = random.Random(0)
+    assert "q1 ok" in step("wa", ["nano", "mid"], ga, rng, repo=a, device="cpu", allow_cpu=True)
+    cfg = yaml.safe_load((a / "configs" / "loop.yaml").read_text())
+    gb.sync()
+    for k, score in enumerate(["0.9", True, [0.9], None, 10 ** 400]):
+        (b / "results" / f"junk{k}.json").write_text(json.dumps(_fake_result(f"junk{k}", "nano", cfg, score=score, seed=k)))
+    (b / "results" / "junk-tier.json").write_text(json.dumps({**_fake_result("junk-tier", "nano", cfg, 0.9), "tier": ["nano"]}))
+    (b / "results" / "junk-list.json").write_text(json.dumps([1, 2]))
+    _git(b, "add", "-A")
+    _git(b, "commit", "-q", "-m", "junk results")
+    _git(b, "push", "-q", "origin", "loop")
+    before = champions(load_results(a), cfg["eval"]["version"])["nano"]["id"]
+    for _ in range(2):
+        s = step("wa", ["nano", "mid"], ga, rng, repo=a, device="cpu", allow_cpu=True)
+        assert " ok" in s and "junk" not in s, s
+    res = load_results(a)
+    assert len(res) == 3 + 6 and before == "q1"
+    assert champions(res, cfg["eval"]["version"])["nano"]["id"] != "junk0"
+    assert "junk" not in render(res, cfg["eval"]["version"]).split("## Champions", 1)[1]
+
+
 def test_a_result_carries_each_folds_own_validation_losses_and_they_add_up_to_the_score(tmp_path):
     """Per-fold losses are a record beside the score, not another score: the row-weighted mean of the
     folds is the recorded loss, for the model and for the baseline the run is scored against."""

@@ -388,3 +388,47 @@ def test_the_board_tabulates_the_runs_since_a_time_by_tier_and_origin():
     assert "## Finished runs since" not in plain
     assert text.split("## Champions")[1] == plain.split("## Champions")[1]
     assert promoted(res, 3) == held                              # reading the table moved no holder
+
+
+def test_a_result_whose_score_is_not_a_number_is_left_out_everywhere_and_nothing_raises(tmp_path):
+    """Results are worker-written files and the worker's own proposals read every one of them through
+    ``champions`` and ``promoted``: until 2026-12-03 a single result with a text score raised TypeError
+    there, which would have stopped every proposal on every machine (and a bool counted as 1.0)."""
+    import json
+
+    from forecast.loop.leaderboard import _score, ensembles, load_results, measurements
+
+    since = parse_since("2026-11-27T00:00:00+00:00")
+    good = (_seeds(1, [0.030, 0.032, 0.037], ver=3) + _seeds(4, [0.050, 0.052, 0.054], ver=3, d_model=32)
+            + _seeds(7, [0.020, 0.021, 0.022], ver=3, tier="mid")
+            + _seeds(10, [0.040, 0.041], ver=3, init_from="r3", sparsity=0.3)
+            + _seeds(12, [0.058, 0.059], ver=3, d_model=32, init_from="r6", sparsity=0.3))
+    scores = ["0.9", "nan", True, False, [0.9], {"v": 0.9}, None, 10 ** 400, float("inf"), float("-inf"), float("nan")]
+    junk = [{**_run(30 + k, 0.9, 40 + k, ver=3, d_model=32), "score": s} for k, s in enumerate(scores)]
+    junk.append({k: v for k, v in _run(50, 0.9, 60, ver=3).items() if k != "score"})          # no score at all
+    junk += [{**_run(52 + k, 0.9, 62 + k, ver=3, init_from="r3", sparsity=0.3), "score": s} for k, s in enumerate(scores[:3])]
+    assert all(_score(r) is None for r in junk) and _score(good[0]) == 0.030 and _score("x") is None
+    for mixed in (good + junk, junk + good):
+        assert {t: r["id"] for t, r in champions(mixed, 3).items()} == {"nano": "r13", "mid": "r9"}
+        assert champions(mixed) == champions(good)
+        for f in (configurations, lineage_values, promoted, second_rounds, round_recipes, round_controls, round_pairs,
+                  measurements, ensembles):
+            assert f(mixed, 3) == f(good, 3), f.__name__
+        assert configurations(mixed, 3, min_seeds=1) == configurations(good, 3, min_seeds=1)
+        assert since_table(mixed, 3, since, promoted(mixed, 3)) == since_table(good, 3, since, promoted(good, 3))
+    # A tier that is not a name (it need not even be hashable) is no tier: no champion, no holder. Its
+    # run stays a configuration of its own that no tier's table lists, as before.
+    odd = [{**_run(51, 0.9, 61 + k, ver=3), "tier": ["nano"]} for k in range(3)]
+    assert champions(good + odd, 3) == champions(good, 3) and promoted(good + odd, 3) == promoted(good, 3)
+    assert champions(junk, 3) == {} and promoted(junk, 3) == {} and configurations(junk, 3, min_seeds=1) == []
+    # The board: such a file is still a result on record (the head line counts files), and it is on no
+    # table. Below the head the text is the board without it.
+    text, clean = render(good + junk, 3, since=since), render(good, 3, since=since)
+    assert text.split("## Finished runs since", 1)[1] == clean.split("## Finished runs since", 1)[1]
+    assert not any(f"| {r['id']} |" in text for r in junk)
+    # A result file that holds something other than an object is not a result.
+    (tmp_path / "results").mkdir()
+    for name, body in (("a.json", good[0]), ("b.json", [good[1]]), ("c.json", "text"), ("d.json", 7), ("e.json", None)):
+        (tmp_path / "results" / name).write_text(json.dumps(body))
+    (tmp_path / "results" / "f.json").write_text("{not json")
+    assert load_results(tmp_path) == [good[0]]

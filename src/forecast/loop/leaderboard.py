@@ -21,10 +21,27 @@ def load_results(repo: Path = REPO) -> list[dict]:
     out = []
     for p in sorted((repo / "results").glob("*.json")):
         try:
-            out.append(read_json(p))
+            r = read_json(p)
         except Exception:
             continue
+        if isinstance(r, dict):   # a result is an object; a file holding anything else is not one
+            out.append(r)
     return out
+
+
+def _score(r: object) -> float | None:
+    """A result's ``score`` if it is a finite number, else None. Results are worker-written files and
+    every ranking below reads them: text, a bool (which Python would take as 1.0 or 0.0), a list, NaN,
+    an integer too large for a float or no score at all is not a score, and such a result is left out
+    of champions, configurations, holders and the run tables instead of raising in the worker's
+    ``propose`` (which would stop every proposal on every machine)."""
+    v = r.get("score") if isinstance(r, dict) else None
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    try:
+        return v if math.isfinite(v) else None
+    except OverflowError:
+        return None
 
 
 def champions(results: list[dict], eval_version: int | None = None) -> dict[str, dict]:
@@ -34,11 +51,13 @@ def champions(results: list[dict], eval_version: int | None = None) -> dict[str,
     for r in results:
         if r.get("status") != "ok" or not r.get("fits_tier"):
             continue
-        if not math.isfinite(r.get("score", math.nan)):
+        if _score(r) is None:
             continue   # nothing compares greater than NaN: such a champion would never be replaced
         if eval_version is not None and r.get("eval_version", 1) != eval_version:
             continue   # scores from a different evaluation protocol are not comparable
-        t = r["tier"]
+        t = r.get("tier")
+        if not isinstance(t, str):
+            continue   # worker-written: a tier that is not a name is no tier (and may not be hashable)
         if t not in best or r["score"] > best[t]["score"]:
             best[t] = r
     return best
@@ -69,7 +88,7 @@ def configurations(results: list[dict], eval_version: int | str | None = None, m
     for r in sorted(results, key=lambda r: str(r.get("finished", ""))):
         if r.get("status") != "ok" or not r.get("fits_tier"):
             continue
-        if not math.isfinite(r.get("score", math.nan)):
+        if _score(r) is None:
             continue
         if eval_version is not None and r.get("eval_version", 1) != eval_version:
             continue
@@ -604,7 +623,7 @@ def since_table(results: list[dict], eval_version: int | str | None, since: date
         tier, score = r.get("tier"), r.get("score")
         if t.tzinfo is None or t <= since or not isinstance(tier, str) or tier not in TIERS:
             continue
-        if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+        if _score(r) is None:
             continue
         job = r.get("job") if isinstance(r.get("job"), dict) else {}
         origin = job.get("origin") if isinstance(job.get("origin"), str) and job.get("origin") in SINCE_ORIGINS else "other"
@@ -698,7 +717,7 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
                   f"| {m['mean']:+.4f} | {m['change']:+.4f} | {m['vs_best']:+.4f} | {'yes' if m['helps'] else 'no'} "
                   f"| {m['params']:,.0f} | {m['ms']:.3f} | {'yes' if m['fits'] else 'NO'} |" for m in ens]
     for t in TIERS:
-        top = sorted((r for r in ok if r["tier"] == t), key=lambda r: -r["score"])[:10]
+        top = sorted((r for r in ok if r.get("tier") == t and _score(r) is not None), key=lambda r: -r["score"])[:10]
         if top:
             lines += ["", f"## Top {t} runs", "",
                       "| Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |",

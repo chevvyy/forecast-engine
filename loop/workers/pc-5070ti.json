@@ -2,8 +2,8 @@
   "alpaca_keys": true,
   "device": "cuda",
   "gpu": "NVIDIA GeForce RTX 5070 Ti",
-  "last": "20261203-183300-pc-5070ti-cb1b ok",
-  "seen": "2026-12-03T18:36:02+00:00",
+  "last": "20261203-183607-pc-5070ti-d428 ok",
+  "seen": "2026-12-03T18:51:33+00:00",
   "vram_free_gb": 14.6,
   "vram_total_gb": 15.92,
   "worker": "pc-5070ti"

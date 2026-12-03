@@ -21,3 +21,5 @@ note: 'the control promised in k3 to k5''s notes: the same job as the 30% prune 
   candidate and none is claimed from it. Parent and teacher n3: only in artifacts/
   on pc-5070ti.'
 origin: planner
+worker: pc-5070ti
+attempts: 1

@@ -1,0 +1,28 @@
+id: 20261202-i1-v3-mid-drop03-s11
+tier: mid
+kind: distill
+model:
+  d_model: 64
+  dropout: 0.3
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  lr: 0.0003
+  batch_size: 2048
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+seed: 11
+note: 'seed of the worker''s own run 9dc0 (+0.0052 with one seed, second single run
+  on the daily mid board): the mid holder''s recipe with dropout 0.3 instead of 0.2.
+  The worker confirms only champions, and 9dc0 is 0.0002 short of one, so its seeds
+  are queued here. Reading rule, written before i1 or i2 ran: the configuration is
+  read as its mean over the 3 seeds (9dc0, i1, i2) on ''Configurations by seed mean''
+  and takes the tier only by the usual promotion rule (3 seeds, the tier''s margin,
+  0.0022 today, over the holder''s +0.0021 over 6). A single +0.0052 among the 94
+  mid runs of this version is what luck looks like: if the mean is inside the margin
+  the row says ''not shown to be better''. Teacher n1 is in models/.'
+worker: pc-5070ti
+attempts: 1

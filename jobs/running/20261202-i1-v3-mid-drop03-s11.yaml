@@ -25,4 +25,4 @@ note: 'seed of the worker''s own run 9dc0 (+0.0052 with one seed, second single 
   mid runs of this version is what luck looks like: if the mean is inside the margin
   the row says ''not shown to be better''. Teacher n1 is in models/.'
 worker: pc-5070ti
-attempts: 1
+attempts: 2

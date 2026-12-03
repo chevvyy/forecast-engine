@@ -1,0 +1,30 @@
+id: 20261202-i5-minute3-nano-rerun-8e6b-s728850
+tier: nano
+kind: distill
+config: loop_minute
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+teacher: 20261129-n6-minute3-mid-s11
+seed: 728850
+note: 'the job of 8e6b (+0.0024) again, unchanged, same seed: the minute nano holder''s
+  recipe. Why: h1 to h6 were read PAIRED by seed, and the paired differences scattered
+  as widely as different seeds do (sd 0.0013 on both tiers). Either the changed setting
+  moved each run, or one seed does not give one result on this machine (nothing in
+  the trainer asks for bit-repeatable GPU arithmetic) and pairing by seed buys nothing.
+  Reading rule, written before any of i3 to i5 ran: this run''s score minus the first
+  run''s. If all three differences are within 0.0002, training is repeatable for a
+  seed and h1 to h3''s differences belong to the 80-epoch schedule. Otherwise a seed
+  does not fix a run here: later comparisons are designed unpaired, and the sd of
+  the three differences over sqrt(2) is the re-run noise to quote next to the seed
+  sd. Two runs with one seed are one draw on the configuration board (the first is
+  kept), so this moves no mean and no holder; if it tops the single-run table it is
+  a re-run of an existing draw, not a new result. Teacher n6 is in models/.'
+worker: pc-5070ti
+attempts: 1

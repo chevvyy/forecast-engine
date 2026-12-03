@@ -1,0 +1,20 @@
+tier: nano
+kind: distill
+model:
+  d_model: 32
+  dropout: 0.2
+  ffn: 4
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  weight_decay: 0.01
+note: mutation of 20261129-n5-v3-nano-distil-n1-s11
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+seed: 649620
+id: 20261203-233025-pc-5070ti-df21
+origin: worker
+worker: pc-5070ti
+attempts: 1

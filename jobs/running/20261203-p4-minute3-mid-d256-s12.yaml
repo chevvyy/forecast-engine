@@ -1,0 +1,40 @@
+id: 20261203-p4-minute3-mid-d256-s12
+tier: mid
+config: loop_minute
+kind: distill
+model:
+  d_model: 256
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 60
+  n_blocks: 3
+  patch: 16
+  stride: 8
+train:
+  batch_size: 512
+  lr: 0.001
+teacher: 20261129-n6-minute3-mid-s11
+seed: 12
+note: 'targeted variation: the minute mid holder''s recipe (70d1''s: d_model 64, 3
+  blocks, kernel 25, lookback 60, patch 16, ffn 2, dropout 0.2, batch 512, lr 0.001,
+  teacher n6; +0.0028 over 3 seeds) with d_model 256 and nothing else changed, seed
+  12. Why: every minute large shape tried (d_model 256 or 512, 30 runs trained from
+  scratch) is below its baseline while mid at d_model 64 is above it, and two cycles
+  of ffn / weight-decay variations of the large recipe were nulls. Width is the one
+  thing that separates the two tiers and it was never varied alone: the worker''s
+  four wider mid runs (d_model 128: -0.0010 and -0.0053; 192: -0.0010; 256: -0.0050)
+  each changed weight decay, dropout or depth as well, one seed each. p1, p2 are d_model
+  128 and p3, p4 d_model 256, seeds 11 and 12 each. Reading rule, written before any
+  of p1 to p4 ran: per width, the mean of its two seeds against the holder''s +0.0028;
+  the holder table''s noise is 0.0019, so 2 standard errors of the difference of a
+  2-seed and a 3-seed mean are 0.0035. Below -0.0007 (holder minus 0.0035): the wider
+  model is worse by the rule, on this recipe and these 10 symbols; if that holds for
+  d_model 256 the planner queues no more minute large shapes at d_model 256 or above
+  and says so. At or above +0.0063 (holder plus 0.0035): a third seed is queued and
+  the board''s holder table decides. In between: not shown to be different, a null,
+  no more seeds; an order 64 > 128 > 256 inside those lines is not a finding. Two
+  seeds, validation folds only. Teacher n6 is in models/.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

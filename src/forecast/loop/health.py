@@ -500,19 +500,64 @@ def started_after(repo: Path, worker: object, after: datetime) -> datetime | Non
     return None
 
 
-def lived_through(b: dict, started: datetime | None) -> str:
+def lived_through(b: dict, started: datetime | None, mark: str = "the claim") -> str:
     """What the first heartbeat after a silence says of it, as a clause for the note ("" = nothing).
-    ``b`` is an entry of ``broken_claims``. A process that began before the claim and still spoke after
-    the silence lived through it; one that began after the claim did not exist when it was made."""
+    ``b`` is an entry of ``broken_claims`` or of ``quiet_gaps`` (there ``claimed`` is the time of the
+    worker's last commit before the silence, and ``mark`` names it). A process that began before that
+    commit and still spoke after the silence lived through it; one that began after it did not exist
+    when it was made."""
     if started is None or b["open"]:
         return ""
     if started <= b["claimed"]:
-        return (f"; the worker process LIVED through it (started {started:%m-%d %H:%M} UTC, before the claim: "
+        return (f"; the worker process LIVED through it (started {started:%m-%d %H:%M} UTC, before {mark}: "
                 f"the machine was suspended and resumed, or the job hung and came loose)")
     if started > b["claimed"] + timedelta(hours=b["hours"]) + timedelta(minutes=5):
         return ""   # that process began after the worker was already back: it says nothing of this silence
-    return (f"; a NEW worker process came back (started {started:%m-%d %H:%M} UTC, after the claim: a crash, "
+    return (f"; a NEW worker process came back (started {started:%m-%d %H:%M} UTC, after {mark}: a crash, "
             f"a reboot or the bootstrap run again)")
+
+
+def worker_names(repo: Path) -> set[str]:
+    """Names with a heartbeat file in ``loop/workers/`` (plain names only; the folder is worker-written)."""
+    return {p.stem for p in (repo / "loop" / "workers").glob("*.json") if _NAME.fullmatch(p.stem)}
+
+
+def quiet_gaps(commits: list[tuple[datetime, str]], now: datetime, limit_minutes: float,
+               names: set[str] = frozenset()) -> list[dict]:
+    """Silences that follow NO claim, from the workers' own commit subjects.
+
+    ``broken_claims`` starts from claim commits only. A worker-invented job of a tier whose budget is
+    ``worker.QUIET_CLAIM_MINUTES`` or less has no claim on the branch, and between jobs there is none
+    either, so a machine that stops there leaves no broken claim. Here: every gap longer than
+    ``limit_minutes`` between two consecutive commits of one worker (or between its last commit and
+    ``now``) whose EARLIER commit is not a claim. A gap after a claim is ``broken_claims``'s row and is
+    left to it, so no silence is counted twice. A worker is a name that has claimed in ``commits`` or
+    one of ``names`` (the heartbeat files); other subjects that begin "loop: <word>" are the planner's.
+    Subjects are worker-written text: matched against two fixed patterns, nothing else is done with
+    them. One entry per gap, shaped like ``broken_claims``'s: worker, ``claimed`` (the time of the
+    commit before the gap), hours, ``open`` (no commit since)."""
+    workers = {m.group(1) for _, subject in commits if (m := _CLAIM.fullmatch(subject))}
+    workers |= {n for n in names if isinstance(n, str) and _NAME.fullmatch(n)}
+    by_worker: dict[str, list[tuple[datetime, bool]]] = {w: [] for w in workers}
+    for t, subject in commits:
+        m = _CLAIM.fullmatch(subject)
+        if m:
+            by_worker[m.group(1)].append((t, True))
+            continue
+        m = _OTHER.match(subject)
+        if m and m.group(1) in workers:
+            by_worker[m.group(1)].append((t, False))
+    out = []
+    for worker, events in by_worker.items():
+        events.sort(key=lambda e: e[0])           # stable: commits of one second keep their order
+        for k, (t, is_claim) in enumerate(events):
+            if is_claim:
+                continue
+            nxt = events[k + 1][0] if k + 1 < len(events) else None
+            gap = ((nxt or now) - t).total_seconds() / 60
+            if gap > limit_minutes:
+                out.append({"worker": worker, "claimed": t, "hours": gap / 60, "open": nxt is None})
+    return sorted(out, key=lambda b: b["claimed"])
 
 
 def check_history(repo: Path, now: datetime, history=git_history, started=started_after) -> list[str]:
@@ -521,7 +566,8 @@ def check_history(repo: Path, now: datetime, history=git_history, started=starte
     and how often it dropped a claim and was back sooner. A count of what the branch shows, not a
     diagnosis; a claim that is open and overdue now is also a finding of ``check_running``.
     Of each silence that ended, the note also says whether the worker's process lived through it
-    (``lived_through``, from ``started`` in the first heartbeat after it), when that heartbeat has one."""
+    (``lived_through``, from ``started`` in the first heartbeat after it), when that heartbeat has one.
+    A third note counts the silences that follow no claim (``quiet_gaps``), read the same way."""
     since = now - timedelta(days=HISTORY_DAYS)
     commits, starts = history(repo, since)
     if not commits:
@@ -557,6 +603,22 @@ def check_history(repo: Path, now: datetime, history=git_history, started=starte
         if len(rows) > len(silent):
             notes.append(f"workers: {worker} dropped {len(rows) - len(silent)} claim(s) and was back within the "
                          f"limit in {span} (a restart or a crash that recovered)")
+    # Silences that follow no claim (a quiet worker-invented job, or between jobs): `broken_claims`
+    # cannot see them, so the count above alone would be too low.
+    gaps: dict[str, list[dict]] = {}
+    for g in quiet_gaps(commits, now, OVERDUE_BUDGETS * longest, worker_names(repo)):
+        gaps.setdefault(g["worker"], []).append(g)
+    for worker, rows in sorted(gaps.items()):
+        def gap(g: dict) -> str:
+            if g["open"]:
+                return f"last commit {g['claimed']:%m-%d %H:%M} UTC, nothing for {g['hours']:.1f} h, still open"
+            text = f"last commit {g['claimed']:%m-%d %H:%M} UTC, next commit {g['hours']:.1f} h later"
+            return text + lived_through(g, started(repo, g["worker"], g["claimed"] + timedelta(hours=g["hours"])),
+                                        "that commit")
+        notes.append(f"workers: {worker} was silent between commits {len(rows)} time(s) in {span} (no claim on the "
+                     f"branch: a quiet job or idle; longer than {OVERDUE_BUDGETS:g} times the longest budget of "
+                     f"{longest:g} min; not counted among the silences in the middle of a claim); latest: "
+                     f"{'; '.join(gap(g) for g in rows[-SHOW:])}")
     return notes
 
 

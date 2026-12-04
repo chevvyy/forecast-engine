@@ -458,11 +458,70 @@ def broken_claims(commits: list[tuple[datetime, str]], now: datetime, limit_minu
     return sorted(out, key=lambda b: b["claimed"])
 
 
-def check_history(repo: Path, now: datetime, history=git_history) -> list[str]:
+def started_after(repo: Path, worker: object, after: datetime) -> datetime | None:
+    """``started`` (when the worker's process began, ``worker.STARTED``) of the first heartbeat that
+    ``worker`` committed at or after ``after``: its ``loop/workers/<name>.json`` or
+    ``loop/running/<name>.json`` as that commit has it, whichever carries the newer ``seen``. None if
+    there is no such commit in this clone, the folder is no checkout, or the heartbeat has no zoned
+    ``started`` (written by code from before 2026-12-04 09:10, or not a heartbeat). Read-only; the
+    file is worker-written data: one time is parsed from it and nothing else is used."""
+    if not isinstance(worker, str) or not _NAME.fullmatch(worker):
+        return None
+
+    def git(*args: str) -> str | None:
+        try:
+            r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return r.stdout if r.returncode == 0 else None
+
+    top = git("rev-parse", "--show-toplevel")
+    try:
+        if top is None or not Path(top.strip()).samefile(repo):
+            return None
+    except OSError:
+        return None
+    paths = [f"loop/workers/{worker}.json", f"loop/running/{worker}.json"]
+    out = git("log", "--reverse", f"--since={int(after.timestamp()) - 1}", "--format=%ct%x09%H", "--", *paths) or ""
+    for line in out.splitlines():
+        t, _, commit = line.partition("\t")
+        if not t.isdigit() or datetime.fromtimestamp(int(t), UTC) < after or not re.fullmatch(r"[0-9a-f]{40,64}", commit):
+            continue
+        best: tuple[datetime, datetime | None] | None = None
+        for path in paths:
+            try:
+                hb = json.loads(git("show", f"{commit}:{path}") or "")
+            except ValueError:
+                continue
+            seen = _time(hb.get("seen")) if isinstance(hb, dict) else None
+            if seen is not None and (best is None or seen > best[0]):
+                best = (seen, _time(hb.get("started")))
+        return best[1] if best else None
+    return None
+
+
+def lived_through(b: dict, started: datetime | None) -> str:
+    """What the first heartbeat after a silence says of it, as a clause for the note ("" = nothing).
+    ``b`` is an entry of ``broken_claims``. A process that began before the claim and still spoke after
+    the silence lived through it; one that began after the claim did not exist when it was made."""
+    if started is None or b["open"]:
+        return ""
+    if started <= b["claimed"]:
+        return (f"; the worker process LIVED through it (started {started:%m-%d %H:%M} UTC, before the claim: "
+                f"the machine was suspended and resumed, or the job hung and came loose)")
+    if started > b["claimed"] + timedelta(hours=b["hours"]) + timedelta(minutes=5):
+        return ""   # that process began after the worker was already back: it says nothing of this silence
+    return (f"; a NEW worker process came back (started {started:%m-%d %H:%M} UTC, after the claim: a crash, "
+            f"a reboot or the bootstrap run again)")
+
+
+def check_history(repo: Path, now: datetime, history=git_history, started=started_after) -> list[str]:
     """Notes, never findings: how often each worker went silent in the middle of a claim (its next
     commit came later than ``OVERDUE_BUDGETS`` budgets of the job) in the last ``HISTORY_DAYS`` days,
     and how often it dropped a claim and was back sooner. A count of what the branch shows, not a
-    diagnosis; a claim that is open and overdue now is also a finding of ``check_running``."""
+    diagnosis; a claim that is open and overdue now is also a finding of ``check_running``.
+    Of each silence that ended, the note also says whether the worker's process lived through it
+    (``lived_through``, from ``started`` in the first heartbeat after it), when that heartbeat has one."""
     since = now - timedelta(days=HISTORY_DAYS)
     commits, starts = history(repo, since)
     if not commits:
@@ -486,12 +545,15 @@ def check_history(repo: Path, now: datetime, history=git_history) -> list[str]:
     for worker, rows in sorted(per.items()):
         def one(b: dict) -> str:
             end = "still open" if b["open"] else "its result came late" if b["finished"] else "no result followed"
-            return f"{b['id']} claimed {b['claimed']:%m-%d %H:%M} UTC, next commit {b['hours']:.1f} h later, {end}"
+            text = f"{b['id']} claimed {b['claimed']:%m-%d %H:%M} UTC, next commit {b['hours']:.1f} h later, {end}"
+            if b["silent"] and not b["open"]:
+                text += lived_through(b, started(repo, b["worker"], b["claimed"] + timedelta(hours=b["hours"])))
+            return text
         silent = [b for b in rows if b["silent"]]
         if silent:
             notes.append(f"workers: {worker} went silent in the middle of a claim {len(silent)} time(s) in {span} "
                          f"(longer than {OVERDUE_BUDGETS:g} times the job's budget; off, asleep or hung: the branch "
-                         f"cannot tell which); latest: {'; '.join(one(b) for b in silent[-SHOW:])}")
+                         f"cannot tell which, unless said below); latest: {'; '.join(one(b) for b in silent[-SHOW:])}")
         if len(rows) > len(silent):
             notes.append(f"workers: {worker} dropped {len(rows) - len(silent)} claim(s) and was back within the "
                          f"limit in {span} (a restart or a crash that recovered)")
@@ -619,7 +681,7 @@ def check_repeats(repo: Path, results: list[dict], versions: dict[str, object]) 
 
 
 def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
-           history=git_history) -> tuple[list[str], list[str]]:
+           history=git_history, started=started_after) -> tuple[list[str], list[str]]:
     """(findings, notes) for the whole repository."""
     now = now or datetime.now(UTC)
     results = [r for r in load_results(repo) if isinstance(r, dict)]
@@ -639,7 +701,7 @@ def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
     finds += check_readable(repo)
     finds += check_queued(repo, results, versions)
     finds += check_repeats(repo, results, versions)
-    notes += check_history(repo, now, history)
+    notes += check_history(repo, now, history, started)
     return finds, notes
 
 

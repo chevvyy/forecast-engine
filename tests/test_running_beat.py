@@ -64,7 +64,7 @@ def test_a_worker_inside_a_slow_job_pushes_a_heartbeat_and_its_working_tree_neve
     assert not any(t.name == "beat" for t in threading.enumerate())   # the thread ended with the job
 
     first = mid["first"]
-    assert set(first) == {"worker", "seen", "state", "job", "since", "minutes"}
+    assert set(first) == {"worker", "seen", "state", "job", "since", "minutes", "started"}
     assert (first["worker"], first["state"], first["job"], first["minutes"]) == ("wa", "running", "q1", 0)
     assert datetime.fromisoformat(first["seen"]).tzinfo is not None and first["since"] <= first["seen"]
     # heartbeat, the other machine's commit, heartbeat: each built on what the remote was then

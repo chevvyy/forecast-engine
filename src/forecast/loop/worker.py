@@ -568,13 +568,21 @@ def keep_int8(job: dict, res: dict, champs: dict, repo: Path) -> bool:
     return bool(had)
 
 
+# When this worker process began (the module is imported once per process, before any claim). Carried by
+# every heartbeat (``heartbeat``, ``pulse``, ``Beat``), so that after a silence in the middle of a claim the
+# branch can tell a process that LIVED through it (``started`` is older than the claim: the machine was
+# suspended and resumed, or the job hung and came loose) from a new one (crash, reboot, the bootstrap run
+# again). ``health.check_history`` reads it. A time and nothing else: nothing private.
+STARTED = datetime.now(UTC).isoformat(timespec="seconds")
+
+
 def heartbeat(name: str, info: dict, repo: Path, last: str = "") -> None:
     # beat_minutes tells a reader that this worker's code speaks from inside a job too (``Beat``), and after
     # how long: only then does silence from inside a job mean anything (``health.check_workers``).
     # alpaca_keys is a yes/no only: it tells the planner minute bars can be switched on for this machine.
     write_json(repo / "loop" / "workers" / f"{name}.json",
                {"worker": name, "seen": datetime.now(UTC).isoformat(timespec="seconds"), "last": last,
-                "alpaca_keys": alpaca.available(), "beat_minutes": BEAT_MINUTES, **info})
+                "alpaca_keys": alpaca.available(), "beat_minutes": BEAT_MINUTES, "started": STARTED, **info})
 
 
 # A worker that cannot run a job writes nothing: ``step`` raised (git, bars, a broken install) or
@@ -654,7 +662,8 @@ def pulse(name: str, git: Git, repo: Path, status: str, memo: dict, now: datetim
             return False
         memo["tried"] = now
         keep = {k: v for k, v in old.items() if k not in ("shared", "state", "since", "detail")}
-        write_json(path, {**keep, "worker": name, "seen": now.isoformat(timespec="seconds"), "state": state,
+        write_json(path, {**keep, "worker": name, "seen": now.isoformat(timespec="seconds"), "started": STARTED,
+                          "state": state,
                           "since": memo["since"].isoformat(timespec="seconds"), "detail": detail})
         return bool(git.enabled and git.publish(f"loop: {name} heartbeat ({state})", ["loop/workers"]))
     except Exception:   # git or disk: the next iteration reports it in the local log anyway
@@ -723,6 +732,7 @@ class Beat:
 
     def content(self, now: datetime) -> dict:
         return {"worker": self.name, "seen": now.isoformat(timespec="seconds"), "state": "running",
+                "started": STARTED,
                 "job": self.job_id, "since": self._start.isoformat(timespec="seconds"),
                 "minutes": int((now - self._start).total_seconds() // 60)}
 

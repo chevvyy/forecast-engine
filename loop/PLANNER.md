@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 177 tests (since 2026-12-04 09:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 181 tests (since 2026-12-04 13:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -171,6 +171,19 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      already back (it says nothing of that silence), or the silence is still open. Worker-written
      data: one time is parsed from it. A machine clock set wrong would mislead it; it is a note,
      never a finding, and decides nothing.
+     Since 2026-12-04 13:10 (backlog item s) one more note, for silences that follow NO claim:
+     "workers: x was silent between commits n time(s) ... (no claim on the branch: a quiet job or
+     idle ...)" (`health.quiet_gaps`). A worker-invented job of a tier with a budget of
+     `QUIET_CLAIM_MINUTES` (20) or less is never claimed on the branch, and between jobs there is no
+     claim either, so a machine that stops there was in no count before. It lists every gap longer
+     than 3 times the LONGEST budget (180 min) between two consecutive commits of one worker whose
+     earlier commit is not a claim, and the open one ("nothing for n h, still open"); a gap after a
+     claim stays the other note's row, so the two counts add up without overlap: "silences in 7
+     days" is their sum. An ended gap gets the same `started` reading ("before / after that commit").
+     A worker is a name that has claimed or has a file in `loop/workers/`. Before 2026-12-02 05:10
+     an idle worker pushed nothing, so an old gap can be idleness and no fault; since then an idle
+     worker pulses hourly and a gap means the machine could not speak. A note, never a finding. On
+     the branch as of this date there is none (pc-5070ti's three silences all follow a claim).
      Under 6 h the same shows as a note ("is inside job x, n min into it") and in the overdue-claim
      finding of `jobs/running/`. All of it is worker-written data: a job id that is no plain id is
      not read. On the first real one: check that the commit touched only that file and that the
@@ -376,7 +389,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
    Nothing removed 2026-12-04 05:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
    champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
-   `loop/running/*.json` (since then) is a worker's record, like `loop/workers/`: never remove it.
+   Nothing removed 2026-12-04 09:10 and 13:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
+   champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
+   `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1514,8 +1529,36 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (s) [ ] **next code item, the loop's own suggestion** (2026-12-04 09:10; nothing else is open
-      that the loop can do alone). `health.check_history` counts silences from CLAIM commits only,
+      (t) [ ] **next code item, the loop's own suggestion** (2026-12-04 13:10; nothing else is open
+      that the loop can do alone). The log rows say of pc-5070ti's silences "the same hour of the
+      evening" from three times read by eye (claims at 04:07, 00:22 and 00:42 UTC: 21:07, 17:22 and
+      17:42 Denver, so two of the three are close and one is not). Let `health.check_history` say it
+      mechanically, over both kinds of silence (after a claim, item s's between commits): when a
+      worker has 3 or more silences in the 7 days, one note with the local hour each began
+      (America/Denver, the zone Dev named) and how many fall inside one 2-hour window of the day,
+      with the rule written first: "a pattern" only if at least 3 do and they are at least two
+      thirds of all; otherwise "no common hour". A note only; it names no cause. No evaluation
+      change, no version bump, no dependency (`zoneinfo`; `tzdata` is already a project dependency
+      for Windows); test with dated commits on a real git remote.
+      (s) [x] silences that follow no claim are counted (done 2026-12-04 13:10). `health.quiet_gaps`:
+      per worker, every gap longer than 3 times the longest budget between two consecutive commits
+      of any kind whose EARLIER commit is not a claim, and the open one. `check_history` adds the
+      note "was silent between commits n time(s) ... (no claim on the branch: a quiet job or idle)",
+      each ended gap with item r's `started` reading (`lived_through` takes the name of what the
+      start is compared with: "the claim" / "that commit"). A worker is a name that has claimed or
+      has a heartbeat file (`health.worker_names`), so a machine that only ever ran quiet jobs is
+      seen too. **One narrowing of the item as written:** a gap that follows a claim is NOT listed
+      again; it is already `broken_claims`'s row, and listing it twice would overcount where the
+      item meant to stop an undercount. Tests `tests/test_quiet_gaps.py` (4): a real git remote, a
+      result dated five hours back with no claim, then the real worker on synthetic data ends the
+      silence with a queued job (LIVED) or, as a new process, with a job it invents and never
+      claims (NEW); the pure function on a hand-written history (a gap after a claim, the planner's
+      commits, a worker known only by its heartbeat file, hostile subjects, the limit itself); both
+      notes side by side. 181 tests, 25 leakage, ruff clean. No job path, evaluation, fold,
+      baseline, target, version or dependency changed. On the real branch the note is absent: in
+      the last 7 days every gap over 3 h between pc-5070ti's commits follows a claim (checked by
+      hand from `git log` as well), so its count stays 3. Original note of 09:10:
+      `health.check_history` counts silences from CLAIM commits only,
       and a worker-invented job of a tier with a budget of `QUIET_CLAIM_MINUTES` or less has no claim
       on the branch (`step`: `quiet`). A machine that sleeps inside such a job, or between jobs,
       leaves no row in the note, so "n silences in 7 days" undercounts. Count gaps between a worker's

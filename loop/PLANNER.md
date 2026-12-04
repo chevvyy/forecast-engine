@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 165 tests (since 2026-12-03 13:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 166 tests (since 2026-12-03 17:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -311,6 +311,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-03 13:10 (no champion, runner-up or holder changed). Teacher of the jobs
    queued then (o1 to o4; the letter n was skipped, n1 / n2 name the mid teacher and holder): n1, in
    `models/`; no parent.
+   Nothing removed 2026-12-03 17:10 (no champion or holder changed; every folder in `models/` is a
+   champion, a holder's best run, a parent or teacher of one, or the record of a closed version).
+   Teacher of the jobs queued then (p1 to p4, minute mid at d_model 128 and 256): n6, in `models/`;
+   no parent.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1448,7 +1452,63 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (n) [ ] **next code item, the loop's own suggestion** (2026-12-03 13:10; nothing else is open
+      (o) [ ] **next code item, the loop's own suggestion** (2026-12-03 17:10; nothing else is open
+      that the loop can do alone). Items m and n made RESULT files safe to read. The files in
+      `jobs/queued/` are read the same trusting way by every worker, before anything else in
+      `worker.step`: `runnable` does `float(job.get("min_vram_gb", ...))` and `job.get(...)` on
+      whatever the YAML holds, outside any `try`. A queued file that is not a mapping, or whose
+      `min_vram_gb` is text, raises there in every iteration on every machine, the file stays in
+      `queued/`, and no job behind it (nor any invented one) runs: the worker shows as "alive but
+      failing". Those files are written by the planner by hand, so one slip of this session halts
+      the loop. Write ONE test like item n's on `worker.step` with a real git remote: a good queued
+      job behind a queued file whose fields are, in turn, text, a bool, a list, null and missing
+      (`tier`, `config`, `model`, `train`, `teacher`, `init_from`, `sparsity`, `width`, `seed`,
+      `min_vram_gb`, `max_minutes`, `quantize`, `ensemble`), and a file that is a list or empty: the
+      worker must run the good job, and the bad file must stay where it is for the planner (`health`
+      should name it: add that finding). Fix what it finds in `runnable` / `step`, smallest change
+      first. No evaluation change, no version bump. FIRST read p1 to p4 by the rule in their notes.
+      Also seen on the way and left alone (display only, none raises): `leaderboard._made_by` puts a
+      job's `teacher` / `init_from` / `width` on the board as written (cards check theirs with
+      `_made_by_plain`); `configurations` counts a `skill_ret` of `true` as 1.0 in a configuration's
+      mean skill; `propose`'s last fallback ("seed re-run of") returns its job without `fits_vram`.
+      (n) [x] one malformed field of one result stops nothing (done 2026-12-03 17:10):
+      `tests/test_malformed_results.py`, one test, 1,305 cases: every field of one result (top
+      level, `job`, `model`, `train`, `dm`) replaced in turn by text, a bool, a list, null and a
+      missing key, for four victims (a bystander; a tier's champion that is a prune with a teacher;
+      a tier holder's best run that is also a parent, an int8 parent and an ensemble member; a
+      tier's only run, champion without a holder). `champions`, `promoted`, `render`, `cards.card`,
+      `write_cards`, `health`'s seven result checks and `worker.propose` are called on each. For the
+      bystander everything said about the other results must be what it is without it (champions,
+      holders, the board below its head line as a subsequence with at most one more row, another
+      run's card, the findings, the proposals); for the other three nothing may raise, the mid tier
+      stays as it is and the worker gets a job. On the code before it raised at 13 places in 4
+      modules; fixed:
+      **the worker's path:** `worker._shape` (a proposal starts from the run's recorded `model` only
+      if that is an object with every preset key and numbers only, else from the tier preset; a
+      champion of a tier without a holder whose `model` was missing, text or held text for a number
+      raised in `_draw` / `fits_vram` on every machine, in every iteration); `champions` and
+      `configurations` leave out a result whose `id` is not a string (a list as id raised TypeError
+      in `lineage_values`, so in `promoted` and `propose`; a missing id raised KeyError in
+      `propose`, `measurements` and `write_cards`); `configurations`, `second_rounds` and
+      `round_controls` read `tier` with `.get` (a missing tier raised KeyError in every one of
+      them). **The boards' path:** `render`'s run rows show '?' for an id or tier that is no plain
+      name and for a skill, DM p, parameter count, file size, forecast time or peak VRAM that is no
+      finite number (`leaderboard._plain`, `_cell`; any of them missing or text raised and no board
+      was written); `health.check_running` / `check_queued` skip an id that is not a string and
+      `check_repeats` a version that is neither a number nor a name (each raised TypeError on a
+      list). 166 tests, 25 leakage, ruff clean. On the 2721 real result files: the text of all 14
+      boards (versions 1 to 4, minute-1 to minute-3, with and without `--since`), champions,
+      holders, configurations, lineage values, round tables and measurements are identical before
+      and after, and `_shape` returns the recorded shape for each of the 473 finished runs of the
+      two current versions. CPU dry run of the worker on synthetic data with a git remote: 2 jobs,
+      then 11 result files with a text `model`, a text lookback, a list as id, a bool `dm`, null
+      `params` and no tier pushed from another clone (the text `model` as the new champion of
+      both tiers), then 4 more jobs invented and run, board and cards written. No job path of `run_job`,
+      evaluation, version or dependency change. Not covered, on purpose: files in `jobs/queued/`
+      (item o) and a field replaced by a number or an object of the wrong shape.
+      o1 to o4 are read in the log row of 2026-12-03 17:10 (kernel 51 with ffn 1 or 2: inside the
+      margin, not shown to be better).
+      (n, as first written) **next code item, the loop's own suggestion** (2026-12-03 13:10; nothing else is open
       that the loop can do alone). Item m made the SCORE safe to read; the other fields of a result
       are read the same trusting way in places. Known ones: `leaderboard.render`'s run rows index
       `r['skill_ret']`, `r['dm']['all'][1]`, `r['params']`, `r['onnx_bytes']` (a finished result

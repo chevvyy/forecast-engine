@@ -12,10 +12,13 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import random
 import re
 import shutil
 import subprocess
+import tempfile
+import threading
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -505,7 +508,8 @@ def step(name: str, tiers: list[str], git: Git, rng: random.Random, repo: Path =
     quiet = src is None and float(cfg["tiers"][job["tier"]]["max_minutes"]) <= QUIET_CLAIM_MINUTES
     if not quiet and not git.publish(f"loop: {name} claims {job['id']}", ["jobs"]):
         return f"lost claim race for {job['id']}"
-    res = run_job(job, cfg, repo, device)
+    with Beat(name, git, str(job["id"])):   # says "alive, inside this job" once an hour; a short job says nothing
+        res = run_job(job, cfg, repo, device)
     # Without this the allocator keeps the job's high-water mark and the next VRAM check sees a busy GPU
     # (2026-11-26: after one 6 GB job pc-5070ti reported 1.7 GB free and ran only nano jobs for hours).
     release_vram()
@@ -565,10 +569,12 @@ def keep_int8(job: dict, res: dict, champs: dict, repo: Path) -> bool:
 
 
 def heartbeat(name: str, info: dict, repo: Path, last: str = "") -> None:
+    # beat_minutes tells a reader that this worker's code speaks from inside a job too (``Beat``), and after
+    # how long: only then does silence from inside a job mean anything (``health.check_workers``).
     # alpaca_keys is a yes/no only: it tells the planner minute bars can be switched on for this machine.
     write_json(repo / "loop" / "workers" / f"{name}.json",
                {"worker": name, "seen": datetime.now(UTC).isoformat(timespec="seconds"), "last": last,
-                "alpaca_keys": alpaca.available(), **info})
+                "alpaca_keys": alpaca.available(), "beat_minutes": BEAT_MINUTES, **info})
 
 
 # A worker that cannot run a job writes nothing: ``step`` raised (git, bars, a broken install) or
@@ -653,6 +659,100 @@ def pulse(name: str, git: Git, repo: Path, status: str, memo: dict, now: datetim
         return bool(git.enabled and git.publish(f"loop: {name} heartbeat ({state})", ["loop/workers"]))
     except Exception:   # git or disk: the next iteration reports it in the local log anyway
         return False
+
+
+# A worker inside a job wrote nothing either: its heartbeat is written between jobs. A machine that went
+# to sleep in the middle of a claim and a job that hangs looked the same from the branch (pc-5070ti,
+# the evenings of 1, 2 and 3 December 2026: three silences nobody could name). So a small thread beside
+# ``run_job`` pushes ``loop/running/<name>.json`` once the job has run for ``BEAT_MINUTES``, and again
+# every ``BEAT_MINUTES`` after that. Every tier's budget is at most that long, so a job that behaves
+# never writes one (no extra commits in normal running); one that does is over its budget and alive.
+# A file of its own, not ``loop/workers/<name>.json``: ``step`` rewrites that one in the commit that
+# carries the result, and two commits changing one file could not be rebased onto each other (the
+# result would be dropped). It is never deleted; a reader compares its ``seen`` with the worker's.
+BEAT_MINUTES = 60.0
+BEAT_RETRY_MINUTES = 10.0
+BEAT_GIT_SECONDS = 60.0
+
+
+def push_file(git: Git, rel: str, text: str, message: str, timeout: float = BEAT_GIT_SECONDS) -> bool:
+    """Commit one file on top of the remote branch and push it, WITHOUT touching the working tree,
+    the index, ``HEAD`` or the local branch: the commit is built from objects (a temporary index
+    outside the repository) on whatever the remote branch is at that moment. Safe while a job runs:
+    no file of ``src/`` changes on disk under the running code, as a rebase would do. Returns False
+    if the push is refused (somebody pushed in between: the caller tries again later); raises if
+    the remote cannot be fetched from or a git command hangs past ``timeout``."""
+    def run(*args: str, data: bytes | None = None, env: dict | None = None) -> str:
+        r = subprocess.run(["git", *args], cwd=git.repo, capture_output=True, input=data, env=env,
+                           timeout=timeout, check=True)
+        return r.stdout.decode("utf-8", "replace").strip()
+
+    run("fetch", "origin", git.branch)
+    base = run("rev-parse", "--verify", f"refs/remotes/origin/{git.branch}^{{commit}}")
+    blob = run("hash-object", "-w", "--stdin", data=text.encode("utf-8"))   # bytes: no newline translation
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
+        run("read-tree", base, env=env)
+        run("update-index", "--add", "--cacheinfo", f"100644,{blob},{rel}", env=env)
+        tree = run("write-tree", env=env)
+    if tree == run("rev-parse", f"{base}^{{tree}}"):
+        return True   # the branch already has exactly this file: no empty commit
+    commit = run("commit-tree", tree, "-p", base, "-m", message)
+    pushed = subprocess.run(["git", "push", "origin", f"{commit}:refs/heads/{git.branch}"], cwd=git.repo,
+                            capture_output=True, timeout=timeout, check=False)
+    return pushed.returncode == 0
+
+
+class Beat:
+    """``with Beat(name, git, job_id): run_job(...)``: the heartbeat of a worker that is inside a job.
+
+    Nothing for the first ``BEAT_MINUTES``; then ``loop/running/<name>.json`` is pushed
+    (``push_file``) with ``state: running``, the job's id, when it started and the minutes so far,
+    and again every ``BEAT_MINUTES`` (after a failed attempt: ``BEAT_RETRY_MINUTES``). The thread never
+    raises into the job, is stopped and waited for when the block ends (so it never pushes while
+    ``step`` publishes), and is not started at all without git. It is a plain thread next to the
+    training, not inside it: a process frozen so hard that no thread runs writes nothing."""
+
+    def __init__(self, name: str, git: Git, job_id: str):
+        self.name, self.git, self.job_id = name, git, job_id
+        self.every, self.retry = BEAT_MINUTES * 60.0, BEAT_RETRY_MINUTES * 60.0
+        self.pushed = 0
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._start = datetime.now(UTC)
+
+    def content(self, now: datetime) -> dict:
+        return {"worker": self.name, "seen": now.isoformat(timespec="seconds"), "state": "running",
+                "job": self.job_id, "since": self._start.isoformat(timespec="seconds"),
+                "minutes": int((now - self._start).total_seconds() // 60)}
+
+    def push(self) -> bool:
+        text = json.dumps(self.content(datetime.now(UTC)), indent=2, sort_keys=True) + "\n"
+        ok = push_file(self.git, f"loop/running/{self.name}.json", text,
+                       f"loop: {self.name} heartbeat (running {self.job_id})")
+        self.pushed += int(ok)
+        return ok
+
+    def _run(self) -> None:
+        wait = self.every
+        while not self._stop.wait(wait):
+            try:
+                ok = self.push()
+            except Exception:   # no network, a refused push, a slow git: try again, never disturb the job
+                ok = False
+            wait = self.every if ok else self.retry
+
+    def __enter__(self) -> Beat:
+        if self.git.enabled:
+            self._start = datetime.now(UTC)
+            self._thread = threading.Thread(target=self._run, name="beat", daemon=True)
+            self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join()   # bounded: every git call of the thread has a timeout
 
 
 def recover(name: str, git: Git, repo: Path) -> None:

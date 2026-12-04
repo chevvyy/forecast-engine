@@ -2,7 +2,7 @@
 
   python -m forecast.loop.health            # prints one line per finding, exits 1 if there is any
 
-It reads ``loop/workers/``, ``results/``, ``jobs/`` and ``configs/loop*.yaml`` and writes nothing. It
+It reads ``loop/workers/``, ``loop/running/``, ``results/``, ``jobs/`` and ``configs/loop*.yaml`` and writes nothing. It
 trains nothing, loads no bars and builds no rows (the holdout is not touched; there is no data here).
 Everything it reads except the configs is worker-written data: a value of an unexpected type is
 skipped or reported, never executed or trusted, and text from a result is cut and stripped before it
@@ -30,6 +30,7 @@ from forecast.loop.leaderboard import load_results
 from forecast.utils.common import REPO, read_json
 
 STALE_HOURS = 6.0          # a worker not seen for this long is down
+BEAT_FRESH_HOURS = 2.0     # a heartbeat from inside a job (hourly, `worker.Beat`) this young means: alive in it
 RUNNING_HOURS = 3.0        # a claim older than this is stuck (the longest tier budget is 1 hour)
 OVERDUE_BUDGETS = 3.0      # a claim older than this many of its tier's `max_minutes` is overdue
 HISTORY_DAYS = 7.0         # how far back claims that did not end in a timely result are counted
@@ -89,9 +90,30 @@ def check_workers(repo: Path, now: datetime) -> tuple[list[str], list[str]]:
         hours = (now - seen).total_seconds() / 3600
         state = hb.get("state") if hb.get("state") in ("failing", "idle") else None   # worker.pulse
         since = _time(hb.get("since")) or seen
+        beat = running_beat(repo, p.stem)
+        if beat and beat["seen"] <= seen:
+            beat = None   # from a job that has ended since: the worker's own heartbeat is the newer word
         if hours > STALE_HOURS:
             was = f"; it was {state} then: {_text(hb.get('detail', ''), 120)}" if state else ""
+            if beat is None and _num(hb.get("beat_minutes")) and hb["beat_minutes"] > 0:
+                # Its code speaks from inside a job after that many minutes, and it has not.
+                was += (f"; no heartbeat from inside a job since (it writes one after {hb['beat_minutes']:g} min "
+                        f"in a job): the machine is off, asleep or offline")
+            elif beat is None:
+                was += ("; its last heartbeat is from code that writes none inside a job (before 2026-12-04): "
+                        "off, asleep, offline or hung, the branch cannot tell which")
+            elif (now - beat["seen"]).total_seconds() / 3600 <= BEAT_FRESH_HOURS:
+                was += (f"; but it is ALIVE inside job {beat['job']}: heartbeat from inside it "
+                        f"{(now - beat['seen']).total_seconds() / 60:.0f} min ago, {beat['minutes']} min into "
+                        f"the job (a job that hangs or runs far past its budget, not a machine that is off)")
+            else:
+                was += (f"; its last word came from inside job {beat['job']} at {beat['seen'].isoformat()}, "
+                        f"{beat['minutes']} min into it, and nothing since: the machine stopped after that")
             finds.append(f"workers: {p.stem} last seen {hours:.1f} h ago ({seen.isoformat()}), limit {STALE_HOURS:g} h{was}")
+        elif beat and (now - beat["seen"]).total_seconds() / 3600 <= BEAT_FRESH_HOURS:
+            notes.append(f"workers: {p.stem} is inside job {beat['job']}, {beat['minutes']} min into it (heartbeat "
+                         f"from inside the job {(now - beat['seen']).total_seconds() / 60:.0f} min ago): longer than "
+                         f"any tier's budget; see the claim in jobs/running/")
         elif state == "failing":
             finds.append(f"workers: {p.stem} is alive but failing since {since.isoformat()} "
                          f"({(now - since).total_seconds() / 3600:.1f} h, no job runs): {_text(hb.get('detail', ''), 120)}")
@@ -262,6 +284,27 @@ def budget_minutes(job: dict, table: dict[str, dict[str, float]]) -> float | Non
     return table.get(track, {}).get(tier)
 
 
+def running_beat(repo: Path, worker: object) -> dict | None:
+    """The worker's heartbeat from INSIDE a job (``loop/running/<worker>.json``, ``worker.Beat``: first
+    after an hour in one job, then hourly), or None. Worker-written: only a zoned ``seen``, a plain job
+    id and a whole number of minutes are taken from it. The file is never deleted, so it speaks of the
+    present only while its ``seen`` is newer than the worker's own heartbeat; the callers check that."""
+    if not isinstance(worker, str) or not _NAME.fullmatch(worker):
+        return None
+    try:
+        hb = read_json(repo / "loop" / "running" / f"{worker}.json")
+    except Exception:
+        return None
+    if not isinstance(hb, dict) or hb.get("state") != "running":
+        return None
+    seen, job, minutes = _time(hb.get("seen")), hb.get("job"), hb.get("minutes")
+    if seen is None or not isinstance(job, str) or not _JOB_ID.fullmatch(job):
+        return None
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or not 0 <= minutes < 10**6:
+        return None
+    return {"seen": seen, "job": job, "minutes": minutes}
+
+
 def _heartbeat(repo: Path, worker: object) -> datetime | None:
     if not isinstance(worker, str) or not _NAME.fullmatch(worker):
         return None
@@ -290,7 +333,14 @@ def check_running(repo: Path, results: list[dict], now: datetime, claimed=claime
         if jid in by_id:
             finds.append(f"running: {p.name} already has a result: {what.replace('move it back to queued/', 'move it to done/')}")
         elif hours > RUNNING_HOURS:
-            finds.append(f"running: {p.name} claimed {hours:.1f} h ago by {_text(worker, 30)}, limit {RUNNING_HOURS:g} h: {what}")
+            inside = running_beat(repo, worker)
+            alive = ""
+            if (inside and inside["job"] == jid and inside["seen"] > since
+                    and (now - inside["seen"]).total_seconds() / 3600 <= BEAT_FRESH_HOURS):
+                alive = (f"; the worker is still ALIVE inside it (heartbeat from inside this job "
+                         f"{(now - inside['seen']).total_seconds() / 60:.0f} min ago): moving the claim does not free "
+                         f"the machine, only restarting the worker there does")
+            finds.append(f"running: {p.name} claimed {hours:.1f} h ago by {_text(worker, 30)}, limit {RUNNING_HOURS:g} h: {what}{alive}")
         else:
             newer = [r for r in results if isinstance(r, dict) and worker and r.get("worker") == worker
                      and (_time(r.get("finished")) or since) > since + timedelta(seconds=60)]
@@ -307,6 +357,16 @@ def check_running(repo: Path, results: list[dict], now: datetime, claimed=claime
                             f"is not running this job")
                 else:
                     beat = "no heartbeat since: the machine stopped or the job hangs (the branch cannot tell which)"
+                    inside = running_beat(repo, worker)
+                    if inside and inside["job"] == jid and inside["seen"] > since:
+                        age = (now - inside["seen"]).total_seconds() / 3600
+                        if age <= BEAT_FRESH_HOURS:
+                            beat = (f"but the worker is ALIVE inside it (heartbeat from inside this job "
+                                    f"{age * 60:.0f} min ago, {inside['minutes']} min into it): the job hangs or "
+                                    f"runs far past its budget")
+                        else:
+                            beat = (f"its last heartbeat from inside this job was at {inside['seen'].isoformat()} "
+                                    f"({inside['minutes']} min into it), nothing since: the machine stopped after that")
                 finds.append(f"running: {p.name} claimed {hours:.1f} h ago by {_text(worker, 30)}, over "
                              f"{OVERDUE_BUDGETS:g} times its budget of {budget:g} min, {beat}; nothing to move "
                              f"before {RUNNING_HOURS:g} h")
@@ -314,6 +374,7 @@ def check_running(repo: Path, results: list[dict], now: datetime, claimed=claime
 
 
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}")
+_JOB_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,119}")
 _CLAIM = re.compile(r"loop: ([A-Za-z0-9][A-Za-z0-9_.-]{0,39}) claims ([A-Za-z0-9][A-Za-z0-9_.-]{0,119})")
 _OTHER = re.compile(r"loop: ([A-Za-z0-9][A-Za-z0-9_.-]{0,39}) (\S+)")
 

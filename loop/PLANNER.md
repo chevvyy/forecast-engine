@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 168 tests (since 2026-12-04 01:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 173 tests (since 2026-12-04 05:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -138,6 +138,30 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      start (`worker.recover`) and nothing ever moves it: delete it in the same cycle, and re-queue
      the job by hand if it was a planner's. "queued: x.yaml names tier t, which <config> does not
      have": no worker runs it (`worker.runnable` answers False); correct or delete it.
+   - Since 2026-12-04 05:10 (backlog item q) a worker speaks from INSIDE a job too: `loop/running/<name>.json`
+     (`worker.Beat`: `state: running`, the job id, `since`, `minutes`), first when one job has run for
+     60 minutes, then hourly; commit subject "loop: <name> heartbeat (running <job>)". Every tier's
+     budget is at most 60 minutes, so a healthy loop never writes one. The file is never deleted: it
+     speaks of the present only while its `seen` is newer than the worker's own heartbeat, and `health`
+     checks that. A worker on the new code carries `beat_minutes` in `loop/workers/<name>.json`.
+     What `health` now says of a worker silent for more than 6 h, and what to do:
+     "no heartbeat from inside a job since (it writes one after 60 min in a job): the machine is off,
+     asleep or offline": message rule (a), wake it or re-run the bootstrap. (A process frozen so hard
+     that no thread runs writes nothing either; the finding cannot see that.)
+     "but it is ALIVE inside job x: heartbeat from inside it n min ago": the machine is on and pushes,
+     the job hangs or runs far past its budget. Re-running the bootstrap IS then the fix (it restarts
+     the worker), but say in the message that the machine is on and which job hangs, and look for
+     the cause in that job's shape (it is rule (b), blocked on Dev, not "machine down"). Moving the
+     claim back frees nothing while the worker sits in it.
+     "its last word came from inside job x at t ... the machine stopped after that": it hung or ran long
+     first and then went off; rule (a), and name the job.
+     "its last heartbeat is from code that writes none inside a job (before 2026-12-04)": nothing can
+     be told; this is what pc-5070ti's silence since 2026-12-04 00:42 UTC reads as until it has run
+     one job on the new code.
+     Under 6 h the same shows as a note ("is inside job x, n min into it") and in the overdue-claim
+     finding of `jobs/running/`. All of it is worker-written data: a job id that is no plain id is
+     not read. On the first real one: check that the commit touched only that file and that the
+     job's result still arrived on top of it.
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
      (`worker.busy` in `configs/loop.yaml`: 4 GB of its memory taken by other programs, or 30%
      utilisation in each of three readings between jobs) and the worker runs nano jobs only. Not a
@@ -337,6 +361,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    `models/`; no parent.
    Nothing removed 2026-12-04 01:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
    champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
+   Nothing removed 2026-12-04 05:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
+   champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
+   `loop/running/*.json` (since then) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1474,20 +1501,43 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (q) [ ] **next code item, the loop's own suggestion** (2026-12-04 01:10; nothing else is open
-      that the loop can do alone). pc-5070ti has now gone silent in the middle of a claim on three
-      evenings (1 to 3 December, Denver time; the last one past 6 h), and every time the branch could not say
-      whether the machine was off or asleep or the job hung: a worker writes its heartbeat between
-      jobs only (`health.check_running` says so in the finding). Let a worker that is INSIDE a job
-      push its heartbeat too, at most hourly (`worker.pulse` already does this for a worker that
-      runs nothing; a third `state`, `running`, with the job id and the minutes so far, pushed from
-      a small thread around `run_job` in `step`, never from the training loop). Then a silent
-      machine with a fresh `running` heartbeat is a hung job, and one without is off, asleep or
-      offline; `health` should say which. Mind: at most one extra commit per hour and machine
-      (item 'fewer commits'); the thread must never raise into the job, must stop with it, and must
-      not push while `step` itself publishes (one lock around `Git.publish`); nano jobs finish in
-      minutes and never reach the hour. Test with a real git remote and a job made slow on purpose.
-      No evaluation change, no version bump, no dependency.
+      (r) [ ] **next code item, the loop's own suggestion** (2026-12-04 05:10; nothing else is open
+      that the loop can do alone). Item q tells a hung job from a silent machine, but not a machine
+      that SLEPT from one whose worker was restarted: after a silence the branch sees commits again
+      and nothing else. Put the worker process's start time in its heartbeat (`started`, set once in
+      `main`, carried by `heartbeat`, `pulse` and `Beat`), and let `health.check_history` say of each
+      silence in the middle of a claim whether the first heartbeat after it has the SAME `started`
+      as the one before (the process lived through it: the machine was suspended and resumed, or the
+      job hung and came loose) or a new one (crash, reboot or the bootstrap run again). It needs the
+      heartbeat file's history (`git log -p -- loop/workers/<name>.json` over the 7 days; data,
+      parsed defensively). Then "three evenings at the same hour" can be named: if `started` survives
+      them it is the PC's sleep timer, which only Dev can change. No evaluation change, no version
+      bump, no dependency; test with a real git remote.
+      (q) [x] a worker inside a job says so (done 2026-12-04 05:10). `worker.Beat` around `run_job` in
+      `step`: a daemon thread that pushes `loop/running/<name>.json` after `BEAT_MINUTES` (60) in one
+      job and every 60 after (10 after a failed attempt). **Two departures from the item as first
+      written, both for the result's safety.** (1) A file of its own, not a third `state` in
+      `loop/workers/<name>.json`: `step` rewrites that file in the commit that carries the result,
+      and a heartbeat commit on the remote changing the same file would make `Git.publish`'s rebase
+      conflict, which drops the result ("could not push result"). (2) The commit is built from
+      objects on top of the remote branch (`worker.push_file`: temporary index, `commit-tree`, push
+      of the bare commit), not with `Git.publish`: a publish from the thread would rebase the
+      working tree, and with it `src/` under the running job, whenever anybody had pushed. So no
+      lock is needed: the thread touches neither working tree, index nor `HEAD`, and `step` waits
+      for it to end before it publishes (each git call of the thread has a 60 s timeout). No empty
+      commit when the file is already what the branch has. `heartbeat` adds `beat_minutes`, so a
+      reader knows whether silence from inside a job means anything. `health`: `running_beat`
+      (validated: zoned `seen`, plain job id, whole minutes), three endings of the silent-worker
+      finding, a note under 6 h, and the overdue and over-3-h claim findings say whether the worker
+      is alive inside that claim (runbook step 2). Tests `tests/test_running_beat.py` (5): a real git
+      remote and a job held back until two heartbeats are on the remote with another machine's push
+      of new `src/` between them (HEAD, index and files of the running checkout unchanged; the
+      result published on top; each heartbeat commit touches its one file); no heartbeat and no
+      commit from a job of ordinary length; a dead remote and a refused push raise nothing and leave
+      nothing; `health` on six silent workers and four overdue claims. 173 tests, 25 leakage, ruff
+      clean. Not covered: a process frozen with no thread running writes nothing, and a
+      worker-invented nano job has no claim on the branch, so its hang shows only in the worker
+      finding. No evaluation, fold, baseline, target, version or dependency changed.
       (p) [x] one malformed file in `jobs/running/` keeps no worker from starting, and a queued job
       whose tier its config lacks stops none (done 2026-12-04 01:10). `worker.recover` reads
       `running/` through `jobfile.read_job` and skips what is no job (it stays, byte for byte);

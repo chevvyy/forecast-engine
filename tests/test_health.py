@@ -47,7 +47,7 @@ def _report(repo, claimed_hours_ago=0.5):
 def test_a_healthy_repository_has_no_findings_and_counts_each_track(tmp_path):
     repo = _repo(tmp_path, results=[_result("a"), _result("b", config="loop_minute", ver="minute-3"),
                                     _result("old", ver=2, status="error", error="ValueError: long ago")],
-                 running=[{"id": "r1", "worker": "w1", "origin": "worker"}])
+                 running=[{"id": "r1", "tier": "nano", "worker": "w1", "origin": "worker"}])
     finds, notes = _report(repo)
     assert finds == []
     assert "loop 3: 1 finished, 0 measured, 0 failed" in notes
@@ -112,7 +112,8 @@ def test_an_ensemble_member_that_does_not_reproduce_its_record_is_a_finding(tmp_
 
 
 def test_stuck_claims_are_findings(tmp_path):
-    running = [{"id": "old", "worker": "w1", "origin": "planner"}, {"id": "done1", "worker": "w1", "origin": "worker"}]
+    running = [{"id": "old", "tier": "nano", "worker": "w1", "origin": "planner"},
+               {"id": "done1", "tier": "nano", "worker": "w1", "origin": "worker"}]
     repo = _repo(tmp_path, results=[_result("done1")], running=running)
     finds, _ = _report(repo, claimed_hours_ago=3.5)
     assert len(finds) == 2
@@ -120,7 +121,7 @@ def test_stuck_claims_are_findings(tmp_path):
     assert any("done1.yaml already has a result" in f for f in finds)
     # claimed 2 hours ago, and the same worker has finished another job 1 hour ago: it is not running this one
     repo2 = _repo(tmp_path / "second", results=[_result("x", hours_ago=1.0), _result("y", worker="w2", hours_ago=1.0)],
-                  running=[{"id": "lost", "worker": "w1", "origin": "worker"}])
+                  running=[{"id": "lost", "tier": "nano", "worker": "w1", "origin": "worker"}])
     finds, _ = _report(repo2, claimed_hours_ago=2.0)
     assert len(finds) == 1 and "which has finished 1 other job(s) since: delete it" in finds[0]
 
@@ -194,6 +195,9 @@ def test_a_claim_older_than_three_budgets_is_its_own_finding_and_says_only_what_
     repo = _repo(tmp_path, running=running, workers={"w1": {"seen": _iso(1.5)}, "w2": {"seen": _iso(0.2)}})
     _tiers(repo)
     finds, _ = _report(repo, claimed_hours_ago=1.0)
+    x2 = [f for f in finds if "x2.yaml" in f]   # no job at all (item p): named at once, whatever its age
+    assert len(x2) == 1 and "cannot be read as a job (`tier` is a list" in x2[0] and "delete it" in x2[0]
+    finds = [f for f in finds if f not in x2]
     assert len(finds) == 3
     n1 = next(f for f in finds if "n1.yaml" in f)
     assert "claimed 1.0 h ago by w1, over 3 times its budget of 15 min" in n1
@@ -203,10 +207,11 @@ def test_a_claim_older_than_three_budgets_is_its_own_finding_and_says_only_what_
     assert "its heartbeat is newer" in n2 and "is not running this job" in n2
     # past the 3-hour limit the old finding speaks alone, with what to do
     finds, _ = _report(repo, claimed_hours_ago=3.5)
-    assert len(finds) == 6 and all("limit 3 h: move it back to queued/" in f for f in finds)
+    assert len(finds) == 6 and sum("limit 3 h: move it back to queued/" in f for f in finds) == 5
+    assert sum("x2.yaml cannot be read as a job" in f for f in finds) == 1
     # without tiers in the configs only the job that names its own budget can be judged
     bare, _ = _report(_repo(tmp_path / "bare", running=running), claimed_hours_ago=1.0)
-    assert len(bare) == 1 and "m2.yaml" in bare[0]
+    assert len(bare) == 2 and "m2.yaml" in bare[0] and "x2.yaml cannot be read" in bare[1]
 
 
 def _commits(*rows):

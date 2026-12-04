@@ -233,6 +233,23 @@ def budgets(repo: Path = REPO) -> dict[str, dict[str, float]]:
     return out
 
 
+def tier_names(repo: Path = REPO) -> dict[str, set[str]]:
+    """Config name -> the tiers a job of that config can name (what ``worker.runnable`` asks of one:
+    a mapping with ``min_vram_gb`` and ``max_minutes``). A config that cannot be read, or has no
+    ``tiers`` mapping at all, is left out: nothing is said about its jobs' tiers."""
+    out: dict[str, set[str]] = {}
+    for p in sorted((repo / "configs").glob("loop*.yaml")):
+        try:
+            cfg = yaml.safe_load(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError, yaml.YAMLError):
+            continue
+        tiers = cfg.get("tiers") if isinstance(cfg, dict) else None
+        if isinstance(tiers, dict):
+            out[p.stem] = {str(t) for t, v in tiers.items()
+                           if isinstance(v, dict) and "min_vram_gb" in v and "max_minutes" in v}
+    return out
+
+
 def budget_minutes(job: dict, table: dict[str, dict[str, float]]) -> float | None:
     """The minutes a job may take: its own ``max_minutes`` if it names one, else its tier's. None if
     neither is a usable number (the job file is worker-written once it is claimed)."""
@@ -260,6 +277,12 @@ def check_running(repo: Path, results: list[dict], now: datetime, claimed=claime
     by_id = {r.get("id") for r in results if isinstance(r, dict) and isinstance(r.get("id"), str)}
     table = budgets(repo)
     for p, job in _jobs(repo / "jobs" / "running"):
+        _, fault = read_job(p)
+        if fault:
+            # `worker.recover` skips it, so the worker that wrote it never hands it back or closes it.
+            finds.append(f"running: {_text(p.name, 80)} cannot be read as a job ({fault}): no worker recovers "
+                         f"it; delete it")
+            continue
         jid, worker = job.get("id", p.stem), job.get("worker")
         since = claimed(p, repo)
         hours = (now - since).total_seconds() / 3600
@@ -437,10 +460,15 @@ def check_queued(repo: Path, results: list[dict], versions: dict[str, object]) -
     """A queued job whose teacher, parent or ensemble member is neither a committed folder in
     ``models/`` nor a finished run of the job's evaluation version can never run on any machine."""
     finds = []
+    tiers = tier_names(repo)
     for p, job in _queue(repo):
         track = job.get("config") or "loop"
         if track not in versions:
             finds.append(f"queued: {p.name} names config {_text(track, 40)}, which is not a track")
+            continue
+        if track in tiers and job["tier"] not in tiers[track]:
+            finds.append(f"queued: {p.name} names tier {_text(job['tier'], 40)}, which {track} does not have: "
+                         f"no worker runs it; correct or delete it")
             continue
         ok = {r.get("id") for r in _current(results, versions[track])
               if r.get("status") == "ok" and isinstance(r.get("id"), str)}

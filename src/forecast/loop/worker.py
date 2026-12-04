@@ -414,7 +414,11 @@ def pick_track(cfg: dict, rng: random.Random, repo: Path = REPO) -> tuple[str | 
 def runnable(job: dict, cfg: dict, tiers: list[str], vram_free: float, repo: Path) -> bool:
     if job.get("tier") not in tiers:
         return False
-    if float(job.get("min_vram_gb", cfg["tiers"][job["tier"]]["min_vram_gb"])) > vram_free + 1e-9:
+    known = cfg.get("tiers") if isinstance(cfg, dict) else None
+    tier = known.get(job["tier"]) if isinstance(known, dict) else None
+    if not isinstance(tier, dict) or "min_vram_gb" not in tier or "max_minutes" not in tier:
+        return False   # a tier this machine serves but the job's config does not have: it waits (`health` names it)
+    if float(job.get("min_vram_gb", tier["min_vram_gb"])) > vram_free + 1e-9:
         return False
     if isinstance(job.get("ensemble"), list) and not all(isinstance(i, str) and artifact_dir(i, repo) for i in job["ensemble"]):
         return False   # an ensemble job waits for a machine that holds every member's checkpoints
@@ -652,12 +656,16 @@ def pulse(name: str, git: Git, repo: Path, status: str, memo: dict, now: datetim
 
 
 def recover(name: str, git: Git, repo: Path) -> None:
-    """After a crash, hand this worker's half-run jobs back to the queue (twice at most)."""
+    """After a crash, hand this worker's half-run jobs back to the queue (twice at most).
+
+    Runs once at start, outside the loop's ``try``. ``jobs/running/`` is written by every worker and
+    moved by hand by the planner, so a file there that is no job (``jobfile.read_job``) is skipped
+    and left where it is: it must not keep this machine from starting. ``health`` names it."""
     git.sync()
     moved = False
-    for p in (repo / "jobs" / "running").glob("*.yaml"):
-        job = yaml.safe_load(p.read_text(encoding="utf-8"))
-        if job.get("worker") != name:
+    for p in sorted((repo / "jobs" / "running").glob("*.yaml")):
+        job, fault = read_job(p)
+        if fault or job.get("worker") != name:
             continue
         target = "queued" if int(job.get("attempts", 1)) < 2 and job.get("origin") != "worker" else "done"
         shutil.move(str(p), str(repo / "jobs" / target / p.name))

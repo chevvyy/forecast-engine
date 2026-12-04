@@ -244,6 +244,23 @@ def rerun(champ: dict, results: list[dict], cfg: dict, repo: Path = REPO) -> dic
     return out
 
 
+def _shape(run: dict, tier: str, cfg: dict) -> dict:
+    """The model shape a proposal starts from: the run's recorded ``model`` if it can be read, else the
+    tier preset. A result is worker-written data, and until 2026-12-03 ``propose`` took ``run["model"]``
+    as it stood: a champion of a tier without a holder whose ``model`` was missing, not an object, or
+    held text where a number belongs raised here on every machine, in every iteration, and no job was
+    invented again. Same rule as ``rerun``: only numbers, only under keys the tier preset has (and
+    ``heads``), and here every preset key must be there, because a mutation changes two or three of
+    them and trains the rest as they are."""
+    preset = cfg["tiers"][tier]["model"]
+    model = run.get("model")
+    if (isinstance(model, dict) and set(preset) <= set(model)
+            and all(k in preset or k == OPTIONAL_MODEL_KEY for k in model)
+            and all(_number(v) for v in model.values())):
+        return dict(model)
+    return dict(preset)
+
+
 def _with_recipe(job: dict, rec: dict) -> dict:
     """A job trained the way the champion was: with its teacher, if it had one."""
     if rec.get("teacher"):
@@ -253,7 +270,7 @@ def _with_recipe(job: dict, rec: dict) -> dict:
 
 def _draw(cfg: dict, ch: dict, tier: str, done: int, rng: random.Random, repo: Path, rec: dict) -> dict:
     s, order = cfg["search"], ["nano", "mid", "large"]
-    base = dict(ch[tier]["model"])
+    base = _shape(ch[tier], tier, cfg)
     roll = rng.random()
     bigger = [t for t in order[order.index(tier) + 1:] if t in ch and artifact_dir(ch[t]["id"], repo)]
     if roll < s["p_distill"] and bigger:
@@ -358,7 +375,7 @@ def propose(cfg: dict, results: list[dict], tiers: list[str], rng: random.Random
             continue
         return job
     # Nothing new that fits came up: another seed of the champion's configuration is still information.
-    return _with_recipe({"tier": tier, "kind": "train", "model": dict(ch[tier]["model"]),
+    return _with_recipe({"tier": tier, "kind": "train", "model": _shape(ch[tier], tier, cfg),
                          "train": dict(rec["train"]), "seed": rng.randrange(10**6),
                          "note": f"seed re-run of {ch[tier]['id']}"}, rec)
 

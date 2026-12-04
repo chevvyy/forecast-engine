@@ -256,7 +256,7 @@ def _heartbeat(repo: Path, worker: object) -> datetime | None:
 
 def check_running(repo: Path, results: list[dict], now: datetime, claimed=claimed_at) -> list[str]:
     finds = []
-    by_id = {r.get("id") for r in results if isinstance(r, dict)}
+    by_id = {r.get("id") for r in results if isinstance(r, dict) and isinstance(r.get("id"), str)}
     table = budgets(repo)
     for p, job in _jobs(repo / "jobs" / "running"):
         jid, worker = job.get("id", p.stem), job.get("worker")
@@ -422,7 +422,8 @@ def check_queued(repo: Path, results: list[dict], versions: dict[str, object]) -
         if track not in versions:
             finds.append(f"queued: {p.name} names config {_text(track, 40)}, which is not a track")
             continue
-        ok = {r.get("id") for r in _current(results, versions[track]) if r.get("status") == "ok"}
+        ok = {r.get("id") for r in _current(results, versions[track])
+              if r.get("status") == "ok" and isinstance(r.get("id"), str)}
         refs: list[object] = []
         for k in ("teacher", "init_from", "ensemble"):
             v = job.get(k)
@@ -472,6 +473,8 @@ def check_repeats(repo: Path, results: list[dict], versions: dict[str, object]) 
         job = r.get("job")
         if r.get("status") != "ok" or not isinstance(job, dict) or not isinstance(r.get("id"), str):
             continue
+        if isinstance(r.get("eval_version", 1), bool) or not isinstance(r.get("eval_version", 1), int | str):
+            continue   # a version is a number or a name; anything else is of no version (and may not hash)
         key = _trains(r.get("tier"), r.get("model"), r.get("train"), job)
         if key is not None:
             ran.setdefault(r.get("eval_version", 1), {}).setdefault(key, r["id"])

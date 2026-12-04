@@ -58,6 +58,8 @@ def champions(results: list[dict], eval_version: int | None = None) -> dict[str,
         t = r.get("tier")
         if not isinstance(t, str):
             continue   # worker-written: a tier that is not a name is no tier (and may not be hashable)
+        if not isinstance(r.get("id"), str):
+            continue   # nor is a run without a name a champion: nothing could load, re-run or cite it
         if t not in best or r["score"] > best[t]["score"]:
             best[t] = r
     return best
@@ -88,8 +90,8 @@ def configurations(results: list[dict], eval_version: int | str | None = None, m
     for r in sorted(results, key=lambda r: str(r.get("finished", ""))):
         if r.get("status") != "ok" or not r.get("fits_tier"):
             continue
-        if _score(r) is None:
-            continue
+        if _score(r) is None or not isinstance(r.get("id"), str):
+            continue   # an id that is not a name (it need not be hashable) names no run: see ``champions``
         if eval_version is not None and r.get("eval_version", 1) != eval_version:
             continue
         job = r.get("job") if isinstance(r.get("job"), dict) else {}
@@ -107,7 +109,7 @@ def configurations(results: list[dict], eval_version: int | str | None = None, m
         def mean(k: str, runs: list[dict] = runs) -> float:
             vals = [r[k] for r in runs if isinstance(r.get(k), int | float) and math.isfinite(r[k])]
             return statistics.fmean(vals) if vals else math.nan
-        out.append({"tier": runs[0]["tier"], "n": len(runs), "mean": statistics.fmean(scores),
+        out.append({"tier": runs[0].get("tier"), "n": len(runs), "mean": statistics.fmean(scores),
                     "sd": statistics.stdev(scores) if len(runs) > 1 else math.nan,
                     "min": min(scores), "max": max(scores),
                     "skill_ret": mean("skill_ret"), "skill_vol": mean("skill_vol"),
@@ -382,7 +384,7 @@ def second_rounds(results: list[dict], eval_version: int | str | None = None) ->
     for c in conf:
         pid, first = _parent_id(c), c["runs"][0]
         job = first.get("job") if isinstance(first.get("job"), dict) else {}
-        if pid is None or pid not in scratch or job.get("width") is not None or scratch[pid]["tier"] != c["tier"]:
+        if pid is None or pid not in scratch or job.get("width") is not None or scratch[pid].get("tier") != c["tier"]:
             continue
         sp = job.get("sparsity")
         if sp is not None and not (isinstance(sp, int | float) and not isinstance(sp, bool) and math.isfinite(sp)):
@@ -403,7 +405,7 @@ def second_rounds(results: list[dict], eval_version: int | str | None = None) ->
         se = statistics.stdev(gains) / math.sqrt(len(gains))
         first = next(iter(by_parent.values()))["runs"][0]
         job = first.get("job") if isinstance(first.get("job"), dict) else {}
-        out.append({"tier": rows[0]["parent"]["tier"], "recipe": _made_by(rows[0]["parent"]),
+        out.append({"tier": rows[0]["parent"].get("tier"), "recipe": _made_by(rows[0]["parent"]),
                     "recipe_key": config_key(rows[0]["parent"]), "sparsity": job.get("sparsity"),
                     "round_key": json.dumps(rnd, sort_keys=True, default=str),
                     "parents": rows, "mean_gain": statistics.fmean(gains), "se": se,
@@ -509,7 +511,7 @@ def round_controls(results: list[dict], eval_version: int | str | None = None, m
     for c in conf:
         pid, first = _parent_id(c), c["runs"][0]
         job = first.get("job") if isinstance(first.get("job"), dict) else {}
-        if pid is None or pid not in scratch or job.get("width") is not None or scratch[pid]["tier"] != c["tier"]:
+        if pid is None or pid not in scratch or job.get("width") is not None or scratch[pid].get("tier") != c["tier"]:
             continue
         sp = job.get("sparsity")
         if sp is not None and not (isinstance(sp, int | float) and not isinstance(sp, bool) and math.isfinite(sp)):
@@ -528,7 +530,7 @@ def round_controls(results: list[dict], eval_version: int | str | None = None, m
                 continue
             se = math.sqrt(pr["sd"] ** 2 / pr["n"] + ctl["sd"] ** 2 / ctl["n"])
             diff = pr["mean"] - ctl["mean"]
-            out.append({"tier": scratch[pid]["tier"], "parent": scratch[pid], "sparsity": sp,
+            out.append({"tier": scratch[pid].get("tier"), "parent": scratch[pid], "sparsity": sp,
                         "prune_n": pr["n"], "prune_mean": pr["mean"], "prune_sd": pr["sd"],
                         "control_n": ctl["n"], "control_mean": ctl["mean"], "control_sd": ctl["sd"],
                         "diff": diff, "se": se, "adds": diff > ROUND_HELPS_Z * se})
@@ -569,6 +571,22 @@ def round_pairs(results: list[dict], eval_version: int | str | None = None) -> l
                     "mean_diff": statistics.fmean(diffs), "se": se,
                     "adds": statistics.fmean(diffs) > ROUND_HELPS_Z * se})
     return out
+
+
+def _plain(v: object) -> str:
+    """A run id or tier as a board cell: a short plain name, else '?' (results are worker-written)."""
+    return v if isinstance(v, str) and _PLAIN_ID.fullmatch(v) else "?"
+
+
+def _cell(v: object, spec: str) -> str:
+    """A number from a result as a board cell in the format ``spec``: '?' unless it is a finite number
+    that is not a bool."""
+    if isinstance(v, bool) or not isinstance(v, int | float):
+        return "?"
+    try:
+        return spec.format(v) if math.isfinite(v) else "?"
+    except (OverflowError, ValueError):
+        return "?"
 
 
 def parse_since(text: str) -> datetime:
@@ -677,9 +695,17 @@ def render(results: list[dict], eval_version: int | None = None, min_seeds: int 
              "| Tier | Run | Score | Return skill | Vol skill | Baselines | DM p (all) | Params | ONNX KB | CPU ms | Peak VRAM GB |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     def row(r: dict) -> str:
-        return (f"| {r['tier']} | {r['id']} | {r['score']:+.4f} | {r['skill_ret']:+.4f} | {r['skill_vol']:+.4f} "
-                f"| {scored_against(r)} | {r['dm']['all'][1]:.3f} | {r['params']:,} | {r['onnx_bytes'] / 1024:.0f} "
-                f"| {r['cpu_ms_per_forecast']} | {r['peak_vram_gb']} |")
+        # A run is on this table for its score, tier and id (``champions`` and ``top`` below read those
+        # safely). Every other cell is worker-written too: one that is not a finite number is shown as
+        # '?' instead of raising, which until 2026-12-03 left the planner without any board at all.
+        dm = r.get("dm") if isinstance(r.get("dm"), dict) else {}
+        p = dm.get("all")[1] if isinstance(dm.get("all"), list) and len(dm.get("all")) == 2 else None
+        kb = _cell(r.get("onnx_bytes"), "{}")
+        return (f"| {_plain(r.get('tier'))} | {_plain(r.get('id'))} | {r['score']:+.4f} "
+                f"| {_cell(r.get('skill_ret'), '{:+.4f}')} | {_cell(r.get('skill_vol'), '{:+.4f}')} "
+                f"| {scored_against(r)} | {_cell(p, '{:.3f}')} | {_cell(r.get('params'), '{:,}')} "
+                f"| {'?' if kb == '?' else format(r['onnx_bytes'] / 1024, '.0f')} "
+                f"| {_cell(r.get('cpu_ms_per_forecast'), '{}')} | {_cell(r.get('peak_vram_gb'), '{}')} |")
     lines += [row(ch[t]) for t in TIERS if t in ch] or ["| (none yet) | | | | | | | | | | |"]
     int8 = measurements(results, eval_version)
     if int8:

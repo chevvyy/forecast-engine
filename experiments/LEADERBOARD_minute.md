@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 122 finished runs in 86 configurations. All versions: 2721 runs recorded, 1065 failed, 1518 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T20:19+00:00: 2 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 122 finished runs in 86 configurations. All versions: 2722 runs recorded, 1065 failed, 1519 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T20:19+00:00: 2 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run

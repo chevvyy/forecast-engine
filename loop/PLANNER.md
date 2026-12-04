@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 167 tests (since 2026-12-03 21:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 168 tests (since 2026-12-04 01:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -132,6 +132,12 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      leave it where it is, so it waits for ever: correct or delete it in the same cycle. It is almost
      certainly this planner's own slip. The reason names the field and the kind of value, never the
      value. The other queue checks (missing teacher, repeats) only look at readable files.
+   - Since 2026-12-04 01:10 two more findings (backlog item p). "running: x.yaml cannot be read as a
+     job (...): no worker recovers it; delete it": a file in `jobs/running/` that `jobfile.read_job`
+     refuses (cut off while written, or moved there by hand in the wrong shape). Workers skip it at
+     start (`worker.recover`) and nothing ever moves it: delete it in the same cycle, and re-queue
+     the job by hand if it was a planner's. "queued: x.yaml names tier t, which <config> does not
+     have": no worker runs it (`worker.runnable` answers False); correct or delete it.
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
      (`worker.busy` in `configs/loop.yaml`: 4 GB of its memory taken by other programs, or 30%
      utilisation in each of three readings between jobs) and the worker runs nano jobs only. Not a
@@ -329,6 +335,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    3.5 h old, pc-5070ti silent since 00:42 UTC). No folder removed (no champion or holder changed).
    Teacher of the jobs queued then (p5 to p8, minute mid at d_model 32 and at lookback 120): n6, in
    `models/`; no parent.
+   Nothing removed 2026-12-04 01:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
+   champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1466,8 +1474,38 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (p) [ ] **next code item, the loop's own suggestion** (2026-12-03 21:10; nothing else is open
-      that the loop can do alone). Item o made `jobs/queued/` safe to read. Two trusting reads are
+      (q) [ ] **next code item, the loop's own suggestion** (2026-12-04 01:10; nothing else is open
+      that the loop can do alone). pc-5070ti has now gone silent in the middle of a claim on three
+      evenings (1 to 3 December, Denver time; the last one past 6 h), and every time the branch could not say
+      whether the machine was off or asleep or the job hung: a worker writes its heartbeat between
+      jobs only (`health.check_running` says so in the finding). Let a worker that is INSIDE a job
+      push its heartbeat too, at most hourly (`worker.pulse` already does this for a worker that
+      runs nothing; a third `state`, `running`, with the job id and the minutes so far, pushed from
+      a small thread around `run_job` in `step`, never from the training loop). Then a silent
+      machine with a fresh `running` heartbeat is a hung job, and one without is off, asleep or
+      offline; `health` should say which. Mind: at most one extra commit per hour and machine
+      (item 'fewer commits'); the thread must never raise into the job, must stop with it, and must
+      not push while `step` itself publishes (one lock around `Git.publish`); nano jobs finish in
+      minutes and never reach the hour. Test with a real git remote and a job made slow on purpose.
+      No evaluation change, no version bump, no dependency.
+      (p) [x] one malformed file in `jobs/running/` keeps no worker from starting, and a queued job
+      whose tier its config lacks stops none (done 2026-12-04 01:10). `worker.recover` reads
+      `running/` through `jobfile.read_job` and skips what is no job (it stays, byte for byte);
+      `worker.runnable` answers False for a tier the job's config does not have (also for a config
+      that is no mapping or a tier entry without `min_vram_gb` / `max_minutes`), so `step` never
+      reaches its own `cfg["tiers"][...]` for such a job. `health.check_running` names a claim that
+      is no job at once ("cannot be read as a job (...): no worker recovers it; delete it"), in
+      place of its other findings for that file; `health.check_queued` names a readable queued job
+      whose tier its config lacks ("names tier x, which <config> does not have";
+      `health.tier_names`; a config with no `tiers` mapping at all is not judged). Test
+      `tests/test_malformed_claims.py`, real git remote, synthetic data: 7 files that are no job in
+      `running/` next to four real claims; `recover` hands back / closes this worker's own, leaves
+      the other worker's and the 7; the worker then runs the handed-back job past two queued jobs
+      with an unknown tier and invents its next one. It fails on the code before (`recover` raised
+      on the first unreadable file). Four fixtures of `tests/test_health.py` got the `tier` every
+      real claim has; its `x2` (tier a list) is now this finding. 168 tests, 25 leakage, ruff clean.
+      No evaluation change, no version bump, no dependency. Original note of 2026-12-03 21:10:
+      nothing else was open that the loop could do alone. Item o made `jobs/queued/` safe to read. Two trusting reads are
       left on the worker's side of the queue, both outside any `try`: `worker.recover` (run once at
       start, before the loop) does `yaml.safe_load` and `job.get(...)` / `int(job.get("attempts", 1))`
       on every file in `jobs/running/`, so one file there that is not a mapping stops every worker

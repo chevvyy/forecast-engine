@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 173 tests (since 2026-12-04 05:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 177 tests (since 2026-12-04 09:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -158,6 +158,19 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      "its last heartbeat is from code that writes none inside a job (before 2026-12-04)": nothing can
      be told; this is what pc-5070ti's silence since 2026-12-04 00:42 UTC reads as until it has run
      one job on the new code.
+     Since 2026-12-04 09:10 (backlog item r) every heartbeat carries `started`: when that worker
+     PROCESS began (`worker.STARTED`; in `loop/workers/<name>.json` and `loop/running/<name>.json`).
+     `health`'s note on silences in the middle of a claim (`check_history`) reads it from git for each
+     silence that has ENDED: the first heartbeat the worker committed after it. "the worker process
+     LIVED through it (started ..., before the claim ...)": the same process spoke before and after,
+     so the machine was suspended and resumed, or the job hung and came loose; if that repeats at one
+     hour of the evening it is the PC's sleep timer, which only Dev can change (Needs Dev, with the
+     hours). "a NEW worker process came back (started ..., after the claim ...)": a crash, a reboot or
+     the bootstrap run again; `logs/worker.log` on the machine has the reason. No clause: the heartbeat
+     after it is from code before this, or the process began more than 5 minutes after the worker was
+     already back (it says nothing of that silence), or the silence is still open. Worker-written
+     data: one time is parsed from it. A machine clock set wrong would mislead it; it is a note,
+     never a finding, and decides nothing.
      Under 6 h the same shows as a note ("is inside job x, n min into it") and in the overdue-claim
      finding of `jobs/running/`. All of it is worker-written data: a job id that is no plain id is
      not read. On the first real one: check that the commit touched only that file and that the
@@ -1501,8 +1514,34 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (r) [ ] **next code item, the loop's own suggestion** (2026-12-04 05:10; nothing else is open
-      that the loop can do alone). Item q tells a hung job from a silent machine, but not a machine
+      (s) [ ] **next code item, the loop's own suggestion** (2026-12-04 09:10; nothing else is open
+      that the loop can do alone). `health.check_history` counts silences from CLAIM commits only,
+      and a worker-invented job of a tier with a budget of `QUIET_CLAIM_MINUTES` or less has no claim
+      on the branch (`step`: `quiet`). A machine that sleeps inside such a job, or between jobs,
+      leaves no row in the note, so "n silences in 7 days" undercounts. Count gaps between a worker's
+      consecutive commits of ANY kind that are longer than 3 times the longest budget, name those
+      that follow no claim "silent between commits (no claim on the branch: a quiet job or idle)",
+      and give them the same `started` reading as item r. Notes only; no evaluation change, no
+      version bump, no dependency; test with a real git remote.
+      (r) [x] a heartbeat says when its worker process began, and a silence is read by it (done
+      2026-12-04 09:10). `worker.STARTED` (set once when the module is imported, i.e. per process,
+      before any claim) is carried as `started` by `heartbeat`, `pulse` (which replaces the value an
+      older process left in the file) and `Beat`. `health.started_after` reads from git the first
+      heartbeat a worker committed at or after a time (`loop/workers/` or `loop/running/`, whichever
+      has the newer `seen` in that commit); `health.lived_through` turns it into a clause of the
+      silence note. **One departure from the item as written:** it compares `started` of the first
+      heartbeat AFTER the silence with the CLAIM's time, not with the heartbeat before. A process
+      that began before the claim and speaks after the silence lived through it; one that began after
+      the claim did not make it. The heartbeat before can belong to a process that was restarted for
+      new code just before the claim, which would have read as "new" wrongly. Tests
+      `tests/test_started.py` (4): a real git remote, a claim dated five hours back, then the real
+      worker runs its next job on synthetic data with a start before the claim (LIVED) or, after
+      `recover`, with a start after it (NEW); pulse and Beat carry it; six heartbeats that are no
+      heartbeat or carry no usable time say nothing; the commit made in the very second asked for
+      counts. 177 tests, 25 leakage, ruff clean. No evaluation, fold, baseline, target, version or
+      dependency changed. Not covered: the three silences already on the branch (their heartbeats
+      are from code before), a silence still open, a wrong machine clock. Original note of 05:10:
+      Item q tells a hung job from a silent machine, but not a machine
       that SLEPT from one whose worker was restarted: after a silence the branch sees commits again
       and nothing else. Put the worker process's start time in its heartbeat (`started`, set once in
       `main`, carried by `heartbeat`, `pulse` and `Beat`), and let `health.check_history` say of each

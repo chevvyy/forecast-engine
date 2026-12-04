@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 122 finished runs in 86 configurations. All versions: 2722 runs recorded, 1065 failed, 1519 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-03T20:19+00:00: 2 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 126 finished runs in 88 configurations. All versions: 2727 runs recorded, 1065 failed, 1520 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-04T00:30+00:00: 4 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -9,7 +9,7 @@ versions in loop/PLANNER.md).
 Every run in this table was selected on the same validation folds, so the best score is
 biased upward by the number of runs tried; only the final holdout settles it.
 
-## Finished runs since 2026-12-03T20:19+00:00
+## Finished runs since 2026-12-04T00:30+00:00
 
 By tier and by who wrote the job (the planner's queue or the worker's own proposals). 'Above the
 holder' counts single runs above the value of the tier's holder ('Tier holders after seed noise'):
@@ -18,8 +18,7 @@ description of the cycle: it ranks and promotes nothing.
 
 | Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |
 |---|---|---|---|---|---|---|
-| nano | worker | 1 | +0.0050 | +0.0050 | +0.0039 | 1 |
-| large | worker | 1 | -0.0072 | -0.0072 | -0.0025 | 0 |
+| mid | planner | 4 | -0.0005 | +0.0034 | +0.0028 | 1 |
 
 ## Champions
 
@@ -117,6 +116,8 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0048 | 0.0002 | 3 | +0.0047 | +0.0051 | -0.0014 | +0.0111 | 20261201-182123-pc-5070ti-489a | prune 0.3 of 20261129-233116-pc-5070ti-70d1 |
 | +0.0031 | 0.0012 | 3 | +0.0017 | +0.0041 | -0.0010 | +0.0072 | 20261202-h4-minute3-mid-patience10-s12 | distilled from 20261129-n6-minute3-mid-s11 |
 | +0.0028 | 0.0025 | 3 | -0.0000 | +0.0044 | -0.0014 | +0.0070 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 |
+| +0.0015 | 0.0027 | 2 | -0.0004 | +0.0034 | -0.0003 | +0.0033 | 20261203-p2-minute3-mid-d128-s12 | distilled from 20261129-n6-minute3-mid-s11 |
+| -0.0025 | 0.0004 | 2 | -0.0028 | -0.0023 | -0.0023 | -0.0028 | 20261203-p3-minute3-mid-d256-s11 | distilled from 20261129-n6-minute3-mid-s11 |
 
 ### large
 

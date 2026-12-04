@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 166 tests (since 2026-12-03 17:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 167 tests (since 2026-12-03 21:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -126,6 +126,12 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      the queued job y.yaml": two files, one job; delete one. Run `health` once more after writing the
      cycle's jobs, before the push. Not checked: `quantize` / `ensemble` jobs (a measurement is
      repeated on purpose when its int8 file is wanted) and a job whose tier or config it cannot read.
+   - Since 2026-12-03 21:10 one more finding on `jobs/queued/` (`health.check_readable`): "queued: x.yaml
+     cannot be read by a worker (`seed` is text; expected a whole number)". Workers skip such a file
+     (`jobfile.read_job`: not YAML, not a mapping, or a field of `jobs/README.md` of the wrong kind) and
+     leave it where it is, so it waits for ever: correct or delete it in the same cycle. It is almost
+     certainly this planner's own slip. The reason names the field and the kind of value, never the
+     value. The other queue checks (missing teacher, repeats) only look at readable files.
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
      (`worker.busy` in `configs/loop.yaml`: 4 GB of its memory taken by other programs, or 30%
      utilisation in each of three readings between jobs) and the worker runs nano jobs only. Not a
@@ -196,6 +202,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    - prune-and-finetune each champion at 2 sparsity levels;
    - targeted variations of whatever the last results say matters (lookback, kernel, width, lr...).
    Workers fill idle time with random mutations on their own, so queue only deliberate experiments.
+   Minute track, since 2026-12-03 21:10: the planner queues no minute large shape at d_model 256 or
+   above (p3, p4: the mid holder's recipe at d_model 256 scored -0.0025 over 2 seeds, below the -0.0007
+   line written in the jobs before they ran; d_model 128 was a null). The worker's own mutations are
+   not bound by this; lift it only for a reason from new numbers, written down first.
 5. **Improve the code: the top unfinished backlog item**, with tests. `git fetch` and read the log's
    last row again BEFORE starting it and before writing the log row: Dev's chat sessions push planner
    commits to this branch too (2026-11-29 17:20 one did this very item while a scheduled cycle was
@@ -315,6 +325,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    champion, a holder's best run, a parent or teacher of one, or the record of a closed version).
    Teacher of the jobs queued then (p1 to p4, minute mid at d_model 128 and 256): n6, in `models/`;
    no parent.
+   Removed 2026-12-03 21:10: the claim `jobs/running/20261204-004226-pc-5070ti-e282.yaml` (worker-invented,
+   3.5 h old, pc-5070ti silent since 00:42 UTC). No folder removed (no champion or holder changed).
+   Teacher of the jobs queued then (p5 to p8, minute mid at d_model 32 and at lookback 120): n6, in
+   `models/`; no parent.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
    `data.source: synthetic` does not finish one job in 9 minutes on its 2 CPUs. Use a fresh scratch
@@ -1452,7 +1466,40 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (o) [ ] **next code item, the loop's own suggestion** (2026-12-03 17:10; nothing else is open
+      (p) [ ] **next code item, the loop's own suggestion** (2026-12-03 21:10; nothing else is open
+      that the loop can do alone). Item o made `jobs/queued/` safe to read. Two trusting reads are
+      left on the worker's side of the queue, both outside any `try`: `worker.recover` (run once at
+      start, before the loop) does `yaml.safe_load` and `job.get(...)` / `int(job.get("attempts", 1))`
+      on every file in `jobs/running/`, so one file there that is not a mapping stops every worker
+      from STARTING (the planner moves stuck claims by hand, and other workers write there); and
+      `worker.runnable` does `cfg["tiers"][job["tier"]]`, a KeyError if a readable job names a tier
+      this machine serves that its own `config` does not have. Read `running/` through
+      `jobfile.read_job` in `recover` (skip what is no job; `health.check_running` should name it),
+      and let `runnable` answer False for a tier the job's config lacks. One test with a real git
+      remote, like item o's. No evaluation change, no version bump. FIRST read p5 to p8 by the rule
+      in their notes.
+      (o) [x] one malformed file in `jobs/queued/` stops no worker (done 2026-12-03 21:10): new module
+      `forecast.loop.jobfile` (`read_job`, `job_fault`; imports nothing heavy). It checks the KIND of
+      each field of `jobs/README.md` (id a run id usable as a file name, tier a name, model / train
+      mappings, teacher a run id or list of them, seed a whole number, `min_vram_gb` / `max_minutes`
+      numbers, and so on) and never raises. `worker.step` reads the queue through it and skips a
+      file that is no job, leaving it byte for byte where it is; `health.check_readable` names it
+      (a finding), and `check_queued` / `check_repeats` now look at readable files only (both raised
+      on a queued file whose `config` was a list: found by the test). Test
+      `tests/test_malformed_jobs.py`, real git remote, synthetic data: 82 queued files (14 fields x
+      text, bool, list, null, missing; whole files that are a list, empty, a sentence, broken YAML,
+      not UTF-8; an id that is a path or a number) sorted before one good job: the worker runs the
+      good job, then invents its next one, the 82 files are unchanged, and `health` names exactly
+      the 56 that are no job. On the code before: `min_vram_gb` as text, a list or null, broken
+      YAML and a non-UTF-8 file raised in `step` on every iteration; a job without `id` would have
+      raised after being chosen, and an id like `../../x` would have written its claim outside
+      `jobs/`. Null counts as "left out" only where `run_job` reads it so (not for `seed`,
+      `max_minutes`, `min_vram_gb`: those would have failed the job). Every one of the 2,728 real
+      job files on the branch and the 2,727 jobs recorded in results is readable by the new rule,
+      so no real job is treated differently. 167 tests, 25 leakage, ruff clean. No evaluation,
+      fold, baseline, target, version or dependency change. p1 to p4 are read in the log row of
+      2026-12-03 21:10.
+      (o, as first written) **next code item, the loop's own suggestion** (2026-12-03 17:10; nothing else is open
       that the loop can do alone). Items m and n made RESULT files safe to read. The files in
       `jobs/queued/` are read the same trusting way by every worker, before anything else in
       `worker.step`: `runnable` does `float(job.get("min_vram_gb", ...))` and `job.get(...)` on

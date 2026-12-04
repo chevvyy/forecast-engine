@@ -1,0 +1,34 @@
+id: 20261203-p6-minute3-mid-d32-s12
+tier: mid
+config: loop_minute
+kind: distill
+model:
+  d_model: 32
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 60
+  n_blocks: 3
+  patch: 16
+  stride: 8
+train:
+  batch_size: 512
+  lr: 0.001
+teacher: 20261129-n6-minute3-mid-s11
+seed: 12
+note: 'targeted variation: the minute mid holder''s recipe (70d1''s: d_model 64, 3 blocks,
+  kernel 25, lookback 60, patch 16, ffn 2, dropout 0.2, batch 512, lr 0.001, teacher n6; +0.0028
+  over 3 seeds) with d_model 32 and nothing else changed. Why: p1 to p4 varied the width upwards
+  alone (d_model 128: +0.0015 over 2, a null; 256: -0.0025 over 2, worse by the rule). The
+  narrow side was never run on this recipe: the worker''s two d_model 32 runs with patch 16
+  are nano shapes with kernel 9, 2 blocks and dropout 0.3. If the two-seed mean is inside
+  the lines, the parameter count is written next to the holder''s and ''as good with fewer
+  parameters'' is NOT claimed from two seeds. Seed 12, as p1 to p4. Reading rule, written
+  before any of p5 to p8 ran and the same as for p1 to p4: per variation, the mean of its
+  two seeds against the holder''s +0.0028 over 3 seeds; the holder table''s noise is 0.0019,
+  so 2 standard errors of the difference of a 2-seed and a 3-seed mean are 0.0035. Below -0.0007:
+  worse by the rule, on this recipe and these 10 symbols. At or above +0.0063: a third seed
+  is queued and the board''s holder table decides. In between: not shown to be different,
+  a null, no more seeds; an order inside those lines is not a finding. Two seeds, validation
+  folds only. Teacher n6 is in models/.'
+origin: planner

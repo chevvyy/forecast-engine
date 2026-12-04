@@ -25,6 +25,7 @@ from pathlib import Path
 
 import yaml
 
+from forecast.loop.jobfile import read_job
 from forecast.loop.leaderboard import load_results
 from forecast.utils.common import REPO, read_json
 
@@ -413,11 +414,30 @@ def check_history(repo: Path, now: datetime, history=git_history) -> list[str]:
     return notes
 
 
+def _queue(repo: Path) -> list[tuple[Path, dict]]:
+    """The queued files a worker can read as jobs; the others are `check_readable`'s finding."""
+    pairs = [(p, read_job(p)[0]) for p in sorted((repo / "jobs" / "queued").glob("*.yaml"))]
+    return [(p, job) for p, job in pairs if job is not None]
+
+
+def check_readable(repo: Path) -> list[str]:
+    """A file in ``jobs/queued/`` that is not a job a worker can read (``jobfile.read_job``: not YAML, not
+    a mapping, or a field of the wrong kind). Workers skip it and leave it where it is, so it would wait
+    there for ever. The reason names the field and the kind of value, never the value."""
+    finds = []
+    for p in sorted((repo / "jobs" / "queued").glob("*.yaml")):
+        _, fault = read_job(p)
+        if fault:
+            finds.append(f"queued: {_text(p.name, 80)} cannot be read by a worker ({fault}): every worker "
+                         f"skips it and it stays in the queue; correct or delete it")
+    return finds
+
+
 def check_queued(repo: Path, results: list[dict], versions: dict[str, object]) -> list[str]:
     """A queued job whose teacher, parent or ensemble member is neither a committed folder in
     ``models/`` nor a finished run of the job's evaluation version can never run on any machine."""
     finds = []
-    for p, job in _jobs(repo / "jobs" / "queued"):
+    for p, job in _queue(repo):
         track = job.get("config") or "loop"
         if track not in versions:
             finds.append(f"queued: {p.name} names config {_text(track, 40)}, which is not a track")
@@ -480,7 +500,7 @@ def check_repeats(repo: Path, results: list[dict], versions: dict[str, object]) 
             ran.setdefault(r.get("eval_version", 1), {}).setdefault(key, r["id"])
     finds = []
     seen: dict[tuple[str, str], str] = {}
-    for p, job in _jobs(repo / "jobs" / "queued"):
+    for p, job in _queue(repo):
         track = job.get("config") or "loop"
         if not isinstance(track, str) or track not in versions or track not in cfgs:
             continue
@@ -527,6 +547,7 @@ def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
         notes.append(f"{track} {version}: {done.get('ok', 0)} finished, {done.get('measured', 0)} measured, "
                      f"{done.get('error', 0)} failed")
     finds += check_running(repo, results, now, claimed)
+    finds += check_readable(repo)
     finds += check_queued(repo, results, versions)
     finds += check_repeats(repo, results, versions)
     notes += check_history(repo, now, history)

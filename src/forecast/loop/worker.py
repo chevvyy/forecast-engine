@@ -23,6 +23,7 @@ from pathlib import Path
 import yaml
 
 from forecast.data import alpaca
+from forecast.loop.jobfile import read_job
 from forecast.loop.leaderboard import INT8_HOLDS, champions, load_results, promoted, promotion_settings
 from forecast.loop.run_job import ENSEMBLE_MAX, artifact_dir, job_cfg, load_cfg, run_job
 from forecast.models.patchnet import train_vram_gb
@@ -468,7 +469,9 @@ def step(name: str, tiers: list[str], git: Git, rng: random.Random, repo: Path =
     q, running, done_dir = repo / "jobs" / "queued", repo / "jobs" / "running", repo / "jobs" / "done"
     job, src = None, None
     for p in sorted(q.glob("*.yaml")):
-        cand = yaml.safe_load(p.read_text(encoding="utf-8"))
+        cand, fault = read_job(p)
+        if fault:
+            continue   # not a job this code can read: it stays in queued/ for the planner (`health` names it)
         try:
             cand_cfg = job_cfg(cand, repo)   # a queued job may name another track (config: loop_minute)
         except (OSError, ValueError, AttributeError, yaml.YAMLError):

@@ -44,6 +44,12 @@ max_minutes: 20                 # wall-clock budget across all folds
 min_vram_gb: 2                  # skip on machines with less free VRAM right now
 ```
 
+A file here that is not a job a worker can read (not YAML, not a mapping, no `id` or `tier`, or a field
+above of the wrong kind, e.g. `seed: eleven` or an `id` that is not a plain file name) is skipped by every
+worker and stays in `queued/`; `python -m forecast.loop.health` names it and says which field
+(`forecast.loop.jobfile`, since 2026-12-03). An empty value (`teacher:` with nothing after it) counts as
+left out, except for `seed`, `max_minutes` and `min_vram_gb`, which need a number if they are written.
+
 Artifacts of non-champion runs stay on the machine that trained them (`artifacts/`, git-ignored).
 A run that becomes its tier's champion has its fold checkpoints and ONNX file committed to `models/<id>/`.
 

@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 369 finished runs in 253 configurations. All versions: 2756 runs recorded, 1065 failed, 1306 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-05T08:10+00:00: 16 finished, 0 measured, 0 failed (version 3).
+Evaluation version 3: 370 finished runs in 254 configurations. All versions: 2757 runs recorded, 1065 failed, 1306 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-05T08:10+00:00: 17 finished, 0 measured, 0 failed (version 3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -18,7 +18,7 @@ description of the cycle: it ranks and promotes nothing.
 
 | Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |
 |---|---|---|---|---|---|---|
-| nano | worker | 7 | +0.0030 | +0.0046 | +0.0040 | 2 |
+| nano | worker | 8 | +0.0021 | +0.0046 | +0.0040 | 2 |
 | mid | worker | 8 | +0.0006 | +0.0039 | +0.0021 | 4 |
 | large | worker | 1 | +0.0025 | +0.0025 | +0.0057 | 0 |
 

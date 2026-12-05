@@ -1577,8 +1577,8 @@ version, so the chains were re-run (n1 to n8).
       rules in their notes. Until a result or a finding asks for something else, 'none, and why' is
       a valid code change for a cycle (each change of `src/` restarts the worker once).
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
-      It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 29 results
-      by 12:18 UTC, none failed. What the notes said, next to `git log`:
+      It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
+      by 12:21 UTC, none failed. What the notes said, next to `git log`:
       (1) `started` and `beat_minutes` (items q, r): every heartbeat since carries both
       (`beat_minutes` 60.0; `started` 09:13:19 UTC in the first 8, 10:31:39 UTC since). Agrees: the
       first commit after the silence is the claim of p5 at 09:13:22 UTC.

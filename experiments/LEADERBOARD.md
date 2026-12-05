@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 353 finished runs in 242 configurations. All versions: 2727 runs recorded, 1065 failed, 1293 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-05T04:10+00:00: 0 finished, 0 measured, 0 failed (version 3).
+Evaluation version 3: 369 finished runs in 253 configurations. All versions: 2756 runs recorded, 1065 failed, 1306 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-05T08:10+00:00: 16 finished, 0 measured, 0 failed (version 3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -8,6 +8,19 @@ is therefore scored against (candidates are fixed per evaluation version: see th
 versions in loop/PLANNER.md).
 Every run in this table was selected on the same validation folds, so the best score is
 biased upward by the number of runs tried; only the final holdout settles it.
+
+## Finished runs since 2026-12-05T08:10+00:00
+
+By tier and by who wrote the job (the planner's queue or the worker's own proposals). 'Above the
+holder' counts single runs above the value of the tier's holder ('Tier holders after seed noise'):
+one run against a seed mean, so a run that is no better is above it about as often as not. A
+description of the cycle: it ranks and promotes nothing.
+
+| Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |
+|---|---|---|---|---|---|---|
+| nano | worker | 7 | +0.0030 | +0.0046 | +0.0040 | 2 |
+| mid | worker | 8 | +0.0006 | +0.0039 | +0.0021 | 4 |
+| large | worker | 1 | +0.0025 | +0.0025 | +0.0057 | 0 |
 
 ## Champions
 
@@ -131,10 +144,10 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0035 | 0.0015 | 5 | +0.0019 | +0.0052 | -0.0009 | +0.0080 | 20261202-213744-pc-5070ti-9dc0 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0031 | 0.0016 | 3 | +0.0019 | +0.0049 | -0.0009 | +0.0071 | 20261203-185552-pc-5070ti-e0e2 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0028 | 0.0010 | 5 | +0.0017 | +0.0040 | -0.0014 | +0.0069 | 20261201-y6-v3-mid-distil-d48-s15 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
+| +0.0027 | 0.0006 | 3 | +0.0022 | +0.0033 | -0.0017 | +0.0072 | 20261205-102217-pc-5070ti-a880 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0027 | 0.0010 | 2 | +0.0019 | +0.0034 | -0.0000 | +0.0054 | 20261203-183607-pc-5070ti-d428 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0027 | 0.0015 | 3 | +0.0009 | +0.0036 | +0.0003 | +0.0051 | 20261203-211647-pc-5070ti-66ed | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0024 | 0.0017 | 2 | +0.0012 | +0.0036 | -0.0010 | +0.0058 | 20261202-211025-pc-5070ti-2a68 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
-| +0.0024 | 0.0003 | 2 | +0.0022 | +0.0026 | -0.0024 | +0.0072 | 20261203-m6-v3-mid-ffn1-s13 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 
 ### large
 
@@ -265,5 +278,5 @@ not shown to be worse.
 | Tier | Value | Mean score | sd | Seeds | Draws | Best run | How it was made | Noise | Margin | Inside the margin |
 |---|---|---|---|---|---|---|---|---|---|---|
 | nano | +0.0040 | +0.0040 | 0.0017 | 5 | 5 | 20261129-n5-v3-nano-distil-n1-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | 0.0016 | 0.0020 | 20261130-000127-pc-5070ti-bd2c (+0.0056; mean +0.0073 over 3), 20261201-a7-v3-nano-distil-n2-s13 (+0.0046 over 6), 20261201-b6-v3-nano-prune30-a7-s12 (+0.0064; mean +0.0072 over 3), 20261201-060053-pc-5070ti-d3b2 (+0.0045; mean +0.0062 over 3) |
-| mid | +0.0021 | +0.0021 | 0.0019 | 6 | 6 | 20261129-n2-v3-mid-born-again-k25-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | 0.0015 | 0.0017 | 20261130-r1-v3-mid-prune30-n2-s12 (+0.0021; mean +0.0049 over 3), 20261201-y6-v3-mid-distil-d48-s15 (+0.0028 over 5), 20261202-213744-pc-5070ti-9dc0 (+0.0035 over 5), 20261203-185552-pc-5070ti-e0e2 (+0.0031 over 3), 20261202-182435-pc-5070ti-69a1 (+0.0024 over 3), 20261203-211647-pc-5070ti-66ed (+0.0027 over 3) |
+| mid | +0.0021 | +0.0021 | 0.0019 | 6 | 6 | 20261129-n2-v3-mid-born-again-k25-s11 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 | 0.0015 | 0.0017 | 20261130-r1-v3-mid-prune30-n2-s12 (+0.0021; mean +0.0049 over 3), 20261201-y6-v3-mid-distil-d48-s15 (+0.0028 over 5), 20261202-213744-pc-5070ti-9dc0 (+0.0035 over 5), 20261203-185552-pc-5070ti-e0e2 (+0.0031 over 3), 20261202-182435-pc-5070ti-69a1 (+0.0024 over 3), 20261203-211647-pc-5070ti-66ed (+0.0027 over 3), 20261205-102217-pc-5070ti-a880 (+0.0027 over 3) |
 | large | +0.0057 | +0.0069 | 0.0008 | 3 | 1 | 20261130-093157-pc-5070ti-113e | prune 0.3 of 20261129-220744-pc-5070ti-1180 | 0.0007 | 0.0019 | 20261201-a5-v3-large-prune30-y2-s13 (+0.0065; mean +0.0072 over 3) |

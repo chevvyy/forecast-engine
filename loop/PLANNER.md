@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 184 tests (since 2026-12-04 17:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 186 tests (since 2026-12-05 05:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -196,6 +196,17 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      ONLY when the note says "a pattern", and quote its counts; it names no cause (a sleep timer, a
      nightly job and a person at the desk all look alike here). With 3 silences the rule needs all
      three in one window. On the branch as of this date: 21:07, 17:22, 17:42 Denver, "no common hour".
+     Since 2026-12-05 05:10 (backlog item u) one more note: "workers: x's process began anew n time(s)
+     ... with no change of src/ or pyproject.toml on the branch since the process before it began and
+     outside every silence counted above" (`health.new_processes`, from the `started` of every
+     heartbeat commit of the 7 days). A worker restarts itself for new code, and a new process after
+     a silence is the silence note's row; this lists the starts that neither accounts for: a restart
+     between two commits a few minutes apart, which no claim and no gap shows. A job the process was
+     in and had not claimed (a worker-invented job of a tier with a budget of 20 minutes or less)
+     leaves no trace on the branch, so a start listed here may have cost one such job. A note, never
+     a finding; it names no cause (`logs/worker.log` on the machine has it). One or two a week need
+     nothing; quote the count under Needs Dev only if it grows cycle after cycle. On the branch as
+     of this date: one, 2026-12-05 10:31 UTC, between results committed at 10:29 and 10:41 UTC.
      Under 6 h the same shows as a note ("is inside job x, n min into it") and in the overdue-claim
      finding of `jobs/running/`. All of it is worker-written data: a job id that is no plain id is
      not read. On the first real one: check that the commit touched only that file and that the
@@ -274,6 +285,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    above (p3, p4: the mid holder's recipe at d_model 256 scored -0.0025 over 2 seeds, below the -0.0007
    line written in the jobs before they ran; d_model 128 was a null). The worker's own mutations are
    not bound by this; lift it only for a reason from new numbers, written down first.
+   Since 2026-12-05 05:10 the same for the minute mid holder's recipe at lookback 120 (p7, p8: -0.0008
+   over 2 seeds, below the same -0.0007 line by 0.0001, one seed on each side of zero; "worse by the
+   rule", no more seeds). It is as narrow as a rule can be passed: say so wherever it is quoted.
+   d_model 32 (p5, p6: +0.0012 over 2) was a null.
 5. **Improve the code: the top unfinished backlog item**, with tests. `git fetch` and read the log's
    last row again BEFORE starting it and before writing the log row: Dev's chat sessions push planner
    commits to this branch too (2026-11-29 17:20 one did this very item while a scheduled cycle was
@@ -405,6 +420,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
    Nothing removed 2026-12-04 17:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
    champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
+   Nothing removed 2026-12-04 21:10 and 2026-12-05 01:10 (no result arrived). Nothing removed
+   2026-12-05 05:10: pc-5070ti is back (since 09:13 UTC) and no champion or holder changed; the second-best
+   single run of minute large is now 0735 (-0.0011, never committed). Teacher of the jobs queued then
+   (q1 to q4, daily mid: d_model 128 on the holder's recipe, and two more seeds of the holder): n1, in
+   `models/`; no parent.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1543,7 +1563,51 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (u) [ ] **next, the loop's own suggestion** (2026-12-04 17:10): NO new code while no worker
+      (v) [ ] **next, the loop's own suggestion** (2026-12-05 05:10; nothing else is open that the loop
+      can do alone, and this one is small and optional). In `worker.main` the `git.sync()` that
+      follows each job (before `src_rev` is compared) is outside the loop's `try`: a fetch that fails
+      there (a network blip) ends the process, and `run_worker` starts a new one 30 s later. That
+      is harmless by design, and it is ONE possible reading of the unexplained start of 10:31 UTC on
+      5 December (the process ended within seconds of a result's push, before its next job left any
+      file; a reboot or the bootstrap run by hand fit as well; the branch cannot tell and
+      `logs/worker.log` on the machine can). If it is done: treat a failed sync there like a failed
+      iteration (wait, try again; restart only for a `src_rev` that was read and differs), with a
+      test on a remote that is unreachable for one iteration. Do NOT do it merely to make the new
+      note go quiet; skip it if the note stays at one or two a week. FIRST read q1 to q4 by the
+      rules in their notes. Until a result or a finding asks for something else, 'none, and why' is
+      a valid code change for a cycle (each change of `src/` restarts the worker once).
+      (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
+      It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 29 results
+      by 12:18 UTC, none failed. What the notes said, next to `git log`:
+      (1) `started` and `beat_minutes` (items q, r): every heartbeat since carries both
+      (`beat_minutes` 60.0; `started` 09:13:19 UTC in the first 8, 10:31:39 UTC since). Agrees: the
+      first commit after the silence is the claim of p5 at 09:13:22 UTC.
+      (2) the silence that ended (item r): "20261204-004226-pc-5070ti-e282 claimed 12-04 00:42 UTC,
+      next commit 32.5 h later, no result followed; a NEW worker process came back (started 12-05
+      09:13 UTC, after the claim)". Agrees with the log; so this silence was not a sleep the process
+      lived through. The two earlier ones stay unread (their heartbeats are from code before).
+      (3) restart on the new `src/`, and p5 to p8: no restart was needed (the process began on the
+      new code) and p5 to p8 ran first, 09:13 to 09:19 UTC. Agrees.
+      (4) `loop/running/` (item q): absent, and should be: the longest job since took 31 minutes.
+      (5) silences between commits (item s): none; by hand, the longest gap between two worker
+      commits since 09:13 UTC is 31 minutes. Agrees. (6) the hours (item t): unchanged, "no common
+      hour: at most 2 of 3"; the third silence ended at 02:13 Denver.
+      **One thing the notes were silent on, and the fix:** `started` moved from 09:13:19 to 10:31:39
+      UTC between the results a880 (committed 10:29:01) and 72c8 (job id 10:31:54), with no commit
+      touching `src/` or `pyproject.toml` since 00:22 UTC. A second process start that nothing on
+      the branch accounts for; no claim was dropped, no job file and no "recovers" commit exists, so
+      the process ended before its next job wrote anything, or the job was lost without trace. No
+      note could see it (claims and long gaps only). `health.heartbeat_history` (every heartbeat
+      commit's `started`, two git calls), `health.src_changes`, `health.new_processes` and a fifth
+      note in `check_history` (runbook step 2). Tests `tests/test_process_starts.py` (2): dated
+      commits on a real git remote (a restart three minutes after a result: named; one after a push
+      of `src/`, one after a silence in a claim, one after `pyproject.toml`: not named; a heartbeat
+      from inside a job; five files that are no heartbeat; never a finding) and the pure function
+      (the real branch's morning, both sides of each bound, a clock set back). 186 tests, 25
+      leakage, ruff clean. `health` is read-only and imported by neither the worker nor `run_job`:
+      no job path, evaluation, fold, baseline, target, version or dependency changed. The item as
+      written:
+      (2026-12-04 17:10) NO new code while no worker
       speaks. Items q to t (a heartbeat from inside a job, the process start, silences without a
       claim, the hours they begin) were all written during one silence and none has yet met a real
       commit of a worker on the new code. When pc-5070ti is back: read `health` on its first day

@@ -1,0 +1,36 @@
+id: 20261205-q1-v3-mid-d128-s11
+tier: mid
+kind: distill
+model:
+  d_model: 128
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  lr: 0.0003
+  batch_size: 2048
+teacher: 20261129-n1-v3-mid-k9-batch2048-lr0003-s12
+seed: 11
+note: 'targeted variation: the daily mid holder''s recipe (n2''s: d_model 64, 3 blocks,
+  kernel 25, lookback 256, patch 4, ffn 2, dropout 0.2, batch 2048, lr 0.0003, teacher
+  n1; +0.0021 over 6 seeds) with d_model 128 and nothing else changed. Why: the worker''s
+  run 231f (d_model 128 with dropout 0.3) scored +0.0037 on 2026-12-05, one run; the
+  width was never varied alone upwards on this recipe (the two other d_model 128 runs
+  also changed the dropout or the batch: +0.0018, +0.0004; d_model 48 downwards was
+  y6''s recipe, +0.0028 over 5, inside the margin). Seeds 11 and 12 are the holder''s
+  own first two (n2 +0.0049, q2 +0.0009). Reading rule, written before either ran:
+  the mean of the two seeds against the holder''s +0.0021 over 6 seeds as it stood
+  when this was written; the holder table''s noise is 0.0015, so 2 standard errors
+  of the difference of a 2-seed and a 6-seed mean are 0.0024. Below -0.0003: worse
+  by the rule. At or above +0.0045: a third seed is queued and the board''s holder
+  table decides. In between: not shown to be different, a null, no more seeds; an
+  order inside those lines is not a finding. It has about 3.5 times the holder''s
+  parameters, so ''as good'' would be no reason to prefer it. Two seeds, validation
+  folds only. Teacher n1 is in models/.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

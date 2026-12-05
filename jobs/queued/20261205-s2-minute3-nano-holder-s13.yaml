@@ -1,0 +1,24 @@
+id: 20261205-s2-minute3-nano-holder-s13
+tier: nano
+kind: distill
+config: loop_minute
+teacher: 20261129-n6-minute3-mid-s11
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+seed: 13
+note: 'seed 13 of the minute nano holder''s own recipe (c02c''s; +0.0039 over 3 seeds, sd 0.0016);
+  see s1''s note: two more seeds on the one side of every comparison inside the margin. Reading
+  rule, written before either ran: none of its own. The seed mean goes on ''Configurations by
+  seed mean'' of the minute board and its holder table decides by the usual promotion rule,
+  whichever way the mean moves; a configuration that then clears the margin took the tier because
+  the holder''s estimate got sharper, and the log says so in those words. Minute scores are
+  never compared with daily ones. No train overrides, like the holder''s own runs. Teacher n6
+  is in models/.'
+origin: planner

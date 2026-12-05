@@ -290,6 +290,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    - prune-and-finetune each champion at 2 sparsity levels;
    - targeted variations of whatever the last results say matters (lookback, kernel, width, lr...).
    Workers fill idle time with random mutations on their own, so queue only deliberate experiments.
+   Write `origin: planner` into every job file (`jobs/README.md`; r1 to r4 went out without it and the
+   board's 'Finished runs since' table counted them as `other`).
+   Daily mid, since 2026-12-05 13:10: no more seeds of the holder's recipe taught by n2 (r3, r4: +0.0026 and
+   +0.0053, mean +0.0039 against the holder's +0.0023; a null by the rule in their notes, which asked
+   for +0.0047 before a third seed).
    Minute track, since 2026-12-03 21:10: the planner queues no minute large shape at d_model 256 or
    above (p3, p4: the mid holder's recipe at d_model 256 scored -0.0025 over 2 seeds, below the -0.0007
    line written in the jobs before they ran; d_model 128 was a null). The worker's own mutations are
@@ -437,6 +442,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-05 09:10 (no champion, runner-up or holder changed).
    Teachers of the jobs queued then (r1 to r4): n1 (r1, r2: two more seeds of the nano holder) and n2
    (r3, r4: the mid holder's recipe taught by n2), both in `models/`; no parent.
+   Nothing removed 2026-12-05 13:10 (no champion or holder changed; the second-best single run of daily
+   mid is now r4, +0.0053, never committed). Teacher of the jobs queued then (s1 to s4, two more seeds
+   each of the minute nano and mid holders' own recipes): n6, in `models/`; no parent.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1618,6 +1626,10 @@ version, so the chains were re-run (n1 to n8).
       note go quiet; skip it if the note stays at one or two a week. FIRST read q1 to q4 by the
       rules in their notes. Until a result or a finding asks for something else, 'none, and why' is
       a valid code change for a cycle (each change of `src/` restarts the worker once).
+      Read 2026-12-05 13:10: left open and not done. `health`'s note still counts one unexplained start
+      in 7 days (10:31 UTC on 5 December), no result or finding of the cycle asked for a change, and
+      the other open items wait for Dev; so the cycle's code change is none (no `src/` change, no
+      worker restart).
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

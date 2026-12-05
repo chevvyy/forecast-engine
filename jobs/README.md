@@ -50,6 +50,11 @@ worker and stays in `queued/`; `python -m forecast.loop.health` names it and say
 (`forecast.loop.jobfile`, since 2026-12-03). An empty value (`teacher:` with nothing after it) counts as
 left out, except for `seed`, `max_minutes` and `min_vram_gb`, which need a number if they are written.
 
+Write `origin: planner` into a job you queue here (a worker writes `origin: worker` into the jobs it invents, and
+`note:` is free text for why the job exists and how its result is to be read). Nothing runs differently for it, but
+the board's table of runs since the last cycle sorts by it, and a queued job without it is counted there as `other`
+(r1 to r4 of 2026-12-05 were).
+
 Artifacts of non-champion runs stay on the machine that trained them (`artifacts/`, git-ignored).
 A run that becomes its tier's champion has its fold checkpoints and ONNX file committed to `models/<id>/`.
 

@@ -1,0 +1,32 @@
+id: 20261205-r4-v3-mid-teacher-n2-s12
+tier: mid
+kind: distill
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 4
+  stride: 2
+train:
+  lr: 0.0003
+  batch_size: 2048
+teacher: 20261129-n2-v3-mid-born-again-k25-s11
+seed: 12
+note: 'targeted variation: the daily mid holder''s recipe (n2''s: d_model 64, 3 blocks, kernel 25, lookback
+  256, patch 4, ffn 2, dropout 0.2, batch 2048, lr 0.0003; +0.0023 over 8 seeds) taught by n2, the holder''s
+  own best run, instead of n1, and nothing else changed. Why: every mid run of version 3 that was not
+  a prune was taught by n1 (95 runs) or by a large run (9 runs, means +0.0010 to +0.0013); a mid teacher
+  of the next generation was never tried on the mid tier, while on nano the same swap gave +0.0046 over
+  6 seeds against +0.0040 over 5 (inside the margin: not shown to be better). Seeds 11 and 12 are the
+  holder''s own first two (+0.0049, +0.0009). Reading rule, written before either ran: the mean of the
+  two seeds against the holder''s +0.0023 over 8 seeds as it stood when this was written; the holder table''s
+  noise is 0.0015, so 2 standard errors of the difference of a 2-seed and an 8-seed mean are 0.0024. Below
+  -0.0001: worse by the rule. At or above +0.0047: a third seed is queued and the board''s holder table
+  decides. In between: not shown to be different, a null, no more seeds; an order inside those lines is
+  not a finding. n2 is itself seed 11 of this recipe and its luckiest seed (+0.0049 against a mean of
+  +0.0023): a student of it learns from a lucky teacher on the same validation folds the teacher was picked
+  on, so a gain would need the third seed and the holder table before it is called one. Two seeds, validation
+  folds only. Teacher n2 is in models/.'

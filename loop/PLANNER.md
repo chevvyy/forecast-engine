@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 186 tests (since 2026-12-05 05:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 187 tests (since 2026-12-05 09:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -211,6 +211,15 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      finding of `jobs/running/`. All of it is worker-written data: a job id that is no plain id is
      not read. On the first real one: check that the commit touched only that file and that the
      job's result still arrived on top of it.
+   - `fits_tier: false` with `peak_vram_gb` above the tier's `max_train_vram_gb` in an `ok` result: a
+     shape the worker proposed although it cannot train inside the tier (it is on no ranking; past
+     the card's own memory it spills into system memory and runs several times slower, so look at
+     `minutes` too). `worker.fits_vram` should have refused it: `patchnet.train_vram_gb` was too low
+     for that shape. First seen 2026-12-05 (89a8, large: 16.14 GB against an estimate of 10.6, 76
+     minutes; the estimate was refitted the same cycle, backlog item w). On the next one: put the
+     shape and its peak into the table of `tests/test_loop.py::test_a_wide_shape_of_few_blocks_is_not_proposed_past_the_card`
+     and refit; do not raise `max_train_vram_gb` to make it fit. A run whose score suffered from the
+     spill (one epoch per fold) says nothing about its shape.
    - `shared` in a heartbeat (since 2026-11-29 17:15, Dev asked): somebody else is using that GPU
      (`worker.busy` in `configs/loop.yaml`: 4 GB of its memory taken by other programs, or 30%
      utilisation in each of three readings between jobs) and the worker runs nano jobs only. Not a
@@ -425,6 +434,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    single run of minute large is now 0735 (-0.0011, never committed). Teacher of the jobs queued then
    (q1 to q4, daily mid: d_model 128 on the holder's recipe, and two more seeds of the holder): n1, in
    `models/`; no parent.
+   Nothing removed 2026-12-05 09:10 (no champion, runner-up or holder changed).
+   Teachers of the jobs queued then (r1 to r4): n1 (r1, r2: two more seeds of the nano holder) and n2
+   (r3, r4: the mid holder's recipe taught by n2), both in `models/`; no parent.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1563,6 +1575,36 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
+      (w) [x] the memory estimate behind `worker.fits_vram` refitted (done 2026-12-05 09:10; asked
+      for by a result, so it went before item v). The worker's own mutation 89a8 (large: d_model
+      512, 4 blocks, ffn 4, 63 tokens, batch 2048) was estimated at 10.6 GB by
+      `patchnet.train_vram_gb`, under the tier's 14, and peaked at 16.14 GB on the 15.92 GB card:
+      it spilled, each fold got one epoch in 23 minutes (the deadline is read between epochs),
+      75.9 minutes against a budget of 60, `fits_tier` false, score -0.0073 (on no board; it says
+      nothing about the shape). It is also the first job that wrote a heartbeat from inside itself
+      (item q): the commit touched `loop/running/pc-5070ti.json` only and the result arrived on top.
+      The old estimate was linear in d_model. Against the 174 distinct shapes recorded since
+      2026-11-27 it was low by 2.5 to 5.5 GB on every wide model of 4 blocks at batch 2048 (d_model
+      384 ffn 4: 10.64 measured, 8.18 said; d_model 512 ffn 2: 9.38 against 6.71). Those peaks
+      have a part that grows with neither tokens nor blocks: 4 bytes per (row, channel, channel *
+      ffn), which is 8.0 GB for 89a8. `train_vram_gb` is now the larger of the old fit (`deep`) and
+      a new one (`wide`: that part plus 7 + n_blocks * (8 + 5.5 * ffn) bytes per (row, token,
+      channel)); never lower than before. On the 174 shapes: no shape that measured above a tier's
+      limit is now estimated under it (before: 89a8), largest under-estimate 0.9 GB (a small
+      shape near 2 GB), largest over-estimate 4.2 GB (d_model 768, where the part did not show in
+      three runs; what makes it is not known, so the estimate errs high there). Effect on the
+      search: of the 1536 large shapes in `configs/loop.yaml -> search`, 1253 fit the estimate
+      (1290 before); mid 2825 of 2880, unchanged. `tests/test_loop.py`:
+      `test_a_wide_shape_of_few_blocks_is_not_proposed_past_the_card` (17 measured peaks within
+      -1.0 / +1.25 GB; the four known over-estimates; never below the old fit; 89a8 refused, three
+      measured neighbours accepted; 400 proposals around the large holder all inside, d_model 512
+      still searched); it fails on the old estimate. In `test_proposed_shapes_fit_the_tier_vram`
+      the d_model 768 row of 2026-11-26 may now read up to 2.0 GB high (was 1.25 either way). 187
+      tests, 25 leakage, ruff clean; CPU dry run of the worker on synthetic data (5 jobs, three of
+      them its own proposals). Only what the worker proposes changed: no evaluation, fold,
+      baseline, target, version or dependency change; `fits_tier` still uses the measured peak.
+      Not done, on purpose: the deadline inside an epoch (a spilled job cannot stop before its
+      first epoch ends; with the estimate right, no job should spill).
       (v) [ ] **next, the loop's own suggestion** (2026-12-05 05:10; nothing else is open that the loop
       can do alone, and this one is small and optional). In `worker.main` the `git.sync()` that
       follows each job (before `src_rev` is compared) is outside the loop's `try`: a fetch that fails

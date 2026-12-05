@@ -1,0 +1,29 @@
+id: 20261205-s3-minute3-mid-holder-s11
+tier: mid
+kind: distill
+config: loop_minute
+teacher: 20261129-n6-minute3-mid-s11
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 60
+  n_blocks: 3
+  patch: 16
+  stride: 8
+seed: 11
+note: 'seed 11 of the minute mid holder''s own recipe (70d1''s; +0.0028 over 3 seeds:
+  12, 616794, 791443; sd 0.0025, the widest on the minute mid board: -0.0000 to +0.0044).
+  Why: four confirmed configurations sit inside its margin of 0.0025 (the minute board
+  of 2026-12-05 13:10), none shown better or worse; the tier''s margin is as wide
+  as the holder''s own score, so the holder''s mean is the number to sharpen first.
+  Reading rule, written before either ran: none of its own. The seed mean goes on
+  ''Configurations by seed mean'' of the minute board and its holder table decides
+  by the usual promotion rule, whichever way the mean moves; a configuration that
+  then clears the margin took the tier because the holder''s estimate got sharper,
+  and the log says so in those words. Minute scores are never compared with daily
+  ones. No train overrides, like the holder''s own runs. Teacher n6 is in models/.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

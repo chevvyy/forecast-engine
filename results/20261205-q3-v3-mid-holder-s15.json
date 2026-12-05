@@ -1,0 +1,242 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.8008,
+      0.7965
+    ],
+    [
+      0.7917,
+      0.7843
+    ],
+    [
+      0.8011,
+      0.7992
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.224,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.4843214767178488,
+      0.1377236553204138
+    ],
+    "ret": [
+      -0.3057898098510181,
+      0.7597646876351214
+    ],
+    "vol": [
+      -2.387751107683675,
+      0.01695181774003363
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-05T13:30:05+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 26.0,
+      "best_step": 9594,
+      "epochs": 31,
+      "es_pinball": 0.23265117406845093,
+      "es_seconds": 22.8,
+      "gpu_util_mean": 95.7,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 55,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 1.244,
+      "seconds": 278.7,
+      "steps": 11439,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.3005894124507904,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.17427584528923035
+      }
+    },
+    {
+      "best_epoch": 4.0,
+      "best_step": 1640,
+      "epochs": 9,
+      "es_pinball": 0.24132825434207916,
+      "es_seconds": 7.3,
+      "gpu_util_mean": 89.2,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 17,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 1.256,
+      "seconds": 90.0,
+      "steps": 3690,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.31290239095687866,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.1821594387292862
+      }
+    },
+    {
+      "best_epoch": 7.0,
+      "best_step": 3157,
+      "epochs": 12,
+      "es_pinball": 0.24451662600040436,
+      "es_seconds": 10.7,
+      "gpu_util_mean": 94.9,
+      "gpu_util_peak": 98.0,
+      "gpu_util_samples": 26,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 1.269,
+      "seconds": 132.0,
+      "steps": 5412,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.2879272699356079,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.17936427891254425
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.3057898098510181,
+      0.7597646876351214
+    ],
+    "dm_vol": [
+      -2.387751107683675,
+      0.01695181774003363
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": 0.000653684139251709,
+    "skill_vol": 0.006202042102813721,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "c0bb1e07",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 94.4,
+    "peak": 98.0,
+    "samples": 98,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261205-q3-v3-mid-holder-s15",
+  "job": {
+    "attempts": 1,
+    "id": "20261205-q3-v3-mid-holder-s15",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 256,
+      "n_blocks": 3,
+      "patch": 4,
+      "stride": 2
+    },
+    "note": "seed 15 of the daily mid holder's own recipe (n2's; +0.0021 over 6 seeds, sd 0.0019). Why: seven confirmed configurations sit inside its margin of 0.0017 (the board of 2026-12-05 05:10), none shown better or worse; the holder's mean is the side of every one of those comparisons, and two more seeds narrow all of them at once. Reading rule, written before either ran: none of its own. The mean over the 8 seeds goes on 'Configurations by seed mean' and the board's holder table decides by the usual promotion rule, whichever way the mean moves; a configuration that then clears the margin took the tier because the holder's estimate got sharper, and the log says so in those words. Teacher n1 is in models/.",
+    "origin": "planner",
+    "seed": 15,
+    "teacher": "20261129-n1-v3-mid-k9-batch2048-lr0003-s12",
+    "tier": "mid",
+    "train": {
+      "batch_size": 2048,
+      "lr": 0.0003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 8.74,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 0.05,
+    "teacher": 0.32,
+    "train": 8.34
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 63454,
+  "onnx_bytes": 270333,
+  "onnx_max_abs_diff": 5.364418029785156e-07,
+  "params": 63454,
+  "peak_vram_gb": 1.269,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.30043017864227295,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.17860884964466095,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "rank_ic_h1": 0.003802835351362938,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -3.6990946469359067,
+      0.00021636990878365356
+    ],
+    "skill": 0.009988903999328613
+  },
+  "score": 0.003427863121032715,
+  "skill_ret": 0.000653684139251709,
+  "skill_vol": 0.006202042102813721,
+  "status": "ok",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 2048,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

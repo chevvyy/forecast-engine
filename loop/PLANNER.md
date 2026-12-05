@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 181 tests (since 2026-12-04 13:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 184 tests (since 2026-12-04 17:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -184,6 +184,18 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
      an idle worker pushed nothing, so an old gap can be idleness and no fault; since then an idle
      worker pulses hourly and a gap means the machine could not speak. A note, never a finding. On
      the branch as of this date there is none (pc-5070ti's three silences all follow a claim).
+     Since 2026-12-04 17:10 (backlog item t) one more note, for a worker with 3 or more silences of
+     both kinds together in the 7 days: "workers: x's n silences ... began at these local times
+     (America/Denver): ...; rule fixed beforehand: ...; a pattern: k of n began between hh:mm and
+     hh:mm" or "no common hour: at most k of n began inside one window" (`health.common_hour`). The
+     time is that of the worker's last commit before each silence (the claim, or the commit before a
+     quiet gap), as local clock time. "A pattern" only if at least 3 begin inside one 120-minute
+     window of the day AND they are at least two thirds of all (`HOUR_MIN_SILENCES`,
+     `HOUR_WINDOW_MINUTES`, `HOUR_SHARE`, `LOCAL_ZONE`: fixed before the note was read on real
+     history, not to be moved after looking). Write "the same hour" in a log row or under Needs Dev
+     ONLY when the note says "a pattern", and quote its counts; it names no cause (a sleep timer, a
+     nightly job and a person at the desk all look alike here). With 3 silences the rule needs all
+     three in one window. On the branch as of this date: 21:07, 17:22, 17:42 Denver, "no common hour".
      Under 6 h the same shows as a note ("is inside job x, n min into it") and in the overdue-claim
      finding of `jobs/running/`. All of it is worker-written data: a job id that is no plain id is
      not read. On the first real one: check that the commit touched only that file and that the
@@ -390,6 +402,8 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-04 05:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
    champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
    Nothing removed 2026-12-04 09:10 and 13:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
+   champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
+   Nothing removed 2026-12-04 17:10 (no result arrived: pc-5070ti silent since 00:42 UTC; no
    champion or holder changed). No job queued then; p5 to p8 still wait (teacher n6, in `models/`).
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
@@ -1529,8 +1543,35 @@ version, so the chains were re-run (n1 to n8).
       it repeats the two rows read by hand on 2026-12-02 13:10 (minute nano c02c: +0.0001, se 0.0003;
       minute mid 70d1: -0.0004, se 0.0003; neither adds). The daily board has no such parent yet.
       h1 to h6 were read by their paired rule in the log row of 17:10 (guess not supported; no table).
-      (t) [ ] **next code item, the loop's own suggestion** (2026-12-04 13:10; nothing else is open
-      that the loop can do alone). The log rows say of pc-5070ti's silences "the same hour of the
+      (u) [ ] **next, the loop's own suggestion** (2026-12-04 17:10): NO new code while no worker
+      speaks. Items q to t (a heartbeat from inside a job, the process start, silences without a
+      claim, the hours they begin) were all written during one silence and none has yet met a real
+      commit of a worker on the new code. When pc-5070ti is back: read `health` on its first day
+      (does its heartbeat carry `started` and `beat_minutes`; is the silence that ended read as
+      LIVED or NEW; did the worker restart once on the new `src/` and run p5 to p8), write what the
+      notes said next to what `git log` shows, and fix with a test whatever disagrees. That check is
+      this item; tick it then. Until then a cycle changes no `src/` (each change restarts the
+      worker once for nothing) unless a failed result or a finding asks for a fix. Nothing else is
+      open that the loop can do alone: minute bars (b2b), `features.sector` (3) and TiRex / Kronos
+      wait on results or on Dev, as written at those items.
+      (t) [x] the hours silences begin, by a rule fixed beforehand (done 2026-12-04 17:10).
+      `health.common_hour` and a fourth note in `check_history`, over both kinds of silence: for a
+      worker with 3 or more in the 7 days, the local time (America/Denver) of its last commit
+      before each, the busiest 120-minute window of the day (the day is a circle; both ends count)
+      and the verdict: "a pattern" only if at least 3 begin inside one window and they are at least
+      two thirds of all, otherwise "no common hour". The four constants were fixed before the note
+      ran on real history. `zoneinfo` from the standard library; no new dependency (`tzdata` was
+      one already). Tests `tests/test_silence_hours.py` (3): dated commits on a real git remote
+      (three evening claims answered five hours late with idle heartbeats between, then a gap that
+      follows no claim: "a pattern: 3 of 4"; one more at another hour: "no common hour: at most 3
+      of 5"; fewer than 3: no note; never a finding); the pure function on hand-written times (the
+      branch's own three, the window's ends, midnight, the two-thirds line, both sides of the end
+      of summer time, a time without a zone, an unknown zone); the constants. 184 tests, 25
+      leakage, ruff clean. No job path, evaluation, fold, baseline, target, version or dependency
+      changed. **On the real branch: "no common hour: at most 2 of 3 began inside one window (17:22
+      to 17:42)".** The earlier rows' "same hour of the evening" is not supported by the rule; with
+      three silences it would have needed all three. The item as written:
+      (2026-12-04 13:10; nothing else is open that the loop can do alone). The log rows say of pc-5070ti's silences "the same hour of the
       evening" from three times read by eye (claims at 04:07, 00:22 and 00:42 UTC: 21:07, 17:22 and
       17:42 Denver, so two of the three are close and one is not). Let `health.check_history` say it
       mechanically, over both kinds of silence (after a claim, item s's between commits): when a

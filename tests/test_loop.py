@@ -487,7 +487,9 @@ def test_proposed_shapes_fit_the_tier_vram():
                 ((512, 256, 8, 4, 384, 8, 1), 1.9)]
     for (bs, lb, pt, st, d, nb, ffn), gb in measured:
         est = train_vram_gb({"lookback": lb, "patch": pt, "stride": st, "d_model": d, "n_blocks": nb, "ffn": ffn}, bs)
-        assert abs(est - gb) < 1.25, (est, gb)
+        # d_model 768 (the third row) is the one place the estimate is known to err high since 2026-12-05:
+        # the part that grows with d_model squared did not show in the 768 runs (``train_vram_gb``).
+        assert -1.25 < est - gb < (2.0 if d == 768 else 1.25), (est, gb)
     cfg = yaml.safe_load((ROOT / "configs" / "loop.yaml").read_text())
     big = {"tier": "large", "model": {"lookback": 256, "patch": 2, "stride": 1, "d_model": 512, "n_blocks": 8}}
     assert not fits_vram(big, cfg)
@@ -500,6 +502,57 @@ def test_proposed_shapes_fit_the_tier_vram():
     jobs = [propose(cfg, res, ["mid", "large"], rng, ROOT / "no-such-dir") for _ in range(400)]
     assert all(fits_vram(j, cfg) for j in jobs)
     assert len({j["tier"] for j in jobs}) == 2 and all("seed" in j for j in jobs)
+
+
+def test_a_wide_shape_of_few_blocks_is_not_proposed_past_the_card():
+    """2026-12-05: the worker's own mutation 89a8 (large: d_model 512, 4 blocks, ffn 4, batch 2048) was
+    estimated at 10.6 GB, peaked at 16.14 GB on the 15.92 GB card, ran 76 minutes of a 60-minute budget
+    and did not fit its tier. The estimate was linear in d_model; the recorded peaks are not."""
+    from forecast.loop.worker import fits_vram, propose
+    from forecast.models.patchnet import train_vram_gb
+
+    # Peaks recorded by pc-5070ti since 2026-11-27 (batch, tokens, d_model, n_blocks, ffn) -> GB.
+    measured = [((2048, 63, 512, 4, 4), 16.14), ((2048, 63, 384, 4, 4), 10.64), ((2048, 31, 384, 4, 4), 7.66),
+                ((2048, 63, 512, 4, 2), 9.38), ((2048, 31, 512, 4, 2), 6.78), ((2048, 63, 384, 4, 2), 6.38),
+                ((2048, 63, 384, 8, 2), 9.90), ((2048, 127, 384, 4, 2), 10.23), ((2048, 63, 256, 12, 2), 8.49),
+                ((2048, 127, 256, 3, 2), 5.20), ((2048, 63, 384, 4, 1), 4.17), ((2048, 63, 192, 4, 2), 2.70),
+                ((1024, 63, 384, 4, 2), 3.28), ((512, 127, 512, 4, 2), 3.74), ((512, 59, 512, 4, 4), 4.03),
+                ((2048, 255, 64, 6, 2), 4.05), ((256, 255, 64, 3, 2), 1.96)]
+    for (bs, tok, d, nb, ffn), gb in measured:
+        shape = {"lookback": tok, "patch": 1, "stride": 1, "d_model": d, "n_blocks": nb, "ffn": ffn}   # tok tokens
+        est = train_vram_gb(shape, bs)
+        assert -1.0 < est - gb < 1.25, (bs, tok, d, nb, ffn, est, gb)
+    # where it errs, it errs high: the three d_model 768 runs and a 14-token one, never by refusing less
+    for (bs, tok, d, nb, ffn), gb in [((512, 59, 768, 4, 4), 3.28), ((512, 59, 768, 6, 4), 4.66),
+                                      ((1024, 63, 768, 4, 2), 4.47), ((2048, 14, 256, 12, 4), 2.70)]:
+        est = train_vram_gb({"lookback": tok, "patch": 1, "stride": 1, "d_model": d, "n_blocks": nb, "ffn": ffn}, bs)
+        assert gb < est < gb + 4.5, (est, gb)
+    # never below what it said before this date (nothing refused then is proposed now)
+    for bs, tok, d, nb, ffn in [(512, 255, 384, 8, 4), (2048, 63, 256, 12, 2), (256, 255, 64, 3, 2), (2048, 6, 16, 1, 1)]:
+        shape = {"lookback": tok, "patch": 1, "stride": 1, "d_model": d, "n_blocks": nb, "ffn": ffn}
+        assert train_vram_gb(shape, bs) >= 0.8 + bs * tok * d * nb * (8 + 8 * ffn) / 2**30
+
+    cfg = yaml.safe_load((ROOT / "configs" / "loop.yaml").read_text())
+    base = {"lookback": 256, "patch": 8, "stride": 4, "kernel": 15, "dropout": 0.3}
+    spilled = {"tier": "large", "train": {"batch_size": 2048}, "model": {**base, "d_model": 512, "n_blocks": 4, "ffn": 4}}
+    assert not fits_vram(spilled, cfg)                                     # 89a8 itself
+    for ok in ({"d_model": 512, "n_blocks": 4, "ffn": 2},                  # 9.4 GB measured, five runs
+               {"d_model": 384, "n_blocks": 4, "ffn": 4},                  # 10.6 GB measured
+               {"d_model": 384, "n_blocks": 8, "ffn": 2}):                 # 9.9 GB measured
+        assert fits_vram({"tier": "large", "train": {"batch_size": 2048}, "model": {**base, **ok}}, cfg)
+    assert fits_vram({**spilled, "init_from": "a-parent"}, cfg)           # a prune has its parent's shape, which ran
+    # the search around the large holder's recipe (d_model 384, 4 blocks, ffn 2, batch 2048) stays inside
+    res = [_fake_result(f"l{i}", "large", cfg, model={**base, "d_model": 384, "n_blocks": 4, "ffn": 2},
+                        train={"batch_size": 2048, "lr": 0.0003}, seed=i) for i in range(5)]   # confirmed: it mutates
+    rng = random.Random(5)
+    jobs = [propose(cfg, res, ["large"], rng, ROOT / "no-such-dir") for _ in range(400)]
+    assert all(fits_vram(j, cfg) for j in jobs)
+    wide = [j for j in jobs if (j.get("model") or {}).get("d_model") == 512 and not j.get("init_from")]
+    assert wide, "d_model 512 is still searched where it fits"
+    for j in wide:
+        m, bs = {**cfg["tiers"]["large"]["model"], **j["model"]}, {**cfg["train"], **(j.get("train") or {})}["batch_size"]
+        assert train_vram_gb(m, bs) <= cfg["tiers"]["large"]["max_train_vram_gb"]
+        assert not (m["ffn"] == 4 and m["n_blocks"] >= 4 and bs == 2048 and m["patch"] == 8 and m["lookback"] == 256)
 
 
 def test_short_self_invented_jobs_make_one_commit_not_two(tmp_path):

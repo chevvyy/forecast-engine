@@ -126,19 +126,38 @@ def n_params(model: nn.Module) -> int:
 
 
 def train_vram_gb(cfg: dict, batch_size: int) -> float:
-    """Rough peak GPU memory of one training step under bf16 autocast, in GB. Each block keeps about
-    8 + 8 * ffn bytes per (row, token, channel) for the backward pass. Fitted to pc-5070ti's recorded
-    peaks (2026-11-26, runs where training and not inference was the peak; within about 1 GB between
-    2 and 16 GB), e.g. batch 512, 255 tokens, d_model 384, 8 blocks, ffn 4: measured 16.6 (past the 16 GB card), estimate 15.7.
-    Used only to avoid proposing shapes that cannot fit a tier; ``fits_tier`` still uses the measured peak.
+    """Rough peak GPU memory of one training step under bf16 autocast, in GB: the larger of two fits to
+    pc-5070ti's recorded peaks. Used only to avoid proposing shapes that cannot fit a tier; ``fits_tier``
+    still uses the measured peak.
+
+    ``deep`` (2026-11-26): each block keeps about 8 + 8 * ffn bytes per (row, token, channel) for the
+    backward pass. Fitted to runs where training and not inference was the peak; within about 1 GB
+    between 2 and 16 GB, e.g. batch 512, 255 tokens, d_model 384, 8 blocks, ffn 4: measured 16.6 (past
+    the 16 GB card), estimate 15.7.
+
+    ``wide`` (2026-12-05): ``deep`` is linear in d_model and was up to 5.5 GB too low for wide models of
+    few blocks at batch 2048: d_model 512, 4 blocks, ffn 4, 63 tokens measured 16.14 GB (a worker's own
+    mutation, past the card: 76 minutes on a 60-minute budget, ``fits_tier`` false) where ``deep`` said
+    10.6. The 174 shapes recorded since 2026-11-27 show a part that does not depend on tokens or blocks:
+    4 bytes per (row, channel, channel * ffn), i.e. batch * d_model^2 * ffn * 4 (1.0 GB at batch 2048,
+    d_model 256, ffn 2; 8.0 GB for the run above), on top of 7 + n_blocks * (8 + 5.5 * ffn) bytes per
+    (row, token, channel). Where the part shows, ``wide`` is within 0.1 GB (d_model 192 to 512 at batch
+    512, 1024 and 2048). It did NOT show in the three d_model 768 runs (batch 512 and 1024) nor with 14
+    tokens or fewer at ffn 4, and what makes it is not known (it is a fit, not an account of the
+    allocator), so there ``wide`` errs high by up to 4.2 GB: a shape refused that might have fitted,
+    never the reverse among the recorded runs.
 
     An attention model (``heads``) is counted the same way plus, per block, 3 more values per (row,
     token, channel) for q, k, v and 16 bytes per (row, head, token, token) for the attention matrix.
     That part is NOT fitted: no attention run had been measured on a GPU when it was written
     (2026-12-01). It is meant to err high; correct it from the first recorded peaks."""
     tokens = n_tokens(cfg)
-    values = int(batch_size) * tokens * int(cfg["d_model"]) * int(cfg["n_blocks"])
-    gb = 0.8 + values * (8 + 8 * int(cfg["ffn"])) / 2**30
+    d, ffn, blocks = int(cfg["d_model"]), int(cfg["ffn"]), int(cfg["n_blocks"])
+    per_block = int(batch_size) * tokens * d
+    values = per_block * blocks
+    deep = 0.8 + values * (8 + 8 * ffn) / 2**30
+    wide = 0.25 + (int(batch_size) * d * d * ffn * 4 + per_block * (7 + blocks * (8 + 5.5 * ffn))) / 2**30
+    gb = max(deep, wide)
     heads = n_heads(cfg)
     if heads:
         gb += (values * 3 * 8 + int(batch_size) * heads * tokens * tokens * int(cfg["n_blocks"]) * 16) / 2**30

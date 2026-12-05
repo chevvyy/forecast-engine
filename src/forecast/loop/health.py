@@ -22,6 +22,7 @@ import sys
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -37,6 +38,12 @@ HISTORY_DAYS = 7.0         # how far back claims that did not end in a timely re
 VAL_TOL = 1e-6             # folds[k].val, row-weighted, against pinball.* (float32 means of the same rows)
 MEMBER_TOL = 2e-4          # an ensemble member scored again against its own record (float16 checkpoints)
 SHOW = 5                   # examples printed per finding
+# The hour of day a worker's silences begin (backlog 'Model variants', item t). All four fixed before
+# the note was first read on real history; not to be moved after looking.
+LOCAL_ZONE = "America/Denver"   # the zone the hours are stated in (the one Dev named)
+HOUR_MIN_SILENCES = 3      # fewer silences than this in the history: no note
+HOUR_WINDOW_MINUTES = 120  # one window of the day, in local clock time
+HOUR_SHARE = (2, 3)        # "a pattern" = at least HOUR_MIN_SILENCES in one window AND this share of all
 
 _PRINTABLE = re.compile(r"[^\x20-\x7e]")
 
@@ -560,6 +567,36 @@ def quiet_gaps(commits: list[tuple[datetime, str]], now: datetime, limit_minutes
     return sorted(out, key=lambda b: b["claimed"])
 
 
+def common_hour(begins: list[datetime], zone: str = LOCAL_ZONE) -> dict | None:
+    """Do the times in ``begins`` (zoned; when silences began) share an hour of the day?
+
+    Each is turned into local clock time in ``zone``; the busiest window of ``HOUR_WINDOW_MINUTES``
+    of the day is found (the day is a circle: 23:30 and 00:30 are an hour apart; both ends count).
+    The rule, written before it was read on real history: "a pattern" only if at least
+    ``HOUR_MIN_SILENCES`` begin inside one window and they are at least ``HOUR_SHARE`` of all.
+    None with fewer than ``HOUR_MIN_SILENCES`` times, or when the zone database is missing. It counts
+    clock times and names no cause. Returns the local times in order, the count inside the busiest
+    window (the earliest such window of the day on a tie), that window's first and last clock time
+    and the verdict."""
+    try:
+        tz = ZoneInfo(zone)
+    except Exception:
+        return None
+    local = sorted(t.astimezone(tz) for t in begins if isinstance(t, datetime) and t.tzinfo is not None)
+    if len(local) < HOUR_MIN_SILENCES:
+        return None
+    minutes = sorted(t.hour * 60 + t.minute for t in local)
+    best, first, last = 0, 0, 0
+    for m in minutes:
+        inside = [(x - m) % 1440 for x in minutes if (x - m) % 1440 <= HOUR_WINDOW_MINUTES]
+        if len(inside) > best:
+            best, first, last = len(inside), m, (m + max(inside)) % 1440
+    num, den = HOUR_SHARE
+    return {"local": local, "inside": best, "of": len(local), "from": f"{first // 60:02d}:{first % 60:02d}",
+            "to": f"{last // 60:02d}:{last % 60:02d}",
+            "pattern": best >= HOUR_MIN_SILENCES and best * den >= num * len(local)}
+
+
 def check_history(repo: Path, now: datetime, history=git_history, started=started_after) -> list[str]:
     """Notes, never findings: how often each worker went silent in the middle of a claim (its next
     commit came later than ``OVERDUE_BUDGETS`` budgets of the job) in the last ``HISTORY_DAYS`` days,
@@ -567,7 +604,9 @@ def check_history(repo: Path, now: datetime, history=git_history, started=starte
     diagnosis; a claim that is open and overdue now is also a finding of ``check_running``.
     Of each silence that ended, the note also says whether the worker's process lived through it
     (``lived_through``, from ``started`` in the first heartbeat after it), when that heartbeat has one.
-    A third note counts the silences that follow no claim (``quiet_gaps``), read the same way."""
+    A third note counts the silences that follow no claim (``quiet_gaps``), read the same way.
+    A fourth, for a worker with ``HOUR_MIN_SILENCES`` or more silences of both kinds together, states
+    the local hour each began and whether they share one by a rule fixed beforehand (``common_hour``)."""
     since = now - timedelta(days=HISTORY_DAYS)
     commits, starts = history(repo, since)
     if not commits:
@@ -619,6 +658,25 @@ def check_history(repo: Path, now: datetime, history=git_history, started=starte
                      f"branch: a quiet job or idle; longer than {OVERDUE_BUDGETS:g} times the longest budget of "
                      f"{longest:g} min; not counted among the silences in the middle of a claim); latest: "
                      f"{'; '.join(gap(g) for g in rows[-SHOW:])}")
+    # The hour of day the silences began, both kinds together, by a rule fixed beforehand.
+    begins: dict[str, list[datetime]] = {}
+    for worker, rows in per.items():
+        begins.setdefault(worker, []).extend(b["claimed"] for b in rows if b["silent"])
+    for worker, rows in gaps.items():
+        begins.setdefault(worker, []).extend(g["claimed"] for g in rows)
+    num, den = HOUR_SHARE
+    for worker, times in sorted(begins.items()):
+        c = common_hour(times)
+        if c is None:
+            continue
+        verdict = (f"a pattern: {c['inside']} of {c['of']} began between {c['from']} and {c['to']}" if c["pattern"]
+                   else f"no common hour: at most {c['inside']} of {c['of']} began inside one window"
+                        + (f" ({c['from']} to {c['to']})" if c["inside"] > 1 else ""))
+        notes.append(f"workers: {worker}'s {c['of']} silences in {span} began at these local times ({LOCAL_ZONE}): "
+                     f"{', '.join(f'{t:%m-%d %H:%M}' for t in c['local'][-2 * SHOW:])}; rule fixed beforehand: a "
+                     f"pattern only if at least {HOUR_MIN_SILENCES} begin inside one {HOUR_WINDOW_MINUTES}-minute "
+                     f"window of the day and they are at least {num}/{den} of all; {verdict}. It counts clock "
+                     f"times of the last commit before each silence and names no cause")
     return notes
 
 

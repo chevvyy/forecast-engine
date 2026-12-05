@@ -3,10 +3,10 @@
   "beat_minutes": 60.0,
   "device": "cuda",
   "gpu": "NVIDIA GeForce RTX 5070 Ti",
-  "last": "20261203-p5-minute3-mid-d32-s11 ok",
-  "seen": "2026-12-05T09:15:07+00:00",
+  "last": "20261203-p6-minute3-mid-d32-s12 ok",
+  "seen": "2026-12-05T09:17:03+00:00",
   "started": "2026-12-05T09:13:19+00:00",
-  "vram_free_gb": 14.68,
+  "vram_free_gb": 14.6,
   "vram_total_gb": 15.92,
   "worker": "pc-5070ti"
 }

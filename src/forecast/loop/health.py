@@ -507,6 +507,111 @@ def started_after(repo: Path, worker: object, after: datetime) -> datetime | Non
     return None
 
 
+def _git_read(repo: Path, *args: str, data: bytes | None = None) -> bytes | None:
+    """Output of one read-only git command in ``repo``; None if it fails or ``repo`` is not the top
+    folder of a checkout (a test folder inside another repository is not one)."""
+    def run(*a: str, stdin: bytes | None = None) -> bytes | None:
+        try:
+            r = subprocess.run(["git", *a], cwd=repo, capture_output=True, input=stdin, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return r.stdout if r.returncode == 0 else None
+
+    top = run("rev-parse", "--show-toplevel")
+    try:
+        if top is None or not Path(top.decode("utf-8", "replace").strip()).samefile(repo):
+            return None
+    except OSError:
+        return None
+    return run(*args, stdin=data)
+
+
+def heartbeat_history(repo: Path, worker: object, since: datetime) -> list[tuple[datetime, datetime]]:
+    """(commit time, ``started``) of every heartbeat ``worker`` committed after ``since``, oldest first:
+    its ``loop/workers/<name>.json`` or ``loop/running/<name>.json`` as each commit that touched one
+    has it, whichever carries the newer ``seen`` (as ``started_after`` reads one). Commits whose
+    heartbeat has no zoned ``started`` are left out. Two git calls whatever the number of commits
+    (``cat-file --batch``). Read-only; worker-written data: one time per file is parsed, nothing else."""
+    if not isinstance(worker, str) or not _NAME.fullmatch(worker):
+        return []
+    paths = [f"loop/workers/{worker}.json", f"loop/running/{worker}.json"]
+    log = _git_read(repo, "log", "--reverse", f"--since={int(since.timestamp())}", "--format=%ct%x09%H", "--", *paths)
+    commits = []
+    for line in (log or b"").decode("ascii", "replace").splitlines():
+        t, _, commit = line.partition("\t")
+        if t.isdigit() and re.fullmatch(r"[0-9a-f]{40,64}", commit):
+            commits.append((datetime.fromtimestamp(int(t), UTC), commit))
+    if not commits:
+        return []
+    ask = "".join(f"{c}:{path}\n" for _, c in commits for path in paths).encode("ascii")
+    raw = _git_read(repo, "cat-file", "--batch", data=ask)
+    if raw is None:
+        return []
+    blobs, pos = [], 0
+    for _ in range(len(commits) * len(paths)):   # one answer per line asked, in order
+        end = raw.find(b"\n", pos)
+        if end < 0:
+            return []
+        head = raw[pos:end].split()
+        pos = end + 1
+        if len(head) == 3 and head[1] == b"blob" and head[2].isdigit():
+            size = int(head[2])
+            blobs.append(raw[pos:pos + size])
+            pos += size + 1
+        else:
+            blobs.append(None)                   # "<name> missing": that commit has no such file
+    out = []
+    for k, (t, _) in enumerate(commits):
+        best: tuple[datetime, datetime | None] | None = None
+        for blob in blobs[k * len(paths):(k + 1) * len(paths)]:
+            try:
+                hb = json.loads(blob) if blob is not None else None
+            except ValueError:
+                continue
+            seen = _time(hb.get("seen")) if isinstance(hb, dict) else None
+            if seen is not None and (best is None or seen > best[0]):
+                best = (seen, _time(hb.get("started")))
+        if best and best[1] is not None:
+            out.append((t, best[1]))
+    return out
+
+
+def src_changes(repo: Path, since: datetime) -> list[datetime]:
+    """Commit times after ``since`` of the commits that changed what a worker restarts for
+    (``src/`` or ``pyproject.toml``: ``worker.Git.src_rev``), oldest first. Read-only."""
+    log = _git_read(repo, "log", "--reverse", f"--since={int(since.timestamp())}", "--format=%ct", "--", "src", "pyproject.toml")
+    return [datetime.fromtimestamp(int(t), UTC) for t in (log or b"").decode("ascii", "replace").split() if t.isdigit()]
+
+
+START_SLACK = timedelta(minutes=5)   # a process that begins this long after a silence ended still belongs to it
+
+
+def new_processes(beats: list[tuple[datetime, datetime]], changes: list[datetime],
+                  silences: list[tuple[datetime, datetime]]) -> list[dict]:
+    """Process starts of one worker that nothing on the branch accounts for.
+
+    ``beats`` is ``heartbeat_history`` (commit time, ``started``). Where ``started`` moves forward from
+    one heartbeat to the next, a new process began. That is accounted for if a commit in ``changes``
+    lies after the start of the process before and not after the new start (the worker restarts
+    itself for new code), or if the new start lies inside one of ``silences`` (begin, end; up to
+    ``START_SLACK`` after its end): the silence notes speak of that one. The first ``started`` in
+    ``beats`` has no process before it and is never listed; a ``started`` that moves BACK is a clock
+    set wrong and is not read. One entry per start left over: ``started``, ``before`` (the last
+    heartbeat commit of the process before) and ``after`` (the new one's first)."""
+    out: list[dict] = []
+    prev: datetime | None = None
+    last: datetime | None = None
+    for t, started in beats:
+        if prev is not None and started > prev:
+            by_code = any(prev < c <= started for c in changes)
+            by_silence = any(a <= started <= b + START_SLACK for a, b in silences)
+            if not by_code and not by_silence:
+                out.append({"started": started, "before": last, "after": t})
+        if prev is None or started >= prev:
+            prev, last = started, t
+    return out
+
+
 def lived_through(b: dict, started: datetime | None, mark: str = "the claim") -> str:
     """What the first heartbeat after a silence says of it, as a clause for the note ("" = nothing).
     ``b`` is an entry of ``broken_claims`` or of ``quiet_gaps`` (there ``claimed`` is the time of the
@@ -597,7 +702,8 @@ def common_hour(begins: list[datetime], zone: str = LOCAL_ZONE) -> dict | None:
             "pattern": best >= HOUR_MIN_SILENCES and best * den >= num * len(local)}
 
 
-def check_history(repo: Path, now: datetime, history=git_history, started=started_after) -> list[str]:
+def check_history(repo: Path, now: datetime, history=git_history, started=started_after,
+                  beats=heartbeat_history, changes=src_changes) -> list[str]:
     """Notes, never findings: how often each worker went silent in the middle of a claim (its next
     commit came later than ``OVERDUE_BUDGETS`` budgets of the job) in the last ``HISTORY_DAYS`` days,
     and how often it dropped a claim and was back sooner. A count of what the branch shows, not a
@@ -606,7 +712,10 @@ def check_history(repo: Path, now: datetime, history=git_history, started=starte
     (``lived_through``, from ``started`` in the first heartbeat after it), when that heartbeat has one.
     A third note counts the silences that follow no claim (``quiet_gaps``), read the same way.
     A fourth, for a worker with ``HOUR_MIN_SILENCES`` or more silences of both kinds together, states
-    the local hour each began and whether they share one by a rule fixed beforehand (``common_hour``)."""
+    the local hour each began and whether they share one by a rule fixed beforehand (``common_hour``).
+    A fifth lists the times a worker's process began anew with neither new code on the branch nor one
+    of those silences to account for it (``new_processes``): a restart between two commits a few
+    minutes apart, which no other note can see."""
     since = now - timedelta(days=HISTORY_DAYS)
     commits, starts = history(repo, since)
     if not commits:
@@ -677,6 +786,20 @@ def check_history(repo: Path, now: datetime, history=git_history, started=starte
                      f"pattern only if at least {HOUR_MIN_SILENCES} begin inside one {HOUR_WINDOW_MINUTES}-minute "
                      f"window of the day and they are at least {num}/{den} of all; {verdict}. It counts clock "
                      f"times of the last commit before each silence and names no cause")
+    # Process starts that neither new code nor one of the silences above accounts for.
+    for worker in sorted(set(per) | set(gaps) | worker_names(repo)):
+        silences = [(b["claimed"], now if b["open"] else b["claimed"] + timedelta(hours=b["hours"]))
+                    for b in [x for x in per.get(worker, []) if x["silent"]] + gaps.get(worker, [])]
+        rows = new_processes(beats(repo, worker, since), changes(repo, since), silences)
+        if rows:
+            notes.append(f"workers: {worker}'s process began anew {len(rows)} time(s) in {span} with no change of "
+                         f"src/ or pyproject.toml on the branch since the process before it began and outside "
+                         f"every silence counted above; latest: "
+                         + "; ".join(f"started {r['started']:%m-%d %H:%M} UTC (its last heartbeat before was committed "
+                                     f"{r['before']:%m-%d %H:%M} UTC, the first after {r['after']:%m-%d %H:%M} UTC)"
+                                     for r in rows[-SHOW:])
+                         + ". A crash, a reboot or the bootstrap run again: the branch cannot tell which; a job "
+                           "the process was in and had not claimed leaves no trace")
     return notes
 
 
@@ -801,7 +924,8 @@ def check_repeats(repo: Path, results: list[dict], versions: dict[str, object]) 
 
 
 def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
-           history=git_history, started=started_after) -> tuple[list[str], list[str]]:
+           history=git_history, started=started_after, beats=heartbeat_history,
+           changes=src_changes) -> tuple[list[str], list[str]]:
     """(findings, notes) for the whole repository."""
     now = now or datetime.now(UTC)
     results = [r for r in load_results(repo) if isinstance(r, dict)]
@@ -821,7 +945,7 @@ def report(repo: Path = REPO, now: datetime | None = None, claimed=claimed_at,
     finds += check_readable(repo)
     finds += check_queued(repo, results, versions)
     finds += check_repeats(repo, results, versions)
-    notes += check_history(repo, now, history, started)
+    notes += check_history(repo, now, history, started, beats, changes)
     return finds, notes
 
 

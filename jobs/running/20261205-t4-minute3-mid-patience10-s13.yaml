@@ -1,0 +1,30 @@
+id: 20261205-t4-minute3-mid-patience10-s13
+tier: mid
+kind: distill
+config: loop_minute
+model:
+  d_model: 64
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 60
+  n_blocks: 3
+  patch: 16
+  stride: 8
+train:
+  patience: 10
+teacher: 20261129-n6-minute3-mid-s11
+seed: 13
+note: 'seed 13 of the minute mid holder''s recipe with patience 10 instead of 5 (the
+  configuration of h4 to h6: +0.0031 over 3 seeds, listed inside the holder''s margin
+  of 0.0019; the holder is +0.0025 over 5). Why: s3 / s4 gave the holder seeds 11
+  and 13 (+0.0011, +0.0029), so the same two seeds here make five PAIRS by seed instead
+  of three (so far +0.0000, +0.0017, -0.0009: mean +0.0003). Reading rule, written
+  before t1 to t4 ran: the longer patience is ''better'' only if the mean of the five
+  paired differences is above 2 standard errors of those differences, ''worse'' only
+  if below minus 2; otherwise a null and no more seeds of it from the planner. The
+  minute board''s holder table decides the tier by its usual rule either way. Minute
+  scores are never compared with daily ones. Teacher n6 is in models/.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

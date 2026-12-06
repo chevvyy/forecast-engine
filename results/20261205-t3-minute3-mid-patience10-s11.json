@@ -1,0 +1,251 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7951,
+      0.8028
+    ],
+    [
+      0.7766,
+      0.7864
+    ],
+    [
+      0.7866,
+      0.7811
+    ],
+    [
+      0.7715,
+      0.7917
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.122,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -0.4395839687133868,
+      0.6602384537750706
+    ],
+    "ret": [
+      0.05531191625842926,
+      0.9558899688991787
+    ],
+    "vol": [
+      -0.7048795560471149,
+      0.4808851938009703
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-06T00:57:40+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 29.0,
+      "best_step": 9251,
+      "epochs": 39,
+      "es_pinball": 0.19116997718811035,
+      "es_seconds": 1.7,
+      "gpu_util_mean": 39.6,
+      "gpu_util_peak": 42.0,
+      "gpu_util_samples": 10,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.115,
+      "seconds": 51.1,
+      "steps": 12441,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.29703691601753235,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.08734085410833359
+      }
+    },
+    {
+      "best_epoch": 9.0,
+      "best_step": 3177,
+      "epochs": 19,
+      "es_pinball": 0.18208137154579163,
+      "es_seconds": 0.9,
+      "gpu_util_mean": 41.2,
+      "gpu_util_peak": 42.0,
+      "gpu_util_samples": 5,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.119,
+      "seconds": 27.2,
+      "steps": 6707,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.2746122479438782,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08616042137145996
+      }
+    },
+    {
+      "best_epoch": 12.0,
+      "best_step": 4656,
+      "epochs": 22,
+      "es_pinball": 0.18136149644851685,
+      "es_seconds": 1.1,
+      "gpu_util_mean": 40.0,
+      "gpu_util_peak": 42.0,
+      "gpu_util_samples": 6,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.123,
+      "seconds": 34.7,
+      "steps": 8536,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.3031935393810272,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.07955916225910187
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.5997123399176133,
+      0.5486979628761632
+    ],
+    "dm_vol": [
+      -0.7048795560471149,
+      0.4808851938009703
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.0011894702911376953,
+    "skill_vol": 0.005722999572753906,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "a81d1d99",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 40.1,
+    "peak": 42.0,
+    "samples": 21,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261205-t3-minute3-mid-patience10-s11",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261205-t3-minute3-mid-patience10-s11",
+    "kind": "distill",
+    "model": {
+      "d_model": 64,
+      "dropout": 0.2,
+      "ffn": 2,
+      "kernel": 25,
+      "lookback": 60,
+      "n_blocks": 3,
+      "patch": 16,
+      "stride": 8
+    },
+    "note": "seed 11 of the minute mid holder's recipe with patience 10 instead of 5 (the configuration of h4 to h6: +0.0031 over 3 seeds, listed inside the holder's margin of 0.0019; the holder is +0.0025 over 5). Why: s3 / s4 gave the holder seeds 11 and 13 (+0.0011, +0.0029), so the same two seeds here make five PAIRS by seed instead of three (so far +0.0000, +0.0017, -0.0009: mean +0.0003). Reading rule, written before t1 to t4 ran: the longer patience is 'better' only if the mean of the five paired differences is above 2 standard errors of those differences, 'worse' only if below minus 2; otherwise a null and no more seeds of it from the planner. The minute board's holder table decides the tier by its usual rule either way. Minute scores are never compared with daily ones. Teacher n6 is in models/.",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "mid",
+    "train": {
+      "patience": 10
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 1.95,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 1.88
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 60,
+    "n_blocks": 3,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 70120,
+  "onnx_bytes": 296999,
+  "onnx_max_abs_diff": 2.980232238769531e-07,
+  "params": 70120,
+  "peak_vram_gb": 0.123,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.29161423444747925,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.0843534842133522,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": -0.0019223663736801292,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      0.05531191625842926,
+      0.9558899688991787
+    ],
+    "skill": -0.0001214742660522461
+  },
+  "score": 0.00280076265335083,
+  "skill_ret": -0.0001214742660522461,
+  "skill_vol": 0.005722999572753906,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "mid",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 10,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

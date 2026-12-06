@@ -445,6 +445,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Nothing removed 2026-12-05 13:10 (no champion or holder changed; the second-best single run of daily
    mid is now r4, +0.0053, never committed). Teacher of the jobs queued then (s1 to s4, two more seeds
    each of the minute nano and mid holders' own recipes): n6, in `models/`; no parent.
+   Nothing removed 2026-12-05 17:10 (no champion or holder changed; the minute holders are now on 5
+   seeds each: nano +0.0035, mid +0.0025). Teacher of the jobs queued then (t1 to t4, seeds 12 / 13 of
+   minute nano at max_epochs 80 and 11 / 13 of minute mid at patience 10, paired with s1 to s4): n6,
+   in `models/`; no parent.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1630,6 +1634,8 @@ version, so the chains were re-run (n1 to n8).
       in 7 days (10:31 UTC on 5 December), no result or finding of the cycle asked for a change, and
       the other open items wait for Dev; so the cycle's code change is none (no `src/` change, no
       worker restart).
+      Read 2026-12-05 17:10: the same, left open and not done (still one unexplained start in 7 days,
+      the one of 10:31 UTC on 5 December; 21 results and no failure since the row before).
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

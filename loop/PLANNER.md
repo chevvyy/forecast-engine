@@ -1650,6 +1650,8 @@ version, so the chains were re-run (n1 to n8).
       failure since the row before).
       Read 2026-12-06 01:10: the same, left open and not done. pc-5070ti went silent six seconds after
       pushing a claim (03:21 UTC on the 6th), so the sync before it had worked: not this item's case.
+      Read 2026-12-06 05:10: the same, left open and not done. pc-5070ti still silent (8.9 h; message
+      sent to Dev under rule a); no result, no failure, no finding in code.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

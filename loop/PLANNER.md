@@ -1656,6 +1656,8 @@ version, so the chains were re-run (n1 to n8).
       sent to Dev under rule a); no result, no failure, no finding in code.
       Read 2026-12-06 09:10: the same, left open and not done. pc-5070ti still silent (12.9 h; no second
       message inside 24 h); no result, no failure, no finding in code.
+      Read 2026-12-06 13:10: the same, left open and not done. pc-5070ti still silent (16.8 h; no second
+      message inside 24 h); no result, no failure, no finding in code.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

@@ -456,6 +456,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    rule; the second-best single run of minute large is now c4a4, -0.0009, never committed). Teachers of
    the jobs queued then (u1 to u4, minute nano: dropout 0.2, and the holder's shape taught by 70d1,
    seeds 12 / 13 of each): n6 and 70d1, both in `models/`; no parent.
+   Removed 2026-12-06 01:10: the claim `jobs/running/20261206-032126-pc-5070ti-7000.yaml` (worker-invented,
+   4.9 h old, pc-5070ti silent since 03:21 UTC on the 6th). No folder removed (no result arrived). No job
+   queued then; u1 to u4 still wait (teachers n6 and 70d1, in `models/`).
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1645,6 +1648,8 @@ version, so the chains were re-run (n1 to n8).
       the one of 10:31 UTC on 5 December; 21 results and no failure since the row before).
       Read 2026-12-05 21:10: the same, left open and not done (still that one start; 15 results and no
       failure since the row before).
+      Read 2026-12-06 01:10: the same, left open and not done. pc-5070ti went silent six seconds after
+      pushing a claim (03:21 UTC on the 6th), so the sync before it had worked: not this item's case.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

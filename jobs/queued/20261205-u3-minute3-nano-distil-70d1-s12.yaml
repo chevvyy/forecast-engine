@@ -1,0 +1,30 @@
+id: 20261205-u3-minute3-nano-distil-70d1-s12
+tier: nano
+kind: distill
+config: loop_minute
+teacher: 20261129-233116-pc-5070ti-70d1
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+seed: 12
+note: 'seed 12 of the minute nano holder''s shape taught by 70d1 (the minute mid holder''s best
+  run) instead of n6 (o8, seed 11, and the worker''s 2489: +0.0030 and +0.0045, mean +0.0037
+  over 2 seeds; the holder is +0.0035 over 5, margin 0.0014). Why: the same as u1 / u2, a third
+  and fourth seed so the holder table can read it; the holder ran seeds 11, 12 and 13 (+0.0037,
+  +0.0033, +0.0027), so three pairs by seed. 70d1 is its recipe''s luckiest seed and its students
+  are scored on the folds it was picked on (as with n2 on daily): a gain would need the holder
+  table, not a single run. Reading rule, written before u1 to u4 ran: none of its own. With
+  these two seeds the configuration has 4 seeds, goes on ''Configurations by seed mean'' of
+  the minute board as a confirmed one, and the holder table decides by its usual promotion rule,
+  whichever way the mean moves; ''took the tier'' only if that table says so, otherwise ''not
+  shown to be better'' and no more seeds of it from the planner. The differences from the holder''s
+  runs of the same seeds are quoted as a description only (two or three pairs decide nothing).
+  Minute scores are never compared with daily ones. No train overrides, like o8. Teacher 70d1
+  is in models/.'
+origin: planner

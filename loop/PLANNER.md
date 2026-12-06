@@ -303,6 +303,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    over 2 seeds, below the same -0.0007 line by 0.0001, one seed on each side of zero; "worse by the
    rule", no more seeds). It is as narrow as a rule can be passed: say so wherever it is quoted.
    d_model 32 (p5, p6: +0.0012 over 2) was a null.
+   Minute track, since 2026-12-05 21:10: no more seeds from the planner of the nano holder's recipe at
+   max_epochs 80 or of the mid holder's at patience 10 (t1 to t4 with h1 to h6: five differences paired
+   by seed, mean +0.0004 each against 2 standard errors of 0.0011; nulls by the rule in the jobs).
 5. **Improve the code: the top unfinished backlog item**, with tests. `git fetch` and read the log's
    last row again BEFORE starting it and before writing the log row: Dev's chat sessions push planner
    commits to this branch too (2026-11-29 17:20 one did this very item while a scheduled cycle was
@@ -449,6 +452,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    seeds each: nano +0.0035, mid +0.0025). Teacher of the jobs queued then (t1 to t4, seeds 12 / 13 of
    minute nano at max_epochs 80 and 11 / 13 of minute mid at patience 10, paired with s1 to s4): n6,
    in `models/`; no parent.
+   Nothing removed 2026-12-05 21:10 (no champion or holder changed; t1 to t4 were two nulls by their
+   rule; the second-best single run of minute large is now c4a4, -0.0009, never committed). Teachers of
+   the jobs queued then (u1 to u4, minute nano: dropout 0.2, and the holder's shape taught by 70d1,
+   seeds 12 / 13 of each): n6 and 70d1, both in `models/`; no parent.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1636,6 +1643,8 @@ version, so the chains were re-run (n1 to n8).
       worker restart).
       Read 2026-12-05 17:10: the same, left open and not done (still one unexplained start in 7 days,
       the one of 10:31 UTC on 5 December; 21 results and no failure since the row before).
+      Read 2026-12-05 21:10: the same, left open and not done (still that one start; 15 results and no
+      failure since the row before).
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

@@ -1,0 +1,29 @@
+id: 20261205-u2-minute3-nano-drop02-s13
+tier: nano
+kind: distill
+config: loop_minute
+teacher: 20261129-n6-minute3-mid-s11
+model:
+  d_model: 24
+  dropout: 0.2
+  ffn: 2
+  kernel: 9
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+seed: 13
+note: 'seed 13 of the minute nano holder''s recipe with dropout 0.2 instead of 0.3 (the worker''s
+  own a485 and 8ba5: +0.0050 and +0.0029, mean +0.0040 over 2 seeds, the highest seed mean of
+  an unpruned minute nano configuration that is not yet confirmed; the holder is +0.0035 over
+  5, margin 0.0014). Why: a configuration needs 3 seeds to enter the holder table and the worker
+  only confirms champions; the holder ran seeds 12 and 13 (s1, s2: +0.0033, +0.0027), so these
+  are paired with it by seed. Reading rule, written before u1 to u4 ran: none of its own. With
+  these two seeds the configuration has 4 seeds, goes on ''Configurations by seed mean'' of
+  the minute board as a confirmed one, and the holder table decides by its usual promotion rule,
+  whichever way the mean moves; ''took the tier'' only if that table says so, otherwise ''not
+  shown to be better'' and no more seeds of it from the planner. The differences from the holder''s
+  runs of the same seeds are quoted as a description only (two or three pairs decide nothing).
+  Minute scores are never compared with daily ones. No train overrides, like a485. Teacher n6
+  is in models/.'
+origin: planner

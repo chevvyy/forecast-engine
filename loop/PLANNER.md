@@ -461,7 +461,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    queued then; u1 to u4 still wait (teachers n6 and 70d1, in `models/`).
    Nothing removed 2026-12-06 05:10 and 09:10 (no result arrived: pc-5070ti silent since 03:21 UTC on
    the 6th). No job queued then; u1 to u4 still wait.
-   Nothing removed 2026-12-06 13:10, 17:10, 21:10 and 2026-12-07 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-08 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-09 01:10, 05:10 and 09:10 (no result arrived;
+   Nothing removed 2026-12-06 13:10, 17:10, 21:10 and 2026-12-07 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-08 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-09 01:10, 05:10, 09:10 and 13:10 (no result arrived;
    the same silence). No job queued then; u1 to u4 still wait.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
@@ -1696,6 +1696,8 @@ version, so the chains were re-run (n1 to n8).
       message sent to Dev, 24 h after the third); no result, no failure, no finding in code.
       Read 2026-12-09 09:10: the same, left open and not done. pc-5070ti still silent (84.9 h; no fifth
       message inside 24 h, the fourth was 4 h before); no result, no failure, no finding in code.
+      Read 2026-12-09 13:10: the same, left open and not done. pc-5070ti still silent (88.9 h; no fifth
+      message inside 24 h, the fourth was 8 h before); no result, no failure, no finding in code.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

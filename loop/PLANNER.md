@@ -461,7 +461,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    queued then; u1 to u4 still wait (teachers n6 and 70d1, in `models/`).
    Nothing removed 2026-12-06 05:10 and 09:10 (no result arrived: pc-5070ti silent since 03:21 UTC on
    the 6th). No job queued then; u1 to u4 still wait.
-   Nothing removed 2026-12-06 13:10, 17:10, 21:10 and 2026-12-07 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-08 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-09 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-10 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-11 01:10, 05:10, 09:10, 13:10, 17:10, 21:10 and 2026-12-12 01:10, 05:10, 09:10, 13:10, 17:10 and 21:10 (no result arrived;
+   Nothing removed in any cycle from 2026-12-06 13:10 to 2026-12-13 01:10 (every four hours; no result arrived;
    the same silence). No job queued then; u1 to u4 still wait.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
@@ -1654,73 +1654,14 @@ version, so the chains were re-run (n1 to n8).
       failure since the row before).
       Read 2026-12-06 01:10: the same, left open and not done. pc-5070ti went silent six seconds after
       pushing a claim (03:21 UTC on the 6th), so the sync before it had worked: not this item's case.
-      Read 2026-12-06 05:10: the same, left open and not done. pc-5070ti still silent (8.9 h; message
-      sent to Dev under rule a); no result, no failure, no finding in code.
-      Read 2026-12-06 09:10: the same, left open and not done. pc-5070ti still silent (12.9 h; no second
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-06 13:10: the same, left open and not done. pc-5070ti still silent (16.8 h; no second
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-06 17:10: the same, left open and not done. pc-5070ti still silent (20.9 h; no second
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-06 21:10: the same, left open and not done. pc-5070ti still silent (24.9 h; no second
-      message inside 24 h, the next is due from 05:12 Denver on 7 December); no result, no failure, no
-      finding in code.
-      Read 2026-12-07 01:10: the same, left open and not done. pc-5070ti still silent (28.9 h; no second
-      message inside 24 h, the first was 20 h before); no result, no failure, no finding in code.
-      Read 2026-12-07 05:10: the same, left open and not done. pc-5070ti still silent (33.0 h; second
-      message sent at 05:19 Denver on 7 December, the first being more than 24 h old; the next for this
-      silence is due from 05:19 Denver on 8 December); no result, no failure, no finding in code.
-      Read 2026-12-07 09:10: the same, left open and not done. pc-5070ti still silent (36.9 h; no third
-      message inside 24 h of the second); no result, no failure, no finding in code.
-      Read 2026-12-07 13:10: the same, left open and not done. pc-5070ti still silent (40.9 h; no third
-      message inside 24 h of the second); no result, no failure, no finding in code.
-      Read 2026-12-07 17:10: the same, left open and not done. pc-5070ti still silent (44.9 h; no third
-      message inside 24 h of the second); no result, no failure, no finding in code.
-      Read 2026-12-07 21:10: the same, left open and not done. pc-5070ti still silent (48.9 h; no third
-      message inside 24 h of the second); no result, no failure, no finding in code.
-      Read 2026-12-08 01:10: the same, left open and not done. pc-5070ti still silent (52.9 h; no third
-      message inside 24 h of the second, which was 20 h before); no result, no failure, no finding in code.
-      Read 2026-12-08 05:10: the same, left open and not done. pc-5070ti still silent (56.9 h; third
-      message sent to Dev, 24 h after the second); no result, no failure, no finding in code.
-      Read 2026-12-08 09:10: the same, left open and not done. pc-5070ti still silent (60.9 h; no fourth
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-08 13:10: the same, left open and not done. pc-5070ti still silent (64.9 h; no fourth
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-08 17:10: the same, left open and not done. pc-5070ti still silent (68.9 h; no fourth
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-08 21:10: the same, left open and not done. pc-5070ti still silent (72.9 h; no fourth
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-09 01:10: the same, left open and not done. pc-5070ti still silent (76.9 h; no fourth
-      message inside 24 h, the third was 20 h before); no result, no failure, no finding in code.
-      Read 2026-12-09 05:10: the same, left open and not done. pc-5070ti still silent (80.9 h; fourth
-      message sent to Dev, 24 h after the third); no result, no failure, no finding in code.
-      Read 2026-12-09 09:10: the same, left open and not done. pc-5070ti still silent (84.9 h; no fifth
-      message inside 24 h, the fourth was 4 h before); no result, no failure, no finding in code.
-      Read 2026-12-09 13:10: the same, left open and not done. pc-5070ti still silent (88.9 h; no fifth
-      message inside 24 h, the fourth was 8 h before); no result, no failure, no finding in code.
-      Read 2026-12-09 17:10: the same, left open and not done. pc-5070ti still silent (92.9 h; no fifth
-      message inside 24 h, the fourth was 12 h before); no result, no failure, no finding in code.
-      Read 2026-12-09 21:10 and 2026-12-10 01:10: the same (rows in the log; no line was added here then).
-      Read 2026-12-10 05:10: the same, left open and not done. pc-5070ti still silent (104.9 h; fifth
-      message sent to Dev, 24 h after the fourth); no result, no failure, no finding in code.
-      Read 2026-12-10 09:10: the same, left open and not done. pc-5070ti still silent (109.0 h; no sixth
-      message inside 24 h); no result, no failure, no finding in code.
-      Read 2026-12-10 13:10: the same (112.9 h; row in the log).
-      Read 2026-12-10 17:10: the same (117.0 h; row in the log).
-      Read 2026-12-10 21:10: the same (120.9 h; row in the log).
-      Read 2026-12-11 01:10: the same (124.9 h; row in the log).
-      Read 2026-12-11 05:10: the same (128.8 h; sixth message; row in the log).
-      Read 2026-12-11 09:10: the same (132.9 h; row in the log).
-      Read 2026-12-11 13:10: the same (136.9 h; row in the log).
-      Read 2026-12-11 17:10: the same (140.9 h; row in the log).
-      Read 2026-12-11 21:10: the same (144.9 h; row in the log).
-      Read 2026-12-12 01:10: the same (148.9 h; row in the log).
-      Read 2026-12-12 05:10: the same (152.9 h; seventh message sent at 05:23 Denver on 12 December, the
-      next for this silence is due from 05:23 Denver on 13 December; row in the log).
-      Read 2026-12-12 09:10: the same (156.9 h; row in the log).
-      Read 2026-12-12 13:10: the same (160.9 h; row in the log).
-      Read 2026-12-12 17:10: the same (164.9 h; row in the log).
-      Read 2026-12-12 21:10: the same (168.9 h; row in the log).
+      Read 2026-12-06 05:10 to 2026-12-13 01:10, every four hours (44 cycles; one line each until
+      2026-12-12 21:10, folded into this one on 2026-12-13 01:10, the rows are in the log): the same,
+      left open and not done. pc-5070ti silent throughout (8.9 h at the first, 172.9 h at the last);
+      no result, no failure, no finding in code. Messages to Dev under rule a, one per 24 h: 6
+      December 05:12 Denver, 7 December 05:19, then the 05:10 cycles of 8, 9, 10 and 11 December, and
+      12 December 05:23 (the seventh); the next for this silence is due from 05:23 Denver on 13
+      December. While the silence lasts, extend THIS line (last cycle, hours, any message) instead of
+      adding one line per cycle.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

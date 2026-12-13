@@ -1,0 +1,27 @@
+id: 20261213-w2-minute3-nano-finetune-ed66-s11
+tier: nano
+kind: prune
+config: loop_minute
+init_from: 20261213-103815-pc-5070ti-ed66
+teacher: 20261129-n6-minute3-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: 'Minute nano, queued 2026-12-13 09:10 Denver. The kernel 15 / lr 0.003 recipe
+  holds the tier at +0.0058 over 5 seeds (sd 0.0020; v1 +0.0065, v2 +0.0022; it was
+  +0.0067 over its first 3). Minute scores are never compared with daily ones. Finetune-only
+  control on ed66 (no sparsity), seed 11: the second round on the new holder''s best
+  run, as 704a (prune 0.5, +0.0060 over 3) and g4 / g5 (finetune only, +0.0059 over
+  3) were on the old holder''s c02c. ed66 is the luckiest of its recipe''s 5 seeds
+  (+0.0072 against a mean of +0.0058), so a second-round score near +0.0072 is the
+  parent, not the round. Finetune settings as in those rounds (lr 0.0003, 15 epochs).
+  Reading rule, written before it ran: none of its own. Read w2 to w5 only from the
+  board''s tables ''Second round by parent'' and ''Prune against its control, by parent''
+  (the gain is each run''s score minus ed66''s own; ''adds something'' above 2 standard
+  errors) and the holder table''s Value column, which takes the parent''s luck off
+  and counts the round as one draw. Two seeds a side on one parent decide nothing
+  about the recipe.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

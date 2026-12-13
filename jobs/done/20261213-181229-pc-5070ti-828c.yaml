@@ -1,0 +1,14 @@
+tier: nano
+kind: prune
+train:
+  lr: 0.0003
+  max_epochs: 15
+teacher: 20261129-n6-minute3-mid-s11
+init_from: 20261213-103815-pc-5070ti-ed66
+seed: 46301
+note: 'confirm champion 20261213-w3-minute3-nano-finetune-ed66-s12: seed 3 of 3'
+id: 20261213-181229-pc-5070ti-828c
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

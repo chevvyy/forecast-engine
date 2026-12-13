@@ -1,0 +1,22 @@
+tier: large
+kind: distill
+model:
+  d_model: 256
+  dropout: 0.2
+  ffn: 4
+  kernel: 5
+  lookback: 120
+  n_blocks: 4
+  patch: 16
+  stride: 8
+train:
+  batch_size: 2048
+  weight_decay: 0.0
+teacher: 20261129-n6-minute3-mid-s11
+seed: 965799
+note: 'confirm champion 20261213-134457-pc-5070ti-ec38: seed 3 of 3'
+id: 20261213-140309-pc-5070ti-48e7
+origin: worker
+config: loop_minute
+worker: pc-5070ti
+attempts: 1

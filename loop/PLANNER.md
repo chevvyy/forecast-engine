@@ -311,6 +311,12 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    be better', no more seeds of either from the planner. The tier's holder is now the worker's kernel
    15 / lr 0.003 recipe; v1 to v6 (seeds 11 / 12 of it, of kernel 15 alone and of lr 0.003 alone) carry
    their reading rules in their notes: read them by those, written before they ran.
+   Minute nano, since 2026-12-13 09:10: v1 to v6 are read. The kernel 15 / lr 0.003 recipe holds the tier at
+   +0.0058 over 5 seeds (sd 0.0020; v2 scored +0.0022). Kernel 15 alone: +0.0056 over 2, third seed w1
+   queued by v3's rule; lr 0.003 alone: +0.0046 over 3, confirmed, no more seeds from the planner unless
+   the holder table lists it. w2 to w5 (finetune only and prune 0.5 of ed66, seeds 11 / 12) are the
+   second round on the new holder: read them only from the board's second-round tables and the Value
+   column, by the notes written before they ran.
 5. **Improve the code: the top unfinished backlog item**, with tests. `git fetch` and read the log's
    last row again BEFORE starting it and before writing the log row: Dev's chat sessions push planner
    commits to this branch too (2026-11-29 17:20 one did this very item while a scheduled cycle was
@@ -476,6 +482,10 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    round although its recipe no longer holds the tier: v1 / v2 (seeds 11, 12 of the new holder) may hand
    the tier back; remove it once the new holder stands on 5 seeds. Teacher of the jobs queued then (v1
    to v6): n6; no parent.
+   2026-12-13 09:10: the new holder stands on 5 seeds (+0.0058) and kept the tier: c02c removed. Minute
+   nano keeps ed66 (champion, holder's best run, `init_from` of queued w2 to w5) and teacher n6; runner-up
+   v1, never committed. Minute large champion since 13:47 UTC: ec38 (-0.0008, the worker's commit);
+   601a is now runner-up and still the holder's best run (keep).
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1679,6 +1689,8 @@ version, so the chains were re-run (n1 to n8).
       15 results by 12:10 UTC, none failed; no eighth message was needed). Left open and not done:
       `health` prints no unexplained start, and the silence began six seconds after a pushed claim,
       which is not this item's case. Code change of the cycle: none (`src/` untouched, no restart).
+      Read 2026-12-13 09:10: the same, left open and not done (20 results and no failure since the row
+      before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

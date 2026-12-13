@@ -1,0 +1,30 @@
+id: 20261213-x2-minute3-nano-finetune-v2-s11
+tier: nano
+kind: prune
+config: loop_minute
+init_from: 20261213-v2-minute3-nano-k15-lr003-s12
+teacher: 20261129-n6-minute3-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: 'Minute nano, queued 2026-12-13 13:10 Denver. Minute scores are never compared
+  with daily ones. Finetune only (no sparsity) of v2 (+0.0022), one of the five seeds
+  of the tier holder''s recipe (kernel 15 / lr 0.003, +0.0058 over 5, sd 0.0020).
+  The same round on the recipe''s luckiest seed ed66 (+0.0072) gave +0.0089 over 3
+  seeds (w2, w3, the worker''s 828c; sd 0.0001), a gain of +0.0017 on one parent,
+  and prune 0.5 added nothing to it (-0.0002, se 0.0003). One parent says nothing
+  about the recipe: x1 to x4 run the round once, seed 11 as w2, on each of the other
+  four seeds (v1, v2, 1633, fffb), so every seed of the recipe has it. Settings of
+  the earlier rounds (lr 0.0003, 15 epochs, teacher n6). Reading rule, written before
+  any ran: read them only from the board. ''Second round by parent'', row ''finetune
+  only, all 5 parents'': the round helps the recipe only if the mean gain is above
+  2 standard errors. ''Recipes after the second round'': ''Mean after'' against ''Recipe
+  as trained'' (+0.0058) is the recipe with the round, valid here because every seed
+  gets it. No holder is decided on those tables; the holder table''s Value column
+  decides, and a one-seed configuration is not on it. Seeds within a parent differ
+  by about 0.0001, so no second seed per parent from the planner. If the round does
+  not help by the rule, say so and queue no more of it on this tier.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

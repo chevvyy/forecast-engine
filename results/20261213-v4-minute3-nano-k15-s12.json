@@ -1,0 +1,248 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7959,
+      0.8044
+    ],
+    [
+      0.78,
+      0.7948
+    ],
+    [
+      0.7888,
+      0.7828
+    ],
+    [
+      0.7733,
+      0.7925
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.052,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.7600968134840131,
+      0.07839139298360043
+    ],
+    "ret": [
+      -0.8907695915933562,
+      0.37305279170013245
+    ],
+    "vol": [
+      -1.7467388610970196,
+      0.08068264615948159
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-13T12:34:48+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 18.0,
+      "best_step": 5742,
+      "epochs": 23,
+      "es_pinball": 0.1907881647348404,
+      "es_seconds": 0.9,
+      "gpu_util_mean": 27.8,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 5,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.09,
+      "seconds": 25.4,
+      "steps": 7337,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.29667606949806213,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.08701498806476593
+      }
+    },
+    {
+      "best_epoch": 28.0,
+      "best_step": 9884,
+      "epochs": 33,
+      "es_pinball": 0.18166859447956085,
+      "es_seconds": 1.5,
+      "gpu_util_mean": 29.0,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 7,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.094,
+      "seconds": 40.3,
+      "steps": 11649,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.27457818388938904,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08509363234043121
+      }
+    },
+    {
+      "best_epoch": 26.0,
+      "best_step": 10088,
+      "epochs": 31,
+      "es_pinball": 0.18166524171829224,
+      "es_seconds": 1.5,
+      "gpu_util_mean": 28.1,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 8,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.098,
+      "seconds": 41.5,
+      "steps": 12028,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.3022349774837494,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.07957643270492554
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -2.012772607707331,
+      0.04413855688483876
+    ],
+    "dm_vol": [
+      -1.7467388610970196,
+      0.08068264615948159
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.0027347207069396973,
+    "skill_vol": 0.011126935482025146,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "1cc24aaf",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 28.3,
+    "peak": 29.0,
+    "samples": 20,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261213-v4-minute3-nano-k15-s12",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261213-v4-minute3-nano-k15-s12",
+    "kind": "distill",
+    "model": {
+      "d_model": 24,
+      "dropout": 0.3,
+      "ffn": 2,
+      "kernel": 15,
+      "lookback": 60,
+      "n_blocks": 2,
+      "patch": 16,
+      "stride": 8
+    },
+    "note": "Minute nano, queued 2026-12-13 05:10 Denver after the worker's own kernel 15 / lr 0.003 recipe (ed66, fffb, 1633: +0.0072, +0.0064, +0.0064, mean +0.0067 over 3 worker seeds, sd 0.0005) took the tier from the kernel 9 / lr 0.001 recipe (+0.0035 over 5; its seeds 11 and 12 scored +0.0037 and +0.0033). Teacher n6 as in both, in models/. Minute scores are never compared with daily ones. Kernel 15 at the default lr, seed 12; see v3 for why and how it is read.",
+    "origin": "planner",
+    "seed": 12,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "nano",
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 1.85,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 1.79
+  },
+  "model": {
+    "d_model": 24,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 15,
+    "lookback": 60,
+    "n_blocks": 2,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 11272,
+  "onnx_bytes": 58226,
+  "onnx_max_abs_diff": 9.5367431640625e-07,
+  "params": 11272,
+  "peak_vram_gb": 0.098,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.2911630868911743,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.08389502018690109,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.016953668576543384,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      -0.8907695915933562,
+      0.37305279170013245
+    ],
+    "skill": 0.0014257431030273438
+  },
+  "score": 0.006276339292526245,
+  "skill_ret": 0.0014257431030273438,
+  "skill_vol": 0.011126935482025146,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

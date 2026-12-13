@@ -1,0 +1,248 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.7954,
+      0.8032
+    ],
+    [
+      0.7789,
+      0.7909
+    ],
+    [
+      0.7864,
+      0.7837
+    ],
+    [
+      0.7709,
+      0.7949
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.045,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.293262178157082,
+      0.1959203970456277
+    ],
+    "ret": [
+      -0.6507380962525862,
+      0.5152155666280456
+    ],
+    "vol": [
+      -1.2748346736479146,
+      0.20236776517333738
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-13T12:32:50+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 12.0,
+      "best_step": 3828,
+      "epochs": 17,
+      "es_pinball": 0.19115939736366272,
+      "es_seconds": 0.7,
+      "gpu_util_mean": 29.0,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 3,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.09,
+      "seconds": 18.8,
+      "steps": 5423,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.29666680097579956,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.08744094520807266
+      }
+    },
+    {
+      "best_epoch": 25.0,
+      "best_step": 8825,
+      "epochs": 30,
+      "es_pinball": 0.18168792128562927,
+      "es_seconds": 1.3,
+      "gpu_util_mean": 28.1,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 7,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.094,
+      "seconds": 36.6,
+      "steps": 10590,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.274534672498703,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08506782352924347
+      }
+    },
+    {
+      "best_epoch": 19.0,
+      "best_step": 7372,
+      "epochs": 24,
+      "es_pinball": 0.18147195875644684,
+      "es_seconds": 1.2,
+      "gpu_util_mean": 29.0,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 6,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.098,
+      "seconds": 32.2,
+      "steps": 9312,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.3026123642921448,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.07977423071861267
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -1.5721336556060141,
+      0.11591955770175517
+    ],
+    "dm_vol": [
+      -1.2748346736479146,
+      0.20236776517333738
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.0023641586303710938,
+    "skill_vol": 0.008777618408203125,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "3bfe7ba0",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 28.6,
+    "peak": 29.0,
+    "samples": 16,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261213-v3-minute3-nano-k15-s11",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261213-v3-minute3-nano-k15-s11",
+    "kind": "distill",
+    "model": {
+      "d_model": 24,
+      "dropout": 0.3,
+      "ffn": 2,
+      "kernel": 15,
+      "lookback": 60,
+      "n_blocks": 2,
+      "patch": 16,
+      "stride": 8
+    },
+    "note": "Minute nano, queued 2026-12-13 05:10 Denver after the worker's own kernel 15 / lr 0.003 recipe (ed66, fffb, 1633: +0.0072, +0.0064, +0.0064, mean +0.0067 over 3 worker seeds, sd 0.0005) took the tier from the kernel 9 / lr 0.001 recipe (+0.0035 over 5; its seeds 11 and 12 scored +0.0037 and +0.0033). Teacher n6 as in both, in models/. Minute scores are never compared with daily ones. Kernel 15 at the track's default lr 0.001 (never run), seed 11. Why: the new recipe changed two settings at once; v3 / v4 (kernel only) and v5 / v6 (lr only) say which carries the gain. Reading rule, written before it ran: a description only. Two seeds, paired by seed with the old holder's +0.0037 / +0.0033 and with v1 / v2; two pairs decide nothing and promote nothing. A third seed from the planner only if the 2-seed mean is at or above +0.0051 (halfway between the two recipes' means); below it, 'kernel alone is not the gain' and no more seeds.",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "nano",
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 1.52,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 1.46
+  },
+  "model": {
+    "d_model": 24,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 15,
+    "lookback": 60,
+    "n_blocks": 2,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 11272,
+  "onnx_bytes": 58226,
+  "onnx_max_abs_diff": 2.384185791015625e-07,
+  "params": 11272,
+  "peak_vram_gb": 0.098,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.29127126932144165,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.0840943306684494,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.010710921684646567,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      -0.6507380962525862,
+      0.5152155666280456
+    ],
+    "skill": 0.0010547041893005371
+  },
+  "score": 0.004916161298751831,
+  "skill_ret": 0.0010547041893005371,
+  "skill_vol": 0.008777618408203125,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.001,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

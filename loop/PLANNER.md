@@ -306,6 +306,11 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Minute track, since 2026-12-05 21:10: no more seeds from the planner of the nano holder's recipe at
    max_epochs 80 or of the mid holder's at patience 10 (t1 to t4 with h1 to h6: five differences paired
    by seed, mean +0.0004 each against 2 standard errors of 0.0011; nulls by the rule in the jobs).
+   Minute nano, since 2026-12-13 05:10: u1 to u4 are read and closed. dropout 0.2 has 4 seeds (+0.0040,
+   inside the old holder's margin) and the holder's shape taught by 70d1 has 4 (+0.0036): 'not shown to
+   be better', no more seeds of either from the planner. The tier's holder is now the worker's kernel
+   15 / lr 0.003 recipe; v1 to v6 (seeds 11 / 12 of it, of kernel 15 alone and of lr 0.003 alone) carry
+   their reading rules in their notes: read them by those, written before they ran.
 5. **Improve the code: the top unfinished backlog item**, with tests. `git fetch` and read the log's
    last row again BEFORE starting it and before writing the log row: Dev's chat sessions push planner
    commits to this branch too (2026-11-29 17:20 one did this very item while a scheduled cycle was
@@ -463,6 +468,14 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    the 6th). No job queued then; u1 to u4 still wait.
    Nothing removed in any cycle from 2026-12-06 13:10 to 2026-12-13 01:10 (every four hours; no result arrived;
    the same silence). No job queued then; u1 to u4 still wait.
+   2026-12-13 05:10: pc-5070ti is back (new process since 10:31 UTC on the 13th, after 7.3 days) and ran
+   u1 to u4 first. Minute nano champion and holder since 10:39 UTC: ed66, the worker's kernel 15 / lr
+   0.003 recipe (+0.0067 over 3 worker seeds, sd 0.0005; took the tier from c02c's recipe, +0.0035 over
+   5); runner-up fffb, never committed; teacher n6 in `models/`. Removed: g5 and 704a (minute nano, fourth
+   and lower now, and no holder's run; in the branch history and on the worker). c02c is KEPT one more
+   round although its recipe no longer holds the tier: v1 / v2 (seeds 11, 12 of the new holder) may hand
+   the tier back; remove it once the new holder stands on 5 seeds. Teacher of the jobs queued then (v1
+   to v6): n6; no parent.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1662,6 +1675,10 @@ version, so the chains were re-run (n1 to n8).
       12 December 05:23 (the seventh); the next for this silence is due from 05:23 Denver on 13
       December. While the silence lasts, extend THIS line (last cycle, hours, any message) instead of
       adding one line per cycle.
+      Read 2026-12-13 05:10: the silence ended (pc-5070ti back at 10:31 UTC on the 13th, a new process;
+      15 results by 12:10 UTC, none failed; no eighth message was needed). Left open and not done:
+      `health` prints no unexplained start, and the silence began six seconds after a pushed claim,
+      which is not this item's case. Code change of the cycle: none (`src/` untouched, no restart).
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

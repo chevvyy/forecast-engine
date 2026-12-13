@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version 3: 410 finished runs in 276 configurations. All versions: 2818 runs recorded, 1065 failed, 1327 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-06T03:22+00:00: 0 finished, 0 measured, 0 failed (version 3).
+Evaluation version 3: 415 finished runs in 279 configurations. All versions: 2833 runs recorded, 1065 failed, 1337 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-06T03:22+00:00: 5 finished, 0 measured, 0 failed (version 3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -8,6 +8,19 @@ is therefore scored against (candidates are fixed per evaluation version: see th
 versions in loop/PLANNER.md).
 Every run in this table was selected on the same validation folds, so the best score is
 biased upward by the number of runs tried; only the final holdout settles it.
+
+## Finished runs since 2026-12-06T03:22+00:00
+
+By tier and by who wrote the job (the planner's queue or the worker's own proposals). 'Above the
+holder' counts single runs above the value of the tier's holder ('Tier holders after seed noise'):
+one run against a seed mean, so a run that is no better is above it about as often as not. A
+description of the cycle: it ranks and promotes nothing.
+
+| Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |
+|---|---|---|---|---|---|---|
+| nano | worker | 2 | +0.0009 | +0.0017 | +0.0037 | 0 |
+| mid | worker | 2 | +0.0015 | +0.0042 | +0.0023 | 1 |
+| large | worker | 1 | +0.0027 | +0.0027 | +0.0057 | 0 |
 
 ## Champions
 
@@ -131,10 +144,10 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0038 | 0.0008 | 3 | +0.0029 | +0.0043 | +0.0010 | +0.0066 | 20261202-121649-pc-5070ti-23d7 | prune 0.5 of 20261129-n2-v3-mid-born-again-k25-s11 |
 | +0.0035 | 0.0015 | 5 | +0.0019 | +0.0052 | -0.0009 | +0.0080 | 20261202-213744-pc-5070ti-9dc0 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0031 | 0.0016 | 3 | +0.0019 | +0.0049 | -0.0009 | +0.0071 | 20261203-185552-pc-5070ti-e0e2 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
+| +0.0028 | 0.0019 | 2 | +0.0015 | +0.0042 | -0.0015 | +0.0072 | 20261213-105049-pc-5070ti-a282 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0028 | 0.0010 | 5 | +0.0017 | +0.0040 | -0.0014 | +0.0069 | 20261201-y6-v3-mid-distil-d48-s15 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0027 | 0.0006 | 3 | +0.0022 | +0.0033 | -0.0017 | +0.0072 | 20261205-102217-pc-5070ti-a880 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 | +0.0027 | 0.0010 | 2 | +0.0019 | +0.0034 | -0.0000 | +0.0054 | 20261203-183607-pc-5070ti-d428 | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
-| +0.0027 | 0.0015 | 3 | +0.0009 | +0.0036 | +0.0003 | +0.0051 | 20261203-211647-pc-5070ti-66ed | distilled from 20261129-n1-v3-mid-k9-batch2048-lr0003-s12 |
 
 ### large
 

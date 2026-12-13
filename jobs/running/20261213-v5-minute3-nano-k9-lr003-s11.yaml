@@ -1,0 +1,30 @@
+id: 20261213-v5-minute3-nano-k9-lr003-s11
+tier: nano
+kind: distill
+config: loop_minute
+teacher: 20261129-n6-minute3-mid-s11
+model:
+  d_model: 24
+  dropout: 0.3
+  ffn: 2
+  lookback: 60
+  n_blocks: 2
+  patch: 16
+  stride: 8
+  kernel: 9
+train:
+  lr: 0.003
+seed: 11
+note: 'Minute nano, queued 2026-12-13 05:10 Denver after the worker''s own kernel
+  15 / lr 0.003 recipe (ed66, fffb, 1633: +0.0072, +0.0064, +0.0064, mean +0.0067
+  over 3 worker seeds, sd 0.0005) took the tier from the kernel 9 / lr 0.001 recipe
+  (+0.0035 over 5; its seeds 11 and 12 scored +0.0037 and +0.0033). Teacher n6 as
+  in both, in models/. Minute scores are never compared with daily ones. lr 0.003
+  at the old holder''s kernel 9, seed 11 (the worker ran one seed of it, d6af: +0.0043).
+  Why: see v3. Reading rule, written before it ran: with d6af these make 3 seeds,
+  so the configuration goes on ''Configurations by seed mean'' as a confirmed one
+  and the holder table reads it by its usual rule; the differences by seed from the
+  old holder and from v1 / v2 are quoted as a description only.'
+origin: planner
+worker: pc-5070ti
+attempts: 1

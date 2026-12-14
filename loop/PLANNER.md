@@ -1721,6 +1721,12 @@ version, so the chains were re-run (n1 to n8).
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
       Read 2026-12-13 17:10: the same, left open and not done (22 results and no failure since the row
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
+      Read 2026-12-13 21:10 and 2026-12-14 01:10: the same, left open and not done. pc-5070ti silent
+      since its claim of 00:10 UTC on the 14th (4.1 h at the first, 8.1 h at the second), seconds
+      after a pushed claim: not this item's case. No result, no failure, no finding in code. Message
+      to Dev under rule a: 14 December 01:16 Denver (the first for this silence); the next is due
+      from 01:16 Denver on 15 December. While the silence lasts, extend THIS line (last cycle, hours,
+      any message) instead of adding one line per cycle.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results
       by 12:21 UTC, none failed. What the notes said, next to `git log`:

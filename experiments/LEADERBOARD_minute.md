@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 193 finished runs in 122 configurations. All versions: 2881 runs recorded, 1065 failed, 1607 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-13T16:19+00:00: 13 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 202 finished runs in 130 configurations. All versions: 2903 runs recorded, 1065 failed, 1620 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-13T20:17+00:00: 9 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -9,7 +9,7 @@ versions in loop/PLANNER.md).
 Every run in this table was selected on the same validation folds, so the best score is
 biased upward by the number of runs tried; only the final holdout settles it.
 
-## Finished runs since 2026-12-13T16:19+00:00
+## Finished runs since 2026-12-13T20:17+00:00
 
 By tier and by who wrote the job (the planner's queue or the worker's own proposals). 'Above the
 holder' counts single runs above the value of the tier's holder ('Tier holders after seed noise'):
@@ -18,10 +18,10 @@ description of the cycle: it ranks and promotes nothing.
 
 | Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |
 |---|---|---|---|---|---|---|
-| nano | planner | 5 | +0.0077 | +0.0090 | +0.0058 | 4 |
-| nano | worker | 4 | +0.0024 | +0.0088 | +0.0058 | 1 |
-| mid | worker | 2 | +0.0019 | +0.0025 | +0.0025 | 1 |
-| large | worker | 2 | -0.0035 | -0.0012 | -0.0025 | 1 |
+| nano | planner | 4 | +0.0073 | +0.0082 | +0.0058 | 4 |
+| nano | worker | 1 | +0.0032 | +0.0032 | +0.0058 | 0 |
+| mid | worker | 2 | +0.0012 | +0.0025 | +0.0025 | 1 |
+| large | worker | 2 | -0.0065 | -0.0035 | -0.0025 | 0 |
 
 ## Champions
 
@@ -56,11 +56,11 @@ sum. None of these is a run: no champion, holder, parent or teacher is ever an e
 | nano | 20261213-w2-minute3-nano-finetune-ed66-s11 | +0.0089 | +0.0013 | +0.0166 | har_tod_scaled / gbdt | 0.021 | 11,272 | 57 | 0.062 | 0.098 |
 | nano | 20261213-181229-pc-5070ti-828c | +0.0088 | +0.0008 | +0.0168 | har_tod_scaled / gbdt | 0.052 | 11,272 | 57 | 0.062 | 0.098 |
 | nano | 20261213-w5-minute3-nano-prune50-ed66-s12 | +0.0084 | +0.0019 | +0.0150 | har_tod_scaled / gbdt | 0.014 | 11,272 | 57 | 0.045 | 0.098 |
+| nano | 20261213-x3-minute3-nano-finetune-1633-s11 | +0.0082 | -0.0000 | +0.0164 | har_tod_scaled / gbdt | 0.103 | 11,272 | 57 | 0.063 | 0.098 |
+| nano | 20261213-x4-minute3-nano-finetune-fffb-s11 | +0.0082 | +0.0017 | +0.0147 | har_tod_scaled / gbdt | 0.044 | 11,272 | 57 | 0.062 | 0.098 |
 | nano | 20261213-103815-pc-5070ti-ed66 | +0.0072 | +0.0013 | +0.0132 | har_tod_scaled / gbdt | 0.062 | 11,272 | 57 | 0.061 | 0.098 |
+| nano | 20261213-x1-minute3-nano-finetune-v1-s11 | +0.0071 | +0.0003 | +0.0139 | har_tod_scaled / gbdt | 0.143 | 11,272 | 57 | 0.048 | 0.098 |
 | nano | 20261213-v1-minute3-nano-k15-lr003-s11 | +0.0065 | +0.0017 | +0.0113 | har_tod_scaled / gbdt | 0.089 | 11,272 | 57 | 0.062 | 0.098 |
-| nano | 20261213-104512-pc-5070ti-fffb | +0.0064 | +0.0017 | +0.0112 | har_tod_scaled / gbdt | 0.089 | 11,272 | 57 | 0.05 | 0.098 |
-| nano | 20261213-104639-pc-5070ti-1633 | +0.0064 | +0.0002 | +0.0127 | har_tod_scaled / gbdt | 0.168 | 11,272 | 57 | 0.062 | 0.098 |
-| nano | 20261202-g5-minute3-nano-finetune-c02c-s14 | +0.0063 | +0.0015 | +0.0111 | har_tod_scaled / gbdt | 0.092 | 10,984 | 56 | 0.045 | 0.098 |
 
 ## Top mid runs
 
@@ -123,6 +123,7 @@ noise. Up to 10 per tier. Still selected on the validation folds, like everythin
 | +0.0048 | 0.0002 | 3 | +0.0047 | +0.0051 | -0.0014 | +0.0111 | 20261201-182123-pc-5070ti-489a | prune 0.3 of 20261129-233116-pc-5070ti-70d1 |
 | +0.0029 | 0.0009 | 5 | +0.0017 | +0.0041 | -0.0009 | +0.0067 | 20261202-h4-minute3-mid-patience10-s12 | distilled from 20261129-n6-minute3-mid-s11 |
 | +0.0025 | 0.0019 | 5 | -0.0000 | +0.0044 | -0.0013 | +0.0063 | 20261129-233116-pc-5070ti-70d1 | distilled from 20261129-n6-minute3-mid-s11 |
+| +0.0019 | 0.0009 | 2 | +0.0013 | +0.0025 | -0.0015 | +0.0053 | 20261213-212230-pc-5070ti-6b04 | distilled from 20261203-000621-pc-5070ti-601a |
 | +0.0015 | 0.0027 | 2 | -0.0004 | +0.0034 | -0.0003 | +0.0033 | 20261203-p2-minute3-mid-d128-s12 | distilled from 20261129-n6-minute3-mid-s11 |
 | +0.0012 | 0.0011 | 2 | +0.0005 | +0.0020 | +0.0003 | +0.0022 | 20261203-p6-minute3-mid-d32-s12 | distilled from 20261129-n6-minute3-mid-s11 |
 | -0.0008 | 0.0020 | 2 | -0.0022 | +0.0006 | -0.0007 | -0.0009 | 20261203-p8-minute3-mid-lb120-s12 | distilled from 20261129-n6-minute3-mid-s11 |
@@ -159,15 +160,21 @@ A measurement of the round; nothing is ranked or promoted from it.
 
 | Tier | Recipe (parents) | Round | Parent run | Parent score | Seeds | Mean after | Gain |
 |---|---|---|---|---|---|---|---|
-| nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | 20261129-235948-pc-5070ti-c02c | +0.0055 | 3 | +0.0060 | +0.0004 |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | 1 | +0.0050 | +0.0013 |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | 20261130-000450-pc-5070ti-8e6b | +0.0024 | 1 | +0.0041 | +0.0018 |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | **all 3 parents** | | | | **+0.0012** (se 0.0004; helps: yes) |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 minus finetune only | **3 common parents** | | | | **+0.0001** (se 0.0001; the pruning adds something: no) |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261129-235948-pc-5070ti-c02c | +0.0055 | 3 | +0.0059 | +0.0004 |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | 1 | +0.0050 | +0.0013 |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 20261130-000450-pc-5070ti-8e6b | +0.0024 | 1 | +0.0039 | +0.0016 |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | **all 3 parents** | | | | **+0.0011** (se 0.0004; helps: yes) |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 15, lr 0.003 | finetune only | 20261213-103815-pc-5070ti-ed66 | +0.0072 | 3 | +0.0089 | +0.0017 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 15, lr 0.003 | finetune only | 20261213-v1-minute3-nano-k15-lr003-s11 | +0.0065 | 1 | +0.0071 | +0.0006 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 15, lr 0.003 | finetune only | 20261213-104512-pc-5070ti-fffb | +0.0064 | 1 | +0.0082 | +0.0017 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 15, lr 0.003 | finetune only | 20261213-104639-pc-5070ti-1633 | +0.0064 | 1 | +0.0082 | +0.0018 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 15, lr 0.003 | finetune only | 20261213-v2-minute3-nano-k15-lr003-s12 | +0.0022 | 1 | +0.0059 | +0.0037 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 15, lr 0.003 | finetune only | **all 5 parents** | | | | **+0.0019** (se 0.0005; helps: yes) |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | prune 0.5 | 20261129-235948-pc-5070ti-c02c | +0.0055 | 3 | +0.0060 | +0.0004 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | prune 0.5 | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | 1 | +0.0050 | +0.0013 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | prune 0.5 | 20261130-000450-pc-5070ti-8e6b | +0.0024 | 1 | +0.0041 | +0.0018 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | prune 0.5 | **all 3 parents** | | | | **+0.0012** (se 0.0004; helps: yes) |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | prune 0.5 minus finetune only | **3 common parents** | | | | **+0.0001** (se 0.0001; the pruning adds something: no) |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | finetune only | 20261129-235948-pc-5070ti-c02c | +0.0055 | 3 | +0.0059 | +0.0004 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | finetune only | 20261129-n8-minute3-nano-patch16-drop03-s11 | +0.0037 | 1 | +0.0050 | +0.0013 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | finetune only | 20261130-000450-pc-5070ti-8e6b | +0.0024 | 1 | +0.0039 | +0.0016 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | finetune only | **all 3 parents** | | | | **+0.0011** (se 0.0004; helps: yes) |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 | 20261129-233116-pc-5070ti-70d1 | +0.0044 | 3 | +0.0048 | +0.0005 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 | 20261129-n7-minute3-mid-patch16-k25-lb60-s12 | +0.0041 | 3 | +0.0054 | +0.0013 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 | 20261129-232941-pc-5070ti-8e00 | -0.0000 | 1 | +0.0013 | +0.0014 |
@@ -189,8 +196,9 @@ is ranked or promoted from this table, and no holder is decided on it.
 
 | Tier | Recipe | Round | Parents | Mean after | sd | Those parents before | Recipe as trained | sd | Seeds |
 |---|---|---|---|---|---|---|---|---|---|
-| nano | distilled from 20261129-n6-minute3-mid-s11 | prune 0.5 | 3 | +0.0051 | 0.0009 | +0.0039 | +0.0035 | 0.0013 | 5 |
-| nano | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 3 | +0.0050 | 0.0010 | +0.0039 | +0.0035 | 0.0013 | 5 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 15, lr 0.003 | finetune only | 5 | +0.0077 | 0.0012 | +0.0058 | +0.0058 | 0.0020 | 5 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | prune 0.5 | 3 | +0.0051 | 0.0009 | +0.0039 | +0.0035 | 0.0013 | 5 |
+| nano | distilled from 20261129-n6-minute3-mid-s11; kernel 9, lr 0.001 | finetune only | 3 | +0.0050 | 0.0010 | +0.0039 | +0.0035 | 0.0013 | 5 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | prune 0.3 | 3 | +0.0039 | 0.0022 | +0.0028 | +0.0025 | 0.0019 | 5 |
 | mid | distilled from 20261129-n6-minute3-mid-s11 | finetune only | 3 | +0.0037 | 0.0027 | +0.0028 | +0.0025 | 0.0019 | 5 |
 

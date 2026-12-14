@@ -1,0 +1,28 @@
+id: 20261213-y6-minute3-nano-finetune-d6af-s11
+tier: nano
+kind: prune
+config: loop_minute
+init_from: 20261203-111555-pc-5070ti-d6af
+teacher: 20261129-n6-minute3-mid-s11
+train:
+  lr: 0.0003
+  max_epochs: 15
+seed: 11
+note: 'Minute nano, queued 2026-12-13 17:10 Denver. Minute scores are never compared with
+  daily ones. Finetune only (no sparsity) of d6af (+0.0043), a seed of the recipe ''kernel
+  9 at lr 0.003'' (not the tier''s holder). Why: x1 to x4 gave the holder''s recipe (kernel
+  15 / lr 0.003) the round on all 5 seeds: mean gain +0.0019 (se 0.0005), ''helps'' by the
+  rule, against +0.0011 (se 0.0004) on the old recipe (kernel 9 / lr 0.001, 3 parents). y1
+  to y6 run the same round (lr 0.0003, 15 epochs, teacher n6, seed 11) on the three seeds
+  each of the two recipes between them: kernel 15 at lr 0.001 (y1 to y3) and kernel 9 at lr
+  0.003 (y4 to y6). Question: does the size of the gain go with the training rate of the first
+  round (a run trained at a constant 0.003 ends rougher and a low-rate round repairs it) or
+  with the kernel? Reading rule, written before any ran: read only the board''s ''Second round
+  by parent'' rows ''finetune only, all 3 parents'' of these two recipes; ''helps'' is its
+  2 standard errors. The comparison of the four recipes'' gains is a description (2 recipes
+  per side): call it ''goes with the rate'' only if BOTH lr 0.003 recipes'' mean gains are
+  above BOTH lr 0.001 recipes'' by more than the larger se of the pair; anything else is ''not
+  separable''. No holder is decided here; the holder table''s Value column decides, and a
+  one-seed configuration is not on it. No second seed per parent from the planner (seeds within
+  a parent differ by about 0.0001).'
+origin: planner

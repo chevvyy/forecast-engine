@@ -324,6 +324,17 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    pruning adds nothing, no more prunes of ed66 from the planner. x1 to x4 (finetune only, seed 11, of
    the recipe's other four seeds v1, v2, 1633, fffb) ask whether the round helps the RECIPE: read them
    by the rule in their notes ('all 5 parents' row, 2 standard errors), written before they ran.
+   Minute nano, since 2026-12-13 17:10: x1 to x4 are read. The finetune-only round helps the holder's recipe
+   by the rule: +0.0019 over all 5 parents (se 0.0005); the recipe with the round is +0.0077 over 5
+   (sd 0.0012) against +0.0058 as trained. No holder changed (one-seed configurations are not on the
+   holder table); no more finetunes of the holder's five seeds from the planner. y1 to y6 (the same
+   round, seed 11, on kernel 15 at lr 0.001: v3, v4, w1; and on kernel 9 at lr 0.003: v5, v6, d6af)
+   ask whether the size of the gain goes with the first round's training rate (+0.0019 at 0.003
+   against +0.0011 at 0.001 so far, a difference of 1.2 standard errors: not shown): read them by the
+   rule in their notes, written before they ran. Candidate code item, NOT open yet: a decaying
+   training rate (`train` option, off by default so no configuration key and no score changes; no
+   version bump while it is off). Open it only if y1 to y6 read 'goes with the rate' by their rule;
+   if they read 'not separable', drop it and say so.
 5. **Improve the code: the top unfinished backlog item**, with tests. `git fetch` and read the log's
    last row again BEFORE starting it and before writing the log row: Dev's chat sessions push planner
    commits to this branch too (2026-11-29 17:20 one did this very item while a scheduled cycle was
@@ -498,6 +509,9 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    in the branch history and on the worker). Kept: w3, ed66 (holder's best run, parent of w3), teacher
    n6; runner-up w4, never committed. `init_from` of queued x1 to x4 (v1, v2, 1633, fffb) were never
    in `models/`: they are in the worker's `artifacts/`, and `health` raises no missing-parent finding.
+   2026-12-13 17:10: nothing removed (no champion, runner-up folder or holder changed). `init_from` of
+   queued y1 to y6 (v3, v4, w1, v5, v6, d6af) were never in `models/`: in the worker's `artifacts/`;
+   `health` raises no missing-parent finding.
    `loop/running/*.json` (since 2026-12-04 05:10) is a worker's record, like `loop/workers/`: never remove it.
    A dry run in the planner's sandbox needs the small synthetic configuration of
    `tests/test_loop.py` (4 symbols, 700 bars, 1 epoch, d_model 8); `configs/loop.yaml` with only
@@ -1704,6 +1718,8 @@ version, so the chains were re-run (n1 to n8).
       Read 2026-12-13 09:10: the same, left open and not done (20 results and no failure since the row
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
       Read 2026-12-13 13:10: the same, left open and not done (28 results and no failure since the row
+      before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
+      Read 2026-12-13 17:10: the same, left open and not done (22 results and no failure since the row
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
       (u) [x] the notes of items q to t against pc-5070ti's first day back (done 2026-12-05 05:10).
       It came back at 09:13 UTC on 5 December (02:13 Denver) after 32.5 h and had pushed 30 results

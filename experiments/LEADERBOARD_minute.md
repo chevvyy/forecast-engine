@@ -1,6 +1,6 @@
 # Leaderboard
 
-Evaluation version minute-3: 202 finished runs in 130 configurations. All versions: 2903 runs recorded, 1065 failed, 1620 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-13T20:17+00:00: 9 finished, 0 measured, 0 failed (version minute-3).
+Evaluation version minute-3: 202 finished runs in 130 configurations. All versions: 2903 runs recorded, 1065 failed, 1620 finished under other versions (not comparable, not shown). 9 int8 measurements of finished runs (quantize jobs) are not runs and are not ranked. 7 ensemble measurements (ensemble jobs) are not runs and are not ranked. Since 2026-12-14T00:17+00:00: 0 finished, 0 measured, 0 failed (version minute-3).
 Skill = 1 - model pinball / best-baseline pinball on purged walk-forward validation folds.
 Positive means better than the baseline. The final holdout is not used here.
 'Baselines' names the return / volatility baseline that had the lowest loss and that the run
@@ -8,20 +8,6 @@ is therefore scored against (candidates are fixed per evaluation version: see th
 versions in loop/PLANNER.md).
 Every run in this table was selected on the same validation folds, so the best score is
 biased upward by the number of runs tried; only the final holdout settles it.
-
-## Finished runs since 2026-12-13T20:17+00:00
-
-By tier and by who wrote the job (the planner's queue or the worker's own proposals). 'Above the
-holder' counts single runs above the value of the tier's holder ('Tier holders after seed noise'):
-one run against a seed mean, so a run that is no better is above it about as often as not. A
-description of the cycle: it ranks and promotes nothing.
-
-| Tier | Origin | Runs | Mean score | Best score | Holder's value | Above the holder |
-|---|---|---|---|---|---|---|
-| nano | planner | 4 | +0.0073 | +0.0082 | +0.0058 | 4 |
-| nano | worker | 1 | +0.0032 | +0.0032 | +0.0058 | 0 |
-| mid | worker | 2 | +0.0012 | +0.0025 | +0.0025 | 1 |
-| large | worker | 2 | -0.0065 | -0.0035 | -0.0025 | 0 |
 
 ## Champions
 

@@ -1721,8 +1721,8 @@ version, so the chains were re-run (n1 to n8).
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
       Read 2026-12-13 17:10: the same, left open and not done (22 results and no failure since the row
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
-      Read 2026-12-13 21:10 to 2026-12-14 13:10 (5 cycles): the same, left open and not done. pc-5070ti
-      silent since its claim of 00:10 UTC on the 14th (4.1 h at the first, 20.2 h at the last), seconds
+      Read 2026-12-13 21:10 to 2026-12-14 17:10 (6 cycles): the same, left open and not done. pc-5070ti
+      silent since its claim of 00:10 UTC on the 14th (4.1 h at the first, 24.1 h at the last), seconds
       after a pushed claim: not this item's case. No result, no failure, no finding in code. Message
       to Dev under rule a: 14 December 01:16 Denver (the first for this silence); the next is due
       from 01:16 Denver on 15 December. While the silence lasts, extend THIS line (last cycle, hours,

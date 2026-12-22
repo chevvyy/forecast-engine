@@ -5,7 +5,8 @@ Backlog item "Phone tier: int8 quantisation ... kept only if skill holds". Nothi
 scores both files on that fold's validation rows, so the int8 model's loss sits next to the float
 model's on the same rows and against the same baselines.
 
-Two methods, both onnxruntime's own, with its default settings (nothing here was tuned):
+Two methods, both onnxruntime's own, with its default settings except ``reduce_range`` for static
+(see ``quantize``; nothing here was tuned):
 
 * ``dynamic``: weights stored as int8, activations quantised at run time from each batch's own range.
   Needs no data. Convolutions become ``ConvInteger``, which onnxruntime's CPU kernels run slowly.
@@ -112,8 +113,11 @@ def quantize(src: Path, dst: Path, method: str, calib: Iterable[dict] | None = N
         def get_next(self) -> dict | None:
             return next(self.it, None)
 
+    # reduce_range: 7-bit weights. On x86 CPUs without VNNI (some GitHub runners, older desktops)
+    # onnxruntime's int8 kernels can saturate at full 8-bit range, and the same model then forecasts
+    # differently from one machine to the next (CI saw max |int8 - float| of 1.13 there, 0.08 elsewhere).
     quantize_static(str(src), str(dst), _Reader(), quant_format=QuantFormat.QDQ, per_channel=True,
-                    activation_type=QuantType.QInt8, weight_type=QuantType.QInt8,
+                    reduce_range=True, activation_type=QuantType.QInt8, weight_type=QuantType.QInt8,
                     calibrate_method=CalibrationMethod.MinMax, op_types_to_quantize=OPS)
 
 

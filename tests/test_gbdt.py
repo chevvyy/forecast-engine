@@ -90,6 +90,9 @@ def test_the_baseline_is_fitted_on_training_rows_only_and_cached(tmp_path, monke
                  **{f"p{k}": np.zeros((len(got[f"Fva{k}"]), len(H), 2, len(Q)), np.float32) for k in range(n_folds)})
         return None
 
+    # The fit is faked, so this test must run (not fail) on a machine without lightgbm too.
+    real_find = importlib.util.find_spec
+    monkeypatch.setattr(gbdt.importlib.util, "find_spec", lambda name, *a: object() if name == "lightgbm" else real_find(name, *a))
     monkeypatch.setattr(gbdt, "_run_child", fake_child)
     monkeypatch.setattr(gbdt, "MAX_ROWS", 500)                     # the folds here have more: subsampled
     state = np.random.get_state()[1].copy()

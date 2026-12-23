@@ -23,7 +23,7 @@ cycle does the steps below in order, then pushes. Keep cycles small: one code im
    Install `tzdata` too (`pip install tzdata`), or the Windows zone-database test is skipped, and
    `lightgbm` (a project dependency since 2026-11-29), or two tests in `tests/test_gbdt.py` are skipped,
    and `fastapi httpx` (the `serving` extra and its test client, since 2026-11-29 21:15), or the HTTP
-   test in `tests/test_serving.py` is skipped. With all of them: 187 tests (since 2026-12-05 09:10), none skipped.
+   test in `tests/test_serving.py` is skipped. With all of them: 189 tests (since 2026-12-22 17:10), none skipped.
    Without `lightgbm` one test FAILS instead of being skipped (`test_the_baseline_is_fitted_on_training_rows_only_and_cached`,
    KeyError 'cached'; seen 2026-12-03 09:10): install it before reading a red suite as a fault.
    `pip install torch` in the planner's sandbox takes 10 to 15 minutes (the default wheel brings the CUDA
@@ -1369,6 +1369,17 @@ version, so the chains were re-run (n1 to n8).
       is the measurement's. If a file is missing although the champion did not change, read
       `keep_int8` against the result (a Windows path or copy problem is mine to fix). The repository
       grows by about 2.8 MB per large champion measured.
+      **Reduced weight range since 2026-12-22 17:10** (`quantize.REDUCE_RANGE`, 7-bit weights, both
+      methods; static since 588c7d9 the same day). CI failed now and then at max |int8 - float| 1.1253
+      because onnxruntime's int8 kernels saturate on x86 CPUs without VNNI; 588c7d9 corrected static,
+      but the failing job was the dynamic one, so CI failed again at the same value. Reproduced with
+      `qemu-x86_64 -cpu Haswell` (apt: qemu-user), which is how to test "another CPU" from here; the
+      table is in `serving/quantize.py`. A result's `quantize` block carries `reduce_range: true`; one
+      without it was measured at full range, all 9 up to this date. Do not mix the two in one reading.
+      The three committed `model.int8.onnx` are full-range files: the nano and mid ones forecast the
+      same with and without VNNI on 16 random rows (not real bars), the large one was not checked
+      (emulation too slow). i1 to i3 (queued 2026-12-22) measure the current champions at reduced
+      range and replace r1's and 113e's files if they hold.
       The design note this replaced: a quantize job saves no checkpoint and its
       `artifacts/<id>/model.onnx` stays on the worker, so there is no int8 file in `models/` to load.
       To settle in the design: where the file comes from (suggestion: the worker commits
@@ -1721,8 +1732,8 @@ version, so the chains were re-run (n1 to n8).
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
       Read 2026-12-13 17:10: the same, left open and not done (22 results and no failure since the row
       before; `health` HEALTHY with no unexplained start). Code change of the cycle: none.
-      Read 2026-12-13 21:10 to 2026-12-22 13:10 (53 cycles): the same, left open and not done. pc-5070ti
-      silent since its claim of 00:10 UTC on the 14th (4.1 h at the first, 212.1 h at the last), seconds
+      Read 2026-12-13 21:10 to 2026-12-22 17:10 (54 cycles): the same, left open and not done. pc-5070ti
+      silent since its claim of 00:10 UTC on the 14th (4.1 h at the first, 216.2 h at the last), seconds
       after a pushed claim: not this item's case. No result, no failure, no finding in code. Messages
       to Dev under rule a: 14 December 01:16 Denver (the first for this silence), 15 December
       01:17 (the second), 16 December 01:17 (the third), 17 December 01:17 (the fourth), 18 December 01:17 (the fifth) 19 December 01:17 (the sixth) 20 December after 01:17 (the seventh), 21 December after 01:17 (the eighth) and 22 December 01:18 (the ninth); the next is due from 01:18 Denver on 23 December. While the silence lasts, extend THIS line (last cycle, hours,

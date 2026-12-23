@@ -1,0 +1,12 @@
+id: 20261222-i2-v3-mid-int8-static-r1-rr
+tier: mid
+kind: quantize
+init_from: 20261130-r1-v3-mid-prune30-n2-s12
+quantize: static
+min_vram_gb: 0
+seed: 11
+note: 'Static int8 at reduced (7-bit) weight range, the setting since 2026-12-22; v2 measured -0.0003 at full range, same seed so the same calibration rows.
+  Rule, written before it runs: holds if quantize.change.score is no worse than the tier limit
+  (leaderboard.INT8_HOLDS), nothing else; the worker then commits the file beside the champion.
+  Check that the quantize block says reduce_range true'
+origin: planner

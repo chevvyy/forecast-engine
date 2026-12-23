@@ -1,0 +1,12 @@
+id: 20261222-i1-v3-nano-int8-static-b6-rr
+tier: nano
+kind: quantize
+init_from: 20261201-b6-v3-nano-prune30-a7-s12
+quantize: static
+min_vram_gb: 0
+seed: 11
+note: 'Static int8 at reduced (7-bit) weight range, the setting since 2026-12-22; the nano champion has no int8 file and was never measured.
+  Rule, written before it runs: holds if quantize.change.score is no worse than the tier limit
+  (leaderboard.INT8_HOLDS), nothing else; the worker then commits the file beside the champion.
+  Check that the quantize block says reduce_range true'
+origin: planner

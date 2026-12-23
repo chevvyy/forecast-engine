@@ -1,0 +1,12 @@
+id: 20261222-i3-v3-large-int8-static-113e-rr
+tier: large
+kind: quantize
+init_from: 20261130-093157-pc-5070ti-113e
+quantize: static
+min_vram_gb: 0
+seed: 11
+note: 'Static int8 at reduced (7-bit) weight range, the setting since 2026-12-22; v3 measured -0.0006 at full range, same seed so the same calibration rows; about 6 minutes on the CPU.
+  Rule, written before it runs: holds if quantize.change.score is no worse than the tier limit
+  (leaderboard.INT8_HOLDS), nothing else; the worker then commits the file beside the champion.
+  Check that the quantize block says reduce_range true'
+origin: planner

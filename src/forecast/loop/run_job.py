@@ -567,7 +567,7 @@ def _int8_record(method: str, parent: str, lm: np.ndarray, lf: np.ndarray, best_
         return (float(1 - a[..., 0].mean() / best_base[..., 0].mean()), float(1 - a[..., 1].mean() / best_base[..., 1].mean()))
     (sr8, sv8), (srf, svf) = skills(lm), skills(lf)
     last = q8[-1]
-    return {"method": method, "parent": parent,
+    return {"method": method, "parent": parent, "reduce_range": Q8.REDUCE_RANGE,
             "float": {"ret_model": float(lf[..., 0].mean()), "vol_model": float(lf[..., 1].mean()), "skill_ret": srf,
                       "skill_vol": svf, "score": 0.5 * srf + 0.5 * svf, "onnx_bytes": last["float_onnx_bytes"],
                       "cpu_ms_per_forecast": last["float_cpu_ms_per_forecast"]},

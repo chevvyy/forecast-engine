@@ -33,7 +33,7 @@ def test_a_quantize_job_scores_the_int8_model_next_to_the_float_one_and_never_co
         r = res[name]
         assert r["status"] == "measured", r.get("error")
         z = r["quantize"]
-        assert z["method"] == method and z["parent"] == parent["id"]
+        assert z["method"] == method and z["parent"] == parent["id"] and z["reduce_range"] is True
         # The float side is the parent's fold models (stored as float16) through onnxruntime on the same
         # rows: the parent's own recorded score, to rounding.
         assert abs(z["float"]["score"] - parent["score"]) < 1e-3
@@ -107,6 +107,24 @@ def test_static_calibration_rows_come_from_the_training_block_only(tmp_path, mon
     for k, (f, got) in enumerate(zip(folds, seen, strict=True)):
         _, want = rj._calibration(ds, f, seed=5 + k)
         np.testing.assert_array_equal(np.concatenate([b["x"] for b in got]), np.concatenate([b["x"] for b in want]))
+
+
+@pytest.mark.parametrize("method", ["static", "dynamic"])
+def test_int8_weights_stay_in_the_range_that_cannot_saturate(tmp_path, method):
+    """Full-range int8 weights overflow onnxruntime's 16-bit sums on CPUs without VNNI, so one file
+    forecasts differently on two machines. Checked on the file, so it holds on whatever CPU runs this."""
+    import onnx
+    from onnx import numpy_helper
+
+    a, _ = _setup(tmp_path)
+    assert rj.run_job({"id": "t1", "tier": "nano"}, rj.load_cfg(a), a, "cpu")["status"] == "ok"
+    src, dst = a / "artifacts" / "t1" / "model.onnx", tmp_path / "q.onnx"
+    rng = np.random.default_rng(0)
+    calib = [{"x": rng.standard_normal((64, 6, 32)).astype(np.float32), "tab": rng.standard_normal((64, 2)).astype(np.float32)}]
+    q8.quantize(src, dst, method, calib)
+    weights = [w for w in (numpy_helper.to_array(t) for t in onnx.load(dst).graph.initializer) if w.dtype == np.int8 and w.ndim > 1]
+    assert weights
+    assert max(int(np.abs(w.astype(np.int16)).max()) for w in weights) == 64
 
 
 def test_scoring_stops_at_the_deadline(tmp_path):

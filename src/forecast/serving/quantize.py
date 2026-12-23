@@ -5,8 +5,8 @@ Backlog item "Phone tier: int8 quantisation ... kept only if skill holds". Nothi
 scores both files on that fold's validation rows, so the int8 model's loss sits next to the float
 model's on the same rows and against the same baselines.
 
-Two methods, both onnxruntime's own, with its default settings except ``reduce_range`` for static
-(see ``quantize``; nothing here was tuned):
+Two methods, both onnxruntime's own, with its default settings except ``REDUCE_RANGE`` (nothing here
+was tuned):
 
 * ``dynamic``: weights stored as int8, activations quantised at run time from each batch's own range.
   Needs no data. Convolutions become ``ConvInteger``, which onnxruntime's CPU kernels run slowly.
@@ -31,6 +31,14 @@ import numpy as np
 
 METHODS = ("dynamic", "static")
 OPS = ["Conv", "Gemm", "MatMul"]
+# 7-bit weights, in BOTH methods. On x86 CPUs without VNNI (some GitHub runners, older desktops)
+# onnxruntime's int8 kernels add pairs of products in 16 bits, which saturates at full 8-bit range: the
+# same file then forecasts differently from one machine to the next. Measured 2026-12-22 on the three fold
+# models of tests/test_quantize.py, max |int8 - float| with VNNI / on an emulated CPU without it: static
+# 0.06 / 0.64 and dynamic 0.03 / 1.03 at full range, 0.05 / 0.05 and 0.04 / 0.04 at reduced range.
+# A result's ``quantize`` block records it; one without the field was measured at full range (before
+# 2026-12-22).
+REDUCE_RANGE = True
 # The int8 file of a tier champion and the note that says which measurement it is the file of. Both sit
 # in the champion's own folder, ``models/<run>/``, next to the float ``model.onnx``: never a folder of
 # their own, so nothing can take an int8 file for a run (``kept_int8`` below, ``loop/worker.py``).
@@ -100,7 +108,8 @@ def quantize(src: Path, dst: Path, method: str, calib: Iterable[dict] | None = N
         raise ValueError(f"quantize: {method!r} is not one of {METHODS}")
     dst.parent.mkdir(parents=True, exist_ok=True)
     if method == "dynamic":
-        quantize_dynamic(str(src), str(dst), weight_type=QuantType.QInt8, op_types_to_quantize=OPS)
+        quantize_dynamic(str(src), str(dst), weight_type=QuantType.QInt8, op_types_to_quantize=OPS,
+                         reduce_range=REDUCE_RANGE)
         return
     batches = list(calib or [])
     if not batches:
@@ -113,11 +122,8 @@ def quantize(src: Path, dst: Path, method: str, calib: Iterable[dict] | None = N
         def get_next(self) -> dict | None:
             return next(self.it, None)
 
-    # reduce_range: 7-bit weights. On x86 CPUs without VNNI (some GitHub runners, older desktops)
-    # onnxruntime's int8 kernels can saturate at full 8-bit range, and the same model then forecasts
-    # differently from one machine to the next (CI saw max |int8 - float| of 1.13 there, 0.08 elsewhere).
     quantize_static(str(src), str(dst), _Reader(), quant_format=QuantFormat.QDQ, per_channel=True,
-                    reduce_range=True, activation_type=QuantType.QInt8, weight_type=QuantType.QInt8,
+                    reduce_range=REDUCE_RANGE, activation_type=QuantType.QInt8, weight_type=QuantType.QInt8,
                     calibrate_method=CalibrationMethod.MinMax, op_types_to_quantize=OPS)
 
 

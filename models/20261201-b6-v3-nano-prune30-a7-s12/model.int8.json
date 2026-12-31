@@ -1,0 +1,7 @@
+{
+  "measurement": "20261222-i1-v3-nano-int8-static-b6-rr",
+  "parent": "20261201-b6-v3-nano-prune30-a7-s12",
+  "method": "static",
+  "bytes": 72304,
+  "sha256": "9aa1b7c0bbc75139be410df9a6fd6a29cf0606007c94c31becb9b47b72835725"
+}

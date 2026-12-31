@@ -1,0 +1,243 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.797,
+      0.8043
+    ],
+    [
+      0.7804,
+      0.7954
+    ],
+    [
+      0.7887,
+      0.7862
+    ],
+    [
+      0.7731,
+      0.7928
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.063,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.8330400473613484,
+      0.0667966157334408
+    ],
+    "ret": [
+      -0.7985533493621693,
+      0.4245494470132379
+    ],
+    "vol": [
+      -1.9875392046387066,
+      0.04686267585230277
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2026-12-31T20:53:42+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 4.0,
+      "best_step": 1276,
+      "epochs": 9,
+      "es_pinball": 0.19084857404232025,
+      "es_seconds": 0.4,
+      "gpu_util_mean": 28.5,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 2,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.09,
+      "seconds": 10.1,
+      "steps": 2871,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.29660919308662415,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.086870476603508
+      }
+    },
+    {
+      "best_epoch": 11.0,
+      "best_step": 3883,
+      "epochs": 15,
+      "es_pinball": 0.18162551522254944,
+      "es_seconds": 0.7,
+      "gpu_util_mean": 28.0,
+      "gpu_util_peak": 28.0,
+      "gpu_util_samples": 3,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.094,
+      "seconds": 19.3,
+      "steps": 5295,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.27462777495384216,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08484970778226852
+      }
+    },
+    {
+      "best_epoch": 8.0,
+      "best_step": 3104,
+      "epochs": 13,
+      "es_pinball": 0.18156661093235016,
+      "es_seconds": 0.6,
+      "gpu_util_mean": 26.7,
+      "gpu_util_peak": 29.0,
+      "gpu_util_samples": 3,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.098,
+      "seconds": 18.2,
+      "steps": 5044,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.30233752727508545,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.07956013828516006
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -1.8301003678124226,
+      0.06723493196510374
+    ],
+    "dm_vol": [
+      -1.9875392046387066,
+      0.04686267585230277
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.002637326717376709,
+    "skill_vol": 0.012717127799987793,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "f84697b8",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 27.6,
+    "peak": 29.0,
+    "samples": 8,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20261213-y2-minute3-nano-finetune-v4-s11",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20261213-y2-minute3-nano-finetune-v4-s11",
+    "init_from": "20261213-v4-minute3-nano-k15-s12",
+    "kind": "prune",
+    "note": "Minute nano, queued 2026-12-13 17:10 Denver. Minute scores are never compared with daily ones. Finetune only (no sparsity) of v4 (+0.0063), a seed of the recipe 'kernel 15 at lr 0.001' (not the tier's holder). Why: x1 to x4 gave the holder's recipe (kernel 15 / lr 0.003) the round on all 5 seeds: mean gain +0.0019 (se 0.0005), 'helps' by the rule, against +0.0011 (se 0.0004) on the old recipe (kernel 9 / lr 0.001, 3 parents). y1 to y6 run the same round (lr 0.0003, 15 epochs, teacher n6, seed 11) on the three seeds each of the two recipes between them: kernel 15 at lr 0.001 (y1 to y3) and kernel 9 at lr 0.003 (y4 to y6). Question: does the size of the gain go with the training rate of the first round (a run trained at a constant 0.003 ends rougher and a low-rate round repairs it) or with the kernel? Reading rule, written before any ran: read only the board's 'Second round by parent' rows 'finetune only, all 3 parents' of these two recipes; 'helps' is its 2 standard errors. The comparison of the four recipes' gains is a description (2 recipes per side): call it 'goes with the rate' only if BOTH lr 0.003 recipes' mean gains are above BOTH lr 0.001 recipes' by more than the larger se of the pair; anything else is 'not separable'. No holder is decided here; the holder table's Value column decides, and a one-seed configuration is not on it. No second seed per parent from the planner (seeds within a parent differ by about 0.0001).",
+    "origin": "planner",
+    "seed": 11,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "nano",
+    "train": {
+      "lr": 0.0003,
+      "max_epochs": 15
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "prune",
+  "minutes": 0.85,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 0.79
+  },
+  "model": {
+    "d_model": 24,
+    "dropout": 0.3,
+    "ffn": 2,
+    "kernel": 15,
+    "lookback": 60,
+    "n_blocks": 2,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 11272,
+  "onnx_bytes": 58226,
+  "onnx_max_abs_diff": 4.76837158203125e-07,
+  "params": 11272,
+  "peak_vram_gb": 0.098,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.2911915183067322,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.083760105073452,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.013621011766297703,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      -0.7985533493621693,
+      0.4245494470132379
+    ],
+    "skill": 0.0013282299041748047
+  },
+  "score": 0.007022678852081299,
+  "skill_ret": 0.0013282299041748047,
+  "skill_vol": 0.012717127799987793,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_epochs": 15,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

@@ -1,0 +1,222 @@
+{
+  "config": "loop",
+  "coverage_80": [
+    [
+      0.7971,
+      0.7938
+    ],
+    [
+      0.7877,
+      0.7844
+    ],
+    [
+      0.7983,
+      0.8051
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.397,
+  "data_hash": "500294764fb3",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -1.8850746316989175,
+      0.05941976247371821
+    ],
+    "ret": [
+      -0.6110519182520344,
+      0.5411652096765623
+    ],
+    "vol": [
+      -2.384282249171838,
+      0.01711247191371171
+    ]
+  },
+  "eval_version": 3,
+  "finished": "2026-12-31T20:59:11+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "calibration_rows": 2048,
+      "n_train": 753990,
+      "n_val": 93975,
+      "peak_vram_gb": 0.0,
+      "seconds": 24.5,
+      "val": {
+        "ret_baseline": 0.3014742434024811,
+        "ret_model": 0.30160459876060486,
+        "vol_baseline": 0.17544683814048767,
+        "vol_model": 0.17464324831962585
+      }
+    },
+    {
+      "calibration_rows": 2048,
+      "n_train": 838233,
+      "n_val": 94394,
+      "peak_vram_gb": 0.0,
+      "seconds": 24.8,
+      "val": {
+        "ret_baseline": 0.3138849437236786,
+        "ret_model": 0.3128241300582886,
+        "vol_baseline": 0.18353751301765442,
+        "vol_model": 0.18289951980113983
+      }
+    },
+    {
+      "calibration_rows": 2048,
+      "n_train": 922663,
+      "n_val": 95360,
+      "peak_vram_gb": 0.0,
+      "seconds": 25.4,
+      "val": {
+        "ret_baseline": 0.28666746616363525,
+        "ret_model": 0.286288321018219,
+        "vol_baseline": 0.1801626980304718,
+        "vol_model": 0.1774679273366928
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.6110519182520344,
+      0.5411652096765623
+    ],
+    "dm_vol": [
+      -2.384282249171838,
+      0.01711247191371171
+    ],
+    "features": 17,
+    "key": "1818855aa8fb9b9b",
+    "lightgbm": "4.7.0",
+    "minutes": 1.1,
+    "over_baseline": {
+      "ret": 0.016247689723968506,
+      "vol": 0.068722665309906
+    },
+    "ret": 0.3006266951560974,
+    "rounds_mean": 99.0,
+    "rows": [
+      300000,
+      300000,
+      300000
+    ],
+    "skill_ret": 0.0014542937278747559,
+    "skill_vol": 0.0077013373374938965,
+    "version": 1,
+    "vol": 0.17972350120544434
+  },
+  "git": "e2868b7f",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "horizons": [
+    1,
+    5,
+    20
+  ],
+  "id": "20261222-i2-v3-mid-int8-static-r1-rr",
+  "job": {
+    "attempts": 1,
+    "id": "20261222-i2-v3-mid-int8-static-r1-rr",
+    "init_from": "20261130-r1-v3-mid-prune30-n2-s12",
+    "kind": "quantize",
+    "min_vram_gb": 0,
+    "note": "Static int8 at reduced (7-bit) weight range, the setting since 2026-12-22; v2 measured -0.0003 at full range, same seed so the same calibration rows. Rule, written before it runs: holds if quantize.change.score is no worse than the tier limit (leaderboard.INT8_HOLDS), nothing else; the worker then commits the file beside the champion. Check that the quantize block says reduce_range true",
+    "origin": "planner",
+    "quantize": "static",
+    "seed": 11,
+    "tier": "mid",
+    "worker": "pc-5070ti"
+  },
+  "kind": "quantize",
+  "minutes": 1.29,
+  "minutes_by_phase": {
+    "data": 0.02,
+    "export": 0.0,
+    "score": 1.27,
+    "teacher": 0.0,
+    "train": 0.0
+  },
+  "model": {
+    "d_model": 64,
+    "dropout": 0.2,
+    "ffn": 2,
+    "kernel": 25,
+    "lookback": 256,
+    "n_blocks": 3,
+    "patch": 4,
+    "stride": 2
+  },
+  "nonzero_params": 44811,
+  "onnx_bytes": 124068,
+  "onnx_max_abs_diff": 0.8885733485221863,
+  "params": 63454,
+  "peak_vram_gb": 0.0,
+  "pinball": {
+    "ret_baseline": 0.3006266951560974,
+    "ret_gbdt": 0.3006266951560974,
+    "ret_har_scaled": 0.3034614324569702,
+    "ret_model": 0.3001894950866699,
+    "ret_unconditional": 0.3055918514728546,
+    "vol_baseline": 0.17972350120544434,
+    "vol_gbdt": 0.17972350120544434,
+    "vol_har": 0.19298601150512695,
+    "vol_model": 0.1783393919467926,
+    "vol_unconditional": 0.20153072476387024
+  },
+  "quantize": {
+    "change": {
+      "cpu_ms_per_forecast": 0.45421245421245415,
+      "dm_ret": [
+        0.47433870493494706,
+        0.6352583950983828
+      ],
+      "dm_vol": [
+        2.900805135480259,
+        0.0037220525931966446
+      ],
+      "onnx_bytes": -0.5410549211528004,
+      "ret_loss": 0.00013959407806396484,
+      "score": -0.0007937252521514893,
+      "vol_loss": 0.0014615058898925781
+    },
+    "float": {
+      "cpu_ms_per_forecast": 0.273,
+      "onnx_bytes": 270333,
+      "ret_model": 0.3001475930213928,
+      "score": 0.005371540784835815,
+      "skill_ret": 0.0015936493873596191,
+      "skill_vol": 0.009149432182312012,
+      "vol_model": 0.17807912826538086
+    },
+    "max_abs_diff": 0.8885733485221863,
+    "method": "static",
+    "parent": "20261130-r1-v3-mid-prune30-n2-s12",
+    "reduce_range": true
+  },
+  "rank_ic_h1": 0.01053137023608742,
+  "ret_baseline": "gbdt",
+  "ret_fair": {
+    "baseline": "har_scaled",
+    "dm": [
+      -3.7991859147845872,
+      0.00014517216314510593
+    ],
+    "skill": 0.010782063007354736
+  },
+  "score": 0.004577815532684326,
+  "skill_ret": 0.0014542937278747559,
+  "skill_vol": 0.0077013373374938965,
+  "status": "measured",
+  "symbols": 539,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20"
+  ],
+  "tier": "mid",
+  "train": {},
+  "universe": {
+    "note": "current index members and megacaps: survivorship bias, return skill is optimistic",
+    "requested": 539
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

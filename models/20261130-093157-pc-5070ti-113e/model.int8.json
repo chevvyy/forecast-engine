@@ -1,7 +1,7 @@
 {
-  "measurement": "20261130-v3-v3-large-int8-static-113e-file",
+  "measurement": "20261222-i3-v3-large-int8-static-113e-rr",
   "parent": "20261130-093157-pc-5070ti-113e",
   "method": "static",
   "bytes": 2626398,
-  "sha256": "24410f685c9200f30309442ada44b02f0e2132ba74094ac0df24e7fafc09e43e"
+  "sha256": "a6dd75c47856e27f864f29ed7108bc1a92b7bb82ba17219e80dd8277db99c10a"
 }

@@ -1,0 +1,251 @@
+{
+  "config": "loop_minute",
+  "coverage_80": [
+    [
+      0.793,
+      0.7987
+    ],
+    [
+      0.774,
+      0.7894
+    ],
+    [
+      0.785,
+      0.7843
+    ],
+    [
+      0.7686,
+      0.7929
+    ]
+  ],
+  "cpu_ms_per_forecast": 0.05,
+  "data_hash": "b1f8ab268f40",
+  "device": "cuda",
+  "dm": {
+    "all": [
+      -0.5067122973582339,
+      0.6123567008028663
+    ],
+    "ret": [
+      0.5377589447126019,
+      0.5907434790907911
+    ],
+    "vol": [
+      -0.9405166496713496,
+      0.34695261341020545
+    ]
+  },
+  "eval_version": "minute-3",
+  "finished": "2027-01-01T22:25:13+00:00",
+  "fits_tier": true,
+  "folds": [
+    {
+      "best_epoch": 7.0,
+      "best_step": 2233,
+      "epochs": 12,
+      "es_pinball": 0.19106478989124298,
+      "es_seconds": 0.5,
+      "gpu_util_mean": 28.0,
+      "gpu_util_peak": 28.0,
+      "gpu_util_samples": 2,
+      "n_train": 162930,
+      "n_val": 19410,
+      "peak_vram_gb": 0.096,
+      "seconds": 11.0,
+      "steps": 3828,
+      "val": {
+        "ret_baseline": 0.29681196808815,
+        "ret_model": 0.2967643737792969,
+        "vol_baseline": 0.08682184666395187,
+        "vol_model": 0.08730641007423401
+      }
+    },
+    {
+      "best_epoch": 11.0,
+      "best_step": 3883,
+      "epochs": 16,
+      "es_pinball": 0.18162567913532257,
+      "es_seconds": 0.7,
+      "gpu_util_mean": 28.0,
+      "gpu_util_peak": 28.0,
+      "gpu_util_samples": 3,
+      "n_train": 180400,
+      "n_val": 19410,
+      "peak_vram_gb": 0.099,
+      "seconds": 16.1,
+      "steps": 5648,
+      "val": {
+        "ret_baseline": 0.2765531837940216,
+        "ret_model": 0.27571290731430054,
+        "vol_baseline": 0.08596225827932358,
+        "vol_model": 0.08615456521511078
+      }
+    },
+    {
+      "best_epoch": 17.0,
+      "best_step": 6596,
+      "epochs": 22,
+      "es_pinball": 0.1811942607164383,
+      "es_seconds": 1.0,
+      "gpu_util_mean": 28.0,
+      "gpu_util_peak": 28.0,
+      "gpu_util_samples": 4,
+      "n_train": 198340,
+      "n_val": 19410,
+      "peak_vram_gb": 0.105,
+      "seconds": 24.6,
+      "steps": 8536,
+      "val": {
+        "ret_baseline": 0.30137118697166443,
+        "ret_model": 0.30289986729621887,
+        "vol_baseline": 0.08173293620347977,
+        "vol_model": 0.0792413204908371
+      }
+    }
+  ],
+  "gbdt": {
+    "cached": true,
+    "dm_ret": [
+      -0.48646095019409713,
+      0.6266403854713091
+    ],
+    "dm_vol": [
+      -0.9405166496713496,
+      0.34695261341020545
+    ],
+    "features": 19,
+    "key": "f62df5bf0a6749a5",
+    "lightgbm": "4.7.0",
+    "minutes": 0.74,
+    "over_baseline": {
+      "ret": 0.004595816135406494,
+      "vol": 0.05609852075576782
+    },
+    "ret": 0.29196152091026306,
+    "rounds_mean": 95.5,
+    "rows": [
+      162930,
+      180400,
+      198340
+    ],
+    "skill_ret": 0.0005792975425720215,
+    "skill_vol": 0.007130146026611328,
+    "version": 1,
+    "vol": 0.08483901619911194
+  },
+  "git": "b582a685",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_util": {
+    "mean": 28.0,
+    "peak": 28.0,
+    "samples": 9,
+    "source": "nvidia-smi"
+  },
+  "horizons": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "id": "20270101-222418-pc-5070ti-6c44",
+  "job": {
+    "attempts": 1,
+    "config": "loop_minute",
+    "id": "20270101-222418-pc-5070ti-6c44",
+    "kind": "distill",
+    "model": {
+      "d_model": 24,
+      "dropout": 0.3,
+      "ffn": 4,
+      "kernel": 15,
+      "lookback": 60,
+      "n_blocks": 1,
+      "patch": 16,
+      "stride": 8
+    },
+    "note": "mutation of 20261213-103815-pc-5070ti-ed66",
+    "origin": "worker",
+    "seed": 878101,
+    "teacher": "20261129-n6-minute3-mid-s11",
+    "tier": "nano",
+    "train": {
+      "lr": 0.003
+    },
+    "worker": "pc-5070ti"
+  },
+  "kind": "distill",
+  "minutes": 0.92,
+  "minutes_by_phase": {
+    "data": 0.01,
+    "export": 0.0,
+    "score": 0.02,
+    "teacher": 0.04,
+    "train": 0.86
+  },
+  "model": {
+    "d_model": 24,
+    "dropout": 0.3,
+    "ffn": 4,
+    "kernel": 15,
+    "lookback": 60,
+    "n_blocks": 1,
+    "patch": 16,
+    "stride": 8
+  },
+  "nonzero_params": 10816,
+  "onnx_bytes": 53075,
+  "onnx_max_abs_diff": 4.76837158203125e-07,
+  "params": 10816,
+  "peak_vram_gb": 0.105,
+  "pinball": {
+    "ret_baseline": 0.2915787994861603,
+    "ret_gbdt": 0.29196152091026306,
+    "ret_har_scaled": 0.29174110293388367,
+    "ret_har_tod_scaled": 0.2915787994861603,
+    "ret_model": 0.2917923927307129,
+    "ret_unconditional": 0.2933095097541809,
+    "vol_baseline": 0.08483901619911194,
+    "vol_gbdt": 0.08483901619911194,
+    "vol_har": 0.0918901339173317,
+    "vol_har_tod": 0.08988121896982193,
+    "vol_model": 0.08423410356044769,
+    "vol_unconditional": 0.10149875283241272
+  },
+  "rank_ic_h1": 0.00689533147029283,
+  "ret_baseline": "har_tod_scaled",
+  "ret_fair": {
+    "baseline": "har_tod_scaled",
+    "dm": [
+      0.5377589447126019,
+      0.5907434790907911
+    ],
+    "skill": -0.0007325410842895508
+  },
+  "score": 0.0031988024711608887,
+  "skill_ret": -0.0007325410842895508,
+  "skill_vol": 0.007130146026611328,
+  "status": "ok",
+  "symbols": 10,
+  "tab": [
+    "log_rv5_rv20",
+    "log_rv60_rv20",
+    "tod",
+    "tod_u"
+  ],
+  "tier": "nano",
+  "train": {
+    "batch_size": 512,
+    "distill_alpha": 0.5,
+    "grad_clip": 1.0,
+    "lr": 0.003,
+    "max_epochs": 40,
+    "patience": 5,
+    "weight_decay": 0.0001
+  },
+  "universe": {
+    "note": "10 liquid megacaps and index ETFs chosen by hand: survivorship bias, and nothing here says anything about less liquid names",
+    "requested": 10
+  },
+  "vol_baseline": "gbdt",
+  "worker": "pc-5070ti"
+}

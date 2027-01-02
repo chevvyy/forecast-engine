@@ -1,0 +1,20 @@
+tier: nano
+kind: distill
+model:
+  d_model: 32
+  dropout: 0.2
+  ffn: 2
+  kernel: 25
+  lookback: 256
+  n_blocks: 3
+  patch: 2
+  stride: 1
+train:
+  weight_decay: 0.0
+note: mutation of 20261201-b6-v3-nano-prune30-a7-s12
+teacher: 20261129-n2-v3-mid-born-again-k25-s11
+seed: 197320
+id: 20270102-165601-pc-5070ti-170e
+origin: worker
+worker: pc-5070ti
+attempts: 1
